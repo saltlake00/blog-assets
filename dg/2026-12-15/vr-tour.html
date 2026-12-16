@@ -1,0 +1,267 @@
+<div class="dg-vr-tour">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+.dg-vr-tour {
+  container-type: inline-size !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 22px !important;
+  background: #1A1723 !important;
+  border: 1px solid #262233 !important;
+  border-radius: 12px !important;
+  font-family: 'Noto Sans KR', -apple-system, 'Malgun Gothic', sans-serif !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  color: #CCC8D8 !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+  letter-spacing: -0.01em !important;
+}
+.dg-vr-tour *,
+.dg-vr-tour *::before,
+.dg-vr-tour *::after { box-sizing: border-box !important; }
+
+.dg-vr-tour .dg-title {
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  line-height: 1.4 !important;
+  color: #FFFFFF !important;
+}
+
+.dg-vr-tour .dg-flow {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+  margin-top: 16px !important;
+}
+.dg-vr-tour .dg-step {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  padding: 12px !important;
+  background: #121018 !important;
+  border: 1px solid #262233 !important;
+  border-radius: 10px !important;
+}
+.dg-vr-tour .dg-step__num {
+  font-family: 'Space Grotesk', 'Noto Sans KR', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.08em !important;
+  color: #7F7A8F !important;
+}
+.dg-vr-tour .dg-step__name {
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  line-height: 1.35 !important;
+  color: #FFFFFF !important;
+}
+.dg-vr-tour .dg-step__desc {
+  font-size: 13px !important;
+  color: #9E99AE !important;
+}
+.dg-vr-tour .dg-step--key {
+  background: #17292E !important;
+  border-color: #5FD8DE !important;
+}
+.dg-vr-tour .dg-step--key .dg-step__num { color: #5FD8DE !important; }
+.dg-vr-tour .dg-step--key .dg-step__desc { color: #BDB8CB !important; }
+
+.dg-vr-tour .dg-arrow {
+  position: relative !important;
+  flex: none !important;
+  width: 28px !important;
+  height: 1px !important;
+  background: #5C576C !important;
+  align-self: center !important;
+  justify-self: center !important;
+}
+.dg-vr-tour .dg-arrow::after {
+  content: "" !important;
+  position: absolute !important;
+  right: 0 !important;
+  top: -4px !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-top: 1px solid #5C576C !important;
+  border-right: 1px solid #5C576C !important;
+  transform: rotate(45deg) !important;
+}
+
+.dg-vr-tour .dg-outcomes {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 12px !important;
+}
+.dg-vr-tour .dg-outcome {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 6px 14px !important;
+  background: #221E2D !important;
+  border: 1px solid #332E42 !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  color: #CCC8D8 !important;
+}
+.dg-vr-tour .dg-plus {
+  font-family: 'JetBrains Mono', monospace !important;
+  font-weight: 600 !important;
+  color: #EDEAF3 !important;
+}
+
+.dg-vr-tour .dg-loop { margin-top: 4px !important; }
+.dg-vr-tour .dg-loop__svg {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+}
+.dg-vr-tour .dg-loop__cap {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  font-size: 12px !important;
+  color: #9E99AE !important;
+}
+.dg-vr-tour .dg-loop__tag {
+  padding: 2px 9px !important;
+  background: #221E2D !important;
+  border: 1px solid #332E42 !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  color: #EDEAF3 !important;
+}
+
+.dg-vr-tour .dg-testbed {
+  margin-top: 18px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid #262233 !important;
+}
+.dg-vr-tour .dg-testbed__label {
+  display: inline-block !important;
+  padding: 3px 10px !important;
+  background: #1F1B2A !important;
+  border: 1px solid #332E42 !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  color: #9E99AE !important;
+}
+.dg-vr-tour .dg-testbed__row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) !important;
+  gap: 10px !important;
+  align-items: center !important;
+  margin-top: 8px !important;
+}
+.dg-vr-tour .dg-testbed__box {
+  min-width: 0 !important;
+  padding: 10px 12px !important;
+  background: #1F1B2A !important;
+  border: 1px solid #262233 !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  color: #CCC8D8 !important;
+}
+.dg-vr-tour .dg-testbed__box--ok { color: #EDEAF3 !important; }
+.dg-vr-tour .dg-check {
+  margin-right: 6px !important;
+  font-weight: 700 !important;
+  color: #7FD9A4 !important;
+}
+
+.dg-vr-tour .dg-conclusion {
+  margin-top: 16px !important;
+  padding: 10px 18px !important;
+  background: #5FD8DE !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.45 !important;
+  text-align: center !important;
+  color: #121018 !important;
+}
+
+@container (max-width: 700px) {
+  .dg-vr-tour .dg-flow {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+  }
+  .dg-vr-tour .dg-flow .dg-arrow {
+    transform: rotate(90deg) !important;
+    margin: 14px 0 !important;
+  }
+  .dg-vr-tour .dg-outcomes { justify-content: flex-start !important; }
+}
+
+@container (max-width: 520px) {
+  .dg-vr-tour .dg-testbed__row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+  }
+  .dg-vr-tour .dg-testbed__row .dg-arrow {
+    transform: rotate(90deg) !important;
+    margin: 12px 0 !important;
+  }
+}
+</style>
+
+<div class="dg-title">한 번 만든 공연 콘텐츠는 지역을 바꿔 한 번 더 팝니다</div>
+
+<div class="dg-flow">
+  <div class="dg-step">
+    <div class="dg-step__num">01</div>
+    <div class="dg-step__name">오프라인 투어</div>
+    <div class="dg-step__desc">원가율이 매우 높아, 투어를 되풀이해 원가를 낮춥니다</div>
+  </div>
+  <div class="dg-arrow" aria-hidden="true"></div>
+  <div class="dg-step dg-step--key">
+    <div class="dg-step__num">02</div>
+    <div class="dg-step__name">VR 콘서트 제작</div>
+    <div class="dg-step__desc">첫 제작비는 크고, 재상영 비용은 쌉니다</div>
+  </div>
+  <div class="dg-arrow" aria-hidden="true"></div>
+  <div class="dg-step">
+    <div class="dg-step__num">03</div>
+    <div class="dg-step__name">투어가 끝난 지역에서 재상영</div>
+    <div class="dg-step__desc">재상영 비용이 작아 매출을 한 번 더 냅니다</div>
+  </div>
+</div>
+
+<div class="dg-outcomes">
+  <div class="dg-outcome">팬: 경험 <span class="dg-plus">+1</span></div>
+  <div class="dg-outcome">회사: 매출 <span class="dg-plus">+1</span></div>
+</div>
+
+<div class="dg-loop">
+  <svg class="dg-loop__svg" viewBox="0 0 720 44" aria-hidden="true" focusable="false">
+    <path d="M702 12 C 640 40, 120 40, 34 31" fill="none" stroke="#5FD8DE" stroke-width="1.5" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+    <path d="M48 25 L30 31 L46 38" fill="none" stroke="#5FD8DE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+  </svg>
+  <div class="dg-loop__cap">
+    <span class="dg-loop__tag">작은 순환</span>
+    <span>투어가 끝난 지역으로 되돌아가면, 같은 콘텐츠로 매출을 한 번 더 법니다</span>
+  </div>
+</div>
+
+<div class="dg-testbed">
+  <div class="dg-testbed__label">테스트베드</div>
+  <div class="dg-testbed__row">
+    <div class="dg-testbed__box">버추얼 IP로 먼저 시험</div>
+    <div class="dg-arrow" aria-hidden="true"></div>
+    <div class="dg-testbed__box dg-testbed__box--ok"><span class="dg-check">✓</span>검증된 것만 메인 아이돌에</div>
+  </div>
+</div>
+
+<div class="dg-conclusion">이머시브는 새 매출원보다 한 번 더 파는 장치에 가깝습니다</div>
+</div>

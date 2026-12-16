@@ -1,0 +1,200 @@
+<div class="dg-enter-scope">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+.dg-enter-scope{
+  container-type:inline-size !important;
+  box-sizing:border-box !important;
+  display:flex !important;
+  flex-direction:column !important;
+  gap:12px !important;
+  background:#121018 !important;
+  border-radius:12px !important;
+  padding:22px 20px 24px !important;
+  font-family:'Noto Sans KR',system-ui,sans-serif !important;
+  font-size:13px !important;
+  line-height:1.55 !important;
+  color:#CCC8D8 !important;
+  word-break:keep-all !important;
+}
+.dg-enter-scope *{box-sizing:border-box !important;}
+
+.dg-enter-scope .es-title{
+  font-size:18px !important;
+  font-weight:900 !important;
+  color:#FFFFFF !important;
+  line-height:1.45 !important;
+}
+
+.dg-enter-scope .es-panel{
+  background:#1A1723 !important;
+  border:1px solid #262233 !important;
+  border-radius:12px !important;
+  padding:14px !important;
+}
+
+.dg-enter-scope .es-layer{
+  border:1px solid #332E42 !important;
+  border-radius:10px !important;
+  padding:13px 14px !important;
+}
+.dg-enter-scope .es-outer{
+  background:#1A1723 !important;
+}
+
+.dg-enter-scope .es-mid{
+  margin-top:10px !important;
+  background:#17292E !important;
+  border:1px solid #5FD8DE !important;
+  border-radius:10px !important;
+  padding:12px 14px !important;
+}
+
+.dg-enter-scope .es-inner{
+  flex:1 1 250px !important;
+  max-width:330px !important;
+  background:#1A1723 !important;
+  border:1px solid #332E42 !important;
+  border-radius:10px !important;
+  padding:11px 13px !important;
+}
+
+.dg-enter-scope .es-head{
+  display:flex !important;
+  align-items:baseline !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+  flex-wrap:wrap !important;
+}
+.dg-enter-scope .es-name{
+  display:flex !important;
+  align-items:center !important;
+  gap:8px !important;
+  flex-wrap:wrap !important;
+  font-size:15px !important;
+  font-weight:900 !important;
+  color:#FFFFFF !important;
+  line-height:1.4 !important;
+}
+.dg-enter-scope .es-tag{
+  font-size:12px !important;
+  font-weight:700 !important;
+  color:#7F7A8F !important;
+}
+.dg-enter-scope .es-sub{
+  margin-top:3px !important;
+  font-size:12px !important;
+  color:#9E99AE !important;
+  line-height:1.6 !important;
+}
+.dg-enter-scope .es-pill{
+  font-size:12px !important;
+  font-weight:700 !important;
+  line-height:1.5 !important;
+  color:#121018 !important;
+  background:#5FD8DE !important;
+  border-radius:999px !important;
+  padding:2px 9px !important;
+}
+
+.dg-enter-scope .es-inner-row{
+  display:flex !important;
+  align-items:center !important;
+  gap:14px !important;
+  flex-wrap:wrap !important;
+  margin-top:11px !important;
+}
+.dg-enter-scope .es-note{
+  display:flex !important;
+  align-items:center !important;
+  gap:7px !important;
+  font-size:12px !important;
+  color:#7F7A8F !important;
+  white-space:nowrap !important;
+}
+.dg-enter-scope .es-note-line{
+  display:block !important;
+  flex:0 0 auto !important;
+  width:16px !important;
+  height:1px !important;
+  background:#5C576C !important;
+}
+
+.dg-enter-scope .es-memo{
+  background:#1F1B2A !important;
+  border:1px solid #262233 !important;
+  border-radius:10px !important;
+  padding:9px 13px !important;
+  font-size:12px !important;
+  color:#BDB8CB !important;
+}
+
+.dg-enter-scope .es-conclusion{
+  align-self:flex-start !important;
+  background:#5FD8DE !important;
+  color:#121018 !important;
+  border-radius:999px !important;
+  padding:9px 17px !important;
+  font-size:13px !important;
+  font-weight:700 !important;
+  line-height:1.4 !important;
+}
+
+@container (max-width:600px){
+  .dg-enter-scope .es-inner-row{
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    gap:9px !important;
+  }
+  .dg-enter-scope .es-inner{
+    max-width:none !important;
+    width:100% !important;
+  }
+  .dg-enter-scope .es-note{
+    white-space:normal !important;
+  }
+}
+
+@container (max-width:520px){
+  .dg-enter-scope .es-panel{padding:11px !important;}
+  .dg-enter-scope .es-layer{padding:11px !important;}
+  .dg-enter-scope .es-mid{padding:11px !important;}
+}
+</style>
+
+<div class="es-title">이 과정이 다루는 엔터테인먼트의 범위는 세 겹으로 겹쳐 있습니다</div>
+
+<div class="es-panel">
+  <div class="es-layer es-outer">
+    <div class="es-head">
+      <div class="es-name">문화산업</div>
+      <div class="es-tag">바깥</div>
+    </div>
+    <div class="es-sub">문화산업진흥 기본법 · 순수예술·국악·영화까지 포함합니다</div>
+
+    <div class="es-layer es-mid">
+      <div class="es-head">
+        <div class="es-name">대중문화예술산업<span class="es-pill">이 과정</span></div>
+        <div class="es-tag">가운데</div>
+      </div>
+      <div class="es-sub">대중문화예술산업발전법 · 연기·무용·연주·가창 같은 용역의 기획·제작·관리를 다룹니다</div>
+
+      <div class="es-inner-row">
+        <div class="es-layer es-inner">
+          <div class="es-head">
+            <div class="es-name">연예기획사</div>
+            <div class="es-tag">안</div>
+          </div>
+          <div class="es-sub">아이돌·가요 중심</div>
+        </div>
+        <div class="es-note"><span class="es-note-line"></span>흔한 인식</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="es-memo">기획업은 등록 업종 — 미등록 영업은 처벌 대상</div>
+
+<div class="es-conclusion">아이돌 기획사보다 넓은 범위를 다룹니다</div>
+
+</div>

@@ -1,0 +1,94 @@
+<div class="dg-eval-structure">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap');
+.dg-eval-structure{container-type:inline-size !important;background:#121018 !important;box-sizing:border-box !important;font-family:'Noto Sans KR',sans-serif !important;word-break:keep-all !important;color:#CCC8D8 !important;line-height:1.6 !important;}
+.dg-eval-structure *{box-sizing:border-box !important;}
+.dg-eval-structure .board{background:#1A1723 !important;border:1px solid #262233 !important;border-radius:12px !important;padding:22px 22px 20px !important;}
+.dg-eval-structure .eyebrow{font-family:'Space Grotesk',sans-serif !important;font-weight:700 !important;font-size:11px !important;letter-spacing:.16em !important;color:#7F7A8F !important;margin-bottom:8px !important;}
+.dg-eval-structure .title{font-size:18px !important;font-weight:900 !important;color:#FFFFFF !important;line-height:1.45 !important;letter-spacing:-.01em !important;}
+.dg-eval-structure .lanes{margin-top:18px !important;display:flex !important;flex-direction:column !important;gap:10px !important;}
+.dg-eval-structure .lane{display:grid !important;grid-template-columns:62px 1fr !important;gap:12px !important;padding:13px 14px !important;border:1px solid #262233 !important;border-radius:10px !important;background:#1F1B2A !important;}
+.dg-eval-structure .lane-completion{background:#1A1723 !important;border:1px dashed #332E42 !important;}
+.dg-eval-structure .lane-label{display:flex !important;flex-direction:column !important;justify-content:center !important;gap:2px !important;}
+.dg-eval-structure .lane-name{font-size:15px !important;font-weight:900 !important;color:#EDEAF3 !important;line-height:1.3 !important;}
+.dg-eval-structure .lane-en{font-family:'Space Grotesk',sans-serif !important;font-weight:700 !important;font-size:10px !important;letter-spacing:.14em !important;color:#7F7A8F !important;}
+.dg-eval-structure .flow{display:flex !important;align-items:stretch !important;min-width:0 !important;}
+.dg-eval-structure .node{flex:1 1 0 !important;min-width:0 !important;display:flex !important;flex-direction:column !important;background:#121018 !important;border:1px solid #262233 !important;border-radius:10px !important;padding:11px 12px 12px !important;}
+.dg-eval-structure .node-top{display:flex !important;align-items:center !important;justify-content:space-between !important;margin-bottom:7px !important;}
+.dg-eval-structure .num{font-family:'Space Grotesk',sans-serif !important;font-weight:700 !important;font-size:11px !important;letter-spacing:.12em !important;color:#7F7A8F !important;}
+.dg-eval-structure .node-name{font-size:15px !important;font-weight:900 !important;color:#FFFFFF !important;line-height:1.35 !important;}
+.dg-eval-structure .node-desc{margin-top:6px !important;font-size:12px !important;color:#9E99AE !important;line-height:1.6 !important;}
+.dg-eval-structure .node-foot{margin-top:auto !important;padding-top:8px !important;border-top:1px solid #262233 !important;font-size:12px !important;color:#7F7A8F !important;line-height:1.5 !important;}
+.dg-eval-structure .node-key{background:#17292E !important;border-color:#5FD8DE !important;}
+.dg-eval-structure .node-key .num{color:#5FD8DE !important;}
+.dg-eval-structure .node-key .node-name{color:#5FD8DE !important;}
+.dg-eval-structure .node-key .node-desc{color:#BDB8CB !important;}
+.dg-eval-structure .lane-completion .node-name{color:#BDB8CB !important;}
+.dg-eval-structure .lane-completion .node-desc{color:#7F7A8F !important;}
+.dg-eval-structure .arrow{flex:0 0 auto !important;width:24px !important;display:flex !important;align-items:center !important;justify-content:center !important;color:#5C576C !important;font-size:13px !important;}
+.dg-eval-structure .plus{flex:0 0 auto !important;width:24px !important;display:flex !important;align-items:center !important;justify-content:center !important;color:#7F7A8F !important;font-size:13px !important;}
+.dg-eval-structure .notes{margin-top:12px !important;font-size:12px !important;color:#7F7A8F !important;line-height:1.7 !important;}
+.dg-eval-structure .conclusion{margin-top:14px !important;background:#5FD8DE !important;color:#121018 !important;font-size:15px !important;font-weight:900 !important;text-align:center !important;padding:12px 18px !important;border-radius:999px !important;line-height:1.4 !important;}
+.dg-eval-structure .caption{margin-top:8px !important;font-size:12px !important;color:#7F7A8F !important;line-height:1.6 !important;text-align:center !important;}
+@container (max-width: 640px){
+  .dg-eval-structure .board{padding:16px 14px 16px !important;}
+  .dg-eval-structure .lane{grid-template-columns:1fr !important;gap:10px !important;padding:12px !important;}
+  .dg-eval-structure .lane-label{flex-direction:row !important;align-items:baseline !important;justify-content:flex-start !important;gap:8px !important;}
+  .dg-eval-structure .flow{flex-direction:column !important;}
+  .dg-eval-structure .node{width:100% !important;}
+  .dg-eval-structure .arrow{width:100% !important;height:20px !important;transform:rotate(90deg) !important;}
+  .dg-eval-structure .plus{width:100% !important;height:16px !important;}
+}
+</style>
+<div class="board">
+  <div class="eyebrow">DAY1 · 과정·평가</div>
+  <div class="title">점수는 두 축에서 나오고, 출석은 수료 판단에만 쓰입니다</div>
+  <div class="lanes">
+    <div class="lane lane-score">
+      <div class="lane-label"><span class="lane-name">점수</span><span class="lane-en">SCORE</span></div>
+      <div class="flow">
+        <div class="node">
+          <div class="node-top"><span class="num">01</span></div>
+          <div class="node-name">수업 참여도</div>
+          <div class="node-desc">디스코드 스레드의 실습 파일 기록입니다. 삭제할 수 없고 버전이 남습니다.</div>
+        </div>
+        <div class="plus">+</div>
+        <div class="node node-key">
+          <div class="node-top"><span class="num">02</span></div>
+          <div class="node-name">프로젝트</div>
+          <div class="node-desc">대표·이사·자문위원이 심사합니다. 강사는 심사하지 않습니다.</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="node">
+          <div class="node-top"><span class="num">03</span></div>
+          <div class="node-name">상위 5명 · 1~4등급</div>
+          <div class="node-desc">상위 5명을 제외한 나머지는 1~4등급입니다.</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="node">
+          <div class="node-top"><span class="num">04</span></div>
+          <div class="node-name">인턴십·실무 프로젝트 배치</div>
+          <div class="node-desc">등급은 이 배치 판단에만 씁니다.</div>
+          <div class="node-foot">점수 비공개 · 강평만 전달</div>
+        </div>
+      </div>
+    </div>
+    <div class="lane lane-completion">
+      <div class="lane-label"><span class="lane-name">수료</span><span class="lane-en">COMPLETE</span></div>
+      <div class="flow">
+        <div class="node">
+          <div class="node-name">출석 — 점수 아님</div>
+          <div class="node-desc">출석은 점수에 넣지 않습니다.</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="node">
+          <div class="node-name">수료 기준 충족 여부만</div>
+          <div class="node-desc">수료 기준을 넘었는지만 확인합니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">중간 발표는 평가에 들어가지 않는 가산점이자 피드백 기회입니다. 심사위원 강평 뒤에 강사 강평이 전달됩니다.</div>
+  <div class="conclusion">점수는 실습 기록과 프로젝트에서 나옵니다</div>
+</div>
+</div>

@@ -1,0 +1,106 @@
+<div class="dg-ai-benchmark">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap');
+.dg-ai-benchmark{container-type:inline-size !important;box-sizing:border-box !important;width:100% !important;padding:14px !important;background:#121018 !important;color:#CCC8D8 !important;font-family:'Noto Sans KR',sans-serif !important;font-size:13px !important;line-height:1.55 !important;word-break:keep-all !important;}
+.dg-ai-benchmark *{box-sizing:border-box !important;}
+.dg-ai-benchmark .board{background:#1A1723 !important;border:1px solid #262233 !important;border-radius:12px !important;padding:20px 20px 18px !important;}
+.dg-ai-benchmark .kicker{font-family:'Space Grotesk',sans-serif !important;font-size:12px !important;font-weight:700 !important;letter-spacing:.16em !important;color:#7F7A8F !important;}
+.dg-ai-benchmark .title{margin:6px 0 0 !important;font-size:18px !important;font-weight:900 !important;color:#FFFFFF !important;line-height:1.4 !important;}
+.dg-ai-benchmark .lead{margin:8px 0 0 !important;font-size:13px !important;color:#9E99AE !important;line-height:1.6 !important;}
+.dg-ai-benchmark .flow{display:grid !important;grid-template-columns:minmax(0,1fr) 22px auto 22px minmax(0,1fr) !important;align-items:center !important;gap:10px !important;margin-top:18px !important;}
+.dg-ai-benchmark .col{display:flex !important;flex-direction:column !important;gap:10px !important;min-width:0 !important;}
+.dg-ai-benchmark .memo{display:flex !important;flex-wrap:wrap !important;align-items:center !important;gap:6px !important;background:#1F1B2A !important;border:1px solid #262233 !important;border-radius:999px !important;padding:6px 10px !important;font-size:12px !important;color:#9E99AE !important;}
+.dg-ai-benchmark .memo b{font-weight:700 !important;color:#CCC8D8 !important;}
+.dg-ai-benchmark .memo .ar{font-family:'Space Grotesk',sans-serif !important;font-weight:700 !important;color:#5C576C !important;}
+.dg-ai-benchmark .grp{background:#1F1B2A !important;border:1px solid #262233 !important;border-radius:10px !important;padding:10px !important;}
+.dg-ai-benchmark .grp-head{margin-bottom:7px !important;font-size:12px !important;font-weight:700 !important;color:#9E99AE !important;}
+.dg-ai-benchmark .chips{display:flex !important;flex-wrap:wrap !important;gap:6px !important;}
+.dg-ai-benchmark .chip{flex:1 1 36px !important;min-width:36px !important;padding:5px 0 !important;text-align:center !important;border:1px solid #332E42 !important;background:#221E2D !important;border-radius:6px !important;font-family:'Space Grotesk',sans-serif !important;font-weight:700 !important;font-size:12px !important;color:#7F7A8F !important;}
+.dg-ai-benchmark .chip.s{border-color:#5FD8DE !important;color:#5FD8DE !important;}
+.dg-ai-benchmark .arw{justify-self:center !important;font-family:'Space Grotesk',sans-serif !important;font-size:18px !important;line-height:1 !important;color:#5C576C !important;}
+.dg-ai-benchmark .merge{background:#1F1B2A !important;border:1px solid #332E42 !important;border-radius:10px !important;padding:10px 12px !important;text-align:center !important;font-size:13px !important;font-weight:700 !important;color:#EDEAF3 !important;line-height:1.4 !important;}
+.dg-ai-benchmark .out{border:1px solid #262233 !important;background:#1F1B2A !important;border-radius:10px !important;padding:12px !important;}
+.dg-ai-benchmark .out-do{background:#17292E !important;border-color:#5FD8DE !important;}
+.dg-ai-benchmark .out-head{font-size:15px !important;font-weight:700 !important;color:#EDEAF3 !important;line-height:1.4 !important;}
+.dg-ai-benchmark .out-do .out-head{color:#5FD8DE !important;}
+.dg-ai-benchmark .mk{font-weight:700 !important;}
+.dg-ai-benchmark .mk-ok{color:#7FD9A4 !important;}
+.dg-ai-benchmark .mk-no{color:#F06AAE !important;}
+.dg-ai-benchmark .out-desc{margin-top:4px !important;font-size:12px !important;color:#9E99AE !important;line-height:1.5 !important;}
+.dg-ai-benchmark .out-do .out-desc{color:#BDB8CB !important;}
+.dg-ai-benchmark .bars{margin-top:18px !important;padding-top:16px !important;border-top:1px solid #262233 !important;display:flex !important;flex-direction:column !important;gap:8px !important;}
+.dg-ai-benchmark .bar-row{display:grid !important;grid-template-columns:64px minmax(0,1fr) 96px !important;align-items:center !important;gap:10px !important;}
+.dg-ai-benchmark .bar-label{font-size:12px !important;color:#BDB8CB !important;}
+.dg-ai-benchmark .track{height:14px !important;background:#221E2D !important;border:1px solid #262233 !important;border-radius:999px !important;overflow:hidden !important;}
+.dg-ai-benchmark .fill{height:100% !important;border-radius:999px !important;}
+.dg-ai-benchmark .fill-old{background:#5C576C !important;}
+.dg-ai-benchmark .fill-new{background:#9E99AE !important;}
+.dg-ai-benchmark .bar-val{font-family:'JetBrains Mono',monospace !important;font-size:12px !important;font-weight:600 !important;color:#EDEAF3 !important;text-align:right !important;}
+.dg-ai-benchmark .note{margin-top:10px !important;padding-left:10px !important;border-left:2px solid #332E42 !important;font-size:13px !important;color:#BDB8CB !important;line-height:1.5 !important;}
+.dg-ai-benchmark .cap{margin-top:10px !important;font-size:12px !important;color:#7F7A8F !important;line-height:1.5 !important;}
+.dg-ai-benchmark .concl{margin-top:16px !important;padding:14px 16px !important;background:#5FD8DE !important;border-radius:999px !important;text-align:center !important;font-size:15px !important;font-weight:900 !important;color:#121018 !important;line-height:1.4 !important;}
+@container (max-width:600px){
+.dg-ai-benchmark .flow{grid-template-columns:minmax(0,1fr) !important;gap:12px !important;}
+.dg-ai-benchmark .arw{transform:rotate(90deg) !important;}
+.dg-ai-benchmark .bar-row{grid-template-columns:52px minmax(0,1fr) 88px !important;gap:8px !important;}
+.dg-ai-benchmark .concl{font-size:14px !important;padding:12px 14px !important;}
+}
+</style>
+<div class="board">
+<div class="kicker">AI BENCHMARKING</div>
+<div class="title">AI 덕분에 사례 조사는 벤치마킹으로 넓어지고, 영상 제작비는 줄어듭니다.</div>
+<div class="lead">예전에는 역기획 1건을 손으로 조사하고 다시 설계했습니다. 지금은 성공 사례 5개와 실패 사례 5개를 나란히 놓고 겹치는 요소를 찾습니다.</div>
+
+<div class="flow">
+<div class="col">
+<div class="memo"><span>예전: 역기획 1건</span><span class="ar">→</span><b>지금: 벤치마킹</b></div>
+<div class="grp">
+<div class="grp-head">성공 사례 5개</div>
+<div class="chips">
+<span class="chip s">S1</span><span class="chip s">S2</span><span class="chip s">S3</span><span class="chip s">S4</span><span class="chip s">S5</span>
+</div>
+</div>
+<div class="grp">
+<div class="grp-head">실패 사례 5개</div>
+<div class="chips">
+<span class="chip">F1</span><span class="chip">F2</span><span class="chip">F3</span><span class="chip">F4</span><span class="chip">F5</span>
+</div>
+</div>
+</div>
+
+<span class="arw">→</span>
+
+<div class="merge">겹치는<br>요소 찾기</div>
+
+<span class="arw">→</span>
+
+<div class="col">
+<div class="out out-do">
+<div class="out-head">할 것 <span class="mk mk-ok">✓</span></div>
+<div class="out-desc">많이 겹치는 성공 요소부터 실행합니다.</div>
+</div>
+<div class="out">
+<div class="out-head">하지 않을 것 <span class="mk mk-no">×</span></div>
+<div class="out-desc">겹치는 실패 요소는 피합니다.</div>
+</div>
+</div>
+</div>
+
+<div class="bars">
+<div class="bar-row">
+<div class="bar-label">기존</div>
+<div class="track"><div class="fill fill-old" style="width:100% !important"></div></div>
+<div class="bar-val">약 500만 원</div>
+</div>
+<div class="bar-row">
+<div class="bar-label">AI 활용</div>
+<div class="track"><div class="fill fill-new" style="width:20% !important"></div></div>
+<div class="bar-val">약 100만 원</div>
+</div>
+</div>
+<div class="note">줄어든 시간은 철야를 줄이는 데 씁니다.</div>
+<div class="cap">강사가 든 공연 백그라운드 영상 예시입니다. 두 수치는 강사 예시 기준 어림값입니다.</div>
+
+<div class="concl">AI 결과는 내 말로 설명할 수 있을 때만 씁니다</div>
+</div>
+</div>

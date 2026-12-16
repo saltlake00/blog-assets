@@ -1,0 +1,214 @@
+<div class="dg-career-ladder">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+.dg-career-ladder{
+  container-type:inline-size !important;
+  box-sizing:border-box !important;
+  background:#1A1723 !important;
+  border:1px solid #262233 !important;
+  border-radius:12px !important;
+  padding:18px !important;
+  font-family:'Noto Sans KR',sans-serif !important;
+  font-size:13px !important;
+  line-height:1.5 !important;
+  color:#CCC8D8 !important;
+  word-break:keep-all !important;
+  overflow-wrap:anywhere !important;
+  -webkit-font-smoothing:antialiased !important;
+}
+.dg-career-ladder *{box-sizing:border-box !important;}
+
+.dg-career-ladder__kicker{
+  font-family:'Space Grotesk',sans-serif !important;
+  font-weight:700 !important;
+  font-size:11px !important;
+  line-height:1 !important;
+  letter-spacing:.16em !important;
+  color:#7F7A8F !important;
+}
+.dg-career-ladder__title{
+  margin-top:8px !important;
+  font-size:18px !important;
+  font-weight:900 !important;
+  line-height:1.45 !important;
+  letter-spacing:-.01em !important;
+  color:#FFFFFF !important;
+}
+.dg-career-ladder__stairs{
+  display:flex !important;
+  align-items:flex-end !important;
+  gap:8px !important;
+  margin-top:18px !important;
+}
+.dg-career-ladder__col{
+  display:flex !important;
+  flex:1 1 0 !important;
+  min-width:0 !important;
+  flex-direction:column !important;
+  justify-content:flex-end !important;
+}
+.dg-career-ladder__col:nth-child(1){--h:130px !important;}
+.dg-career-ladder__col:nth-child(2){--h:175px !important;}
+.dg-career-ladder__col:nth-child(3){--h:220px !important;}
+.dg-career-ladder__col:nth-child(4){--h:265px !important;}
+.dg-career-ladder__top{
+  display:flex !important;
+  align-items:flex-end !important;
+  justify-content:center !important;
+  min-height:30px !important;
+  padding-bottom:7px !important;
+  font-size:12px !important;
+  line-height:1.4 !important;
+  text-align:center !important;
+  color:#BDB8CB !important;
+}
+.dg-career-ladder__card{
+  display:flex !important;
+  height:var(--h) !important;
+  flex-direction:column !important;
+  gap:6px !important;
+  padding:12px !important;
+  border:1px solid #262233 !important;
+  border-bottom:2px solid #332E42 !important;
+  border-radius:10px !important;
+  background:#221E2D !important;
+}
+.dg-career-ladder__col:last-child .dg-career-ladder__card{
+  border-color:#5FD8DE !important;
+  background:#17292E !important;
+}
+.dg-career-ladder__step{
+  align-self:flex-start !important;
+  padding:3px 8px !important;
+  border:1px solid #332E42 !important;
+  border-radius:999px !important;
+  background:#1F1B2A !important;
+  font-family:'Space Grotesk',sans-serif !important;
+  font-weight:700 !important;
+  font-size:11px !important;
+  line-height:1.3 !important;
+  letter-spacing:.1em !important;
+  color:#9E99AE !important;
+}
+.dg-career-ladder__col:last-child .dg-career-ladder__step{
+  border-color:#5FD8DE !important;
+  background:#5FD8DE !important;
+  color:#121018 !important;
+}
+.dg-career-ladder__name{
+  font-size:15px !important;
+  font-weight:700 !important;
+  line-height:1.35 !important;
+  color:#EDEAF3 !important;
+}
+.dg-career-ladder__desc{
+  margin-top:auto !important;
+  font-size:13px !important;
+  line-height:1.55 !important;
+  color:#9E99AE !important;
+}
+.dg-career-ladder__col:last-child .dg-career-ladder__desc{color:#BDB8CB !important;}
+.dg-career-ladder__foot{
+  height:46px !important;
+  padding-top:8px !important;
+  font-size:12px !important;
+  line-height:1.45 !important;
+  text-align:center !important;
+  color:#BDB8CB !important;
+}
+.dg-career-ladder__notes{
+  margin-top:14px !important;
+  padding-top:12px !important;
+  border-top:1px solid #262233 !important;
+}
+.dg-career-ladder__caption{
+  font-size:12px !important;
+  line-height:1.6 !important;
+  color:#7F7A8F !important;
+}
+.dg-career-ladder__note{
+  margin-top:3px !important;
+  font-size:12px !important;
+  line-height:1.6 !important;
+  color:#9E99AE !important;
+}
+.dg-career-ladder__conclusion{
+  margin-top:14px !important;
+  padding:11px 16px !important;
+  border-radius:999px !important;
+  background:#5FD8DE !important;
+  font-size:13px !important;
+  font-weight:700 !important;
+  line-height:1.5 !important;
+  text-align:center !important;
+  color:#121018 !important;
+}
+
+@container (max-width:640px){
+  .dg-career-ladder__stairs{
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:8px !important;
+  }
+  .dg-career-ladder .dg-career-ladder__card{height:auto !important;}
+  .dg-career-ladder__desc{margin-top:6px !important;}
+  .dg-career-ladder__top{
+    justify-content:flex-start !important;
+    min-height:0 !important;
+    padding:2px 0 6px !important;
+    text-align:left !important;
+  }
+  .dg-career-ladder__foot{
+    height:auto !important;
+    padding-top:2px !important;
+    text-align:left !important;
+  }
+}
+</style>
+<div class="dg-career-ladder__kicker">CAREER LADDER</div>
+<div class="dg-career-ladder__title">원하는 직무까지는 네 단계를 거쳐 올라갑니다</div>
+<div class="dg-career-ladder__stairs">
+  <div class="dg-career-ladder__col">
+    <div class="dg-career-ladder__top"></div>
+    <div class="dg-career-ladder__card">
+      <span class="dg-career-ladder__step">STEP 1</span>
+      <span class="dg-career-ladder__name">공연기획</span>
+      <span class="dg-career-ladder__desc">현장에서 시작합니다.</span>
+    </div>
+    <div class="dg-career-ladder__foot">신입은 여기부터 — 시장조사·현장 실무</div>
+  </div>
+  <div class="dg-career-ladder__col">
+    <div class="dg-career-ladder__top"></div>
+    <div class="dg-career-ladder__card">
+      <span class="dg-career-ladder__step">STEP 2</span>
+      <span class="dg-career-ladder__name">PM</span>
+      <span class="dg-career-ladder__desc">프로덕트와 프로젝트를 관리합니다.</span>
+    </div>
+    <div class="dg-career-ladder__foot"></div>
+  </div>
+  <div class="dg-career-ladder__col">
+    <div class="dg-career-ladder__top"></div>
+    <div class="dg-career-ladder__card">
+      <span class="dg-career-ladder__step">STEP 3</span>
+      <span class="dg-career-ladder__name">사업기획</span>
+      <span class="dg-career-ladder__desc">사업 단위로 계획을 세웁니다.</span>
+    </div>
+    <div class="dg-career-ladder__foot"></div>
+  </div>
+  <div class="dg-career-ladder__col">
+    <div class="dg-career-ladder__top">광고 속 화려한 스킬</div>
+    <div class="dg-career-ladder__card">
+      <span class="dg-career-ladder__step">STEP 4</span>
+      <span class="dg-career-ladder__name">사업개발</span>
+      <span class="dg-career-ladder__desc">원래 하고 싶던 전략 기획입니다.</span>
+    </div>
+    <div class="dg-career-ladder__foot"></div>
+  </div>
+</div>
+<div class="dg-career-ladder__notes">
+  <div class="dg-career-ladder__caption">강사가 예로 든 본인 경로입니다</div>
+  <div class="dg-career-ladder__note">회사 방향을 정하는 일은 신입에게 맡기지 않습니다. 원하는 회사에 바로 들어가지 못해도 약 2년 뒤 경력으로 옮기는 길이 더 빠를 수 있습니다.</div>
+</div>
+<div class="dg-career-ladder__conclusion">목표 직무는 들어갈 자리와 옮겨 갈 자리로 나눠 적습니다</div>
+</div>

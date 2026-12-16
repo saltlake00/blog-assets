@@ -1,0 +1,279 @@
+<div class="dg-portfolio-loop">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+.dg-portfolio-loop {
+  container-type: inline-size !important;
+  box-sizing: border-box !important;
+  padding: 12px !important;
+  border-radius: 12px !important;
+  background: #121018 !important;
+  font-family: 'Noto Sans KR', system-ui, -apple-system, 'Malgun Gothic', sans-serif !important;
+  color: #CCC8D8 !important;
+  line-height: 1.5 !important;
+  word-break: keep-all !important;
+  -webkit-font-smoothing: antialiased !important;
+}
+.dg-portfolio-loop *,
+.dg-portfolio-loop *::before,
+.dg-portfolio-loop *::after { box-sizing: border-box !important; }
+
+.dg-portfolio-loop .dl-panel {
+  padding: 18px !important;
+  background: #1A1723 !important;
+  border: 1px solid #262233 !important;
+  border-radius: 12px !important;
+}
+.dg-portfolio-loop .dl-eyebrow {
+  margin-bottom: 6px !important;
+  font-family: 'Space Grotesk', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.16em !important;
+  color: #7F7A8F !important;
+}
+.dg-portfolio-loop .dl-title {
+  margin-bottom: 16px !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  line-height: 1.5 !important;
+  letter-spacing: -0.01em !important;
+  color: #FFFFFF !important;
+}
+
+.dg-portfolio-loop .dl-main {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+}
+.dg-portfolio-loop .dl-loop {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+}
+.dg-portfolio-loop .dl-steps {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.dg-portfolio-loop .dl-step {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  padding: 12px 11px 13px !important;
+  background: #121018 !important;
+  border: 1px solid #262233 !important;
+  border-radius: 10px !important;
+}
+.dg-portfolio-loop .dl-num {
+  font-family: 'Space Grotesk', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  letter-spacing: 0.08em !important;
+  color: #7F7A8F !important;
+}
+.dg-portfolio-loop .dl-name {
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  line-height: 1.4 !important;
+  color: #EDEAF3 !important;
+}
+.dg-portfolio-loop .dl-desc {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.65 !important;
+  color: #9E99AE !important;
+}
+.dg-portfolio-loop .dl-step.is-key {
+  background: #17292E !important;
+  border-color: #5FD8DE !important;
+}
+.dg-portfolio-loop .dl-step.is-key .dl-num { color: #5FD8DE !important; }
+.dg-portfolio-loop .dl-step.is-key .dl-name { color: #FFFFFF !important; }
+.dg-portfolio-loop .dl-step.is-key .dl-desc { color: #BDB8CB !important; }
+
+.dg-portfolio-loop .dl-return { margin-top: 9px !important; }
+.dg-portfolio-loop .dl-return svg {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+}
+.dg-portfolio-loop .dl-return-label {
+  margin-top: 1px !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  color: #9E99AE !important;
+}
+.dg-portfolio-loop .dl-back-v { display: none !important; }
+
+.dg-portfolio-loop .dl-side {
+  display: flex !important;
+  flex: 0 0 168px !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  padding: 12px !important;
+  background: #1F1B2A !important;
+  border: 1px solid #262233 !important;
+  border-radius: 10px !important;
+}
+.dg-portfolio-loop .dl-side-title {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  color: #BDB8CB !important;
+}
+.dg-portfolio-loop .dl-chips {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+.dg-portfolio-loop .dl-chip {
+  padding: 4px 9px !important;
+  background: #221E2D !important;
+  border: 1px solid #332E42 !important;
+  border-radius: 999px !important;
+  font-family: 'Space Grotesk', 'Noto Sans KR', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: #CCC8D8 !important;
+  white-space: nowrap !important;
+}
+.dg-portfolio-loop .dl-side-note {
+  margin-top: auto !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  color: #9E99AE !important;
+}
+
+.dg-portfolio-loop .dl-foot {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 9px !important;
+  margin-top: 14px !important;
+  padding-top: 13px !important;
+  border-top: 1px solid #262233 !important;
+}
+.dg-portfolio-loop .dl-caption {
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  color: #9E99AE !important;
+}
+.dg-portfolio-loop .dl-pill {
+  align-self: flex-start !important;
+  padding: 8px 16px !important;
+  border-radius: 999px !important;
+  background: #5FD8DE !important;
+  color: #121018 !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  line-height: 1.5 !important;
+  letter-spacing: -0.01em !important;
+}
+
+@container (max-width: 759px) {
+  .dg-portfolio-loop .dl-main { flex-direction: column !important; }
+  .dg-portfolio-loop .dl-side {
+    flex: 1 1 auto !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px 10px !important;
+  }
+  .dg-portfolio-loop .dl-side-title { flex: 0 0 auto !important; }
+  .dg-portfolio-loop .dl-chips { flex: 0 1 auto !important; }
+  .dg-portfolio-loop .dl-side-note { margin-top: 0 !important; margin-left: auto !important; }
+}
+
+@container (max-width: 699px) {
+  .dg-portfolio-loop .dl-loop { flex-direction: row !important; gap: 8px !important; }
+  .dg-portfolio-loop .dl-steps {
+    flex: 1 1 auto !important;
+    grid-template-columns: 1fr !important;
+    min-width: 0 !important;
+  }
+  .dg-portfolio-loop .dl-return { display: none !important; }
+  .dg-portfolio-loop .dl-back-v {
+    display: block !important;
+    position: relative !important;
+    flex: 0 0 18px !important;
+  }
+  .dg-portfolio-loop .dl-back-v::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 50% !important;
+    top: 4px !important;
+    bottom: 4px !important;
+    width: 1px !important;
+    background: #5FD8DE !important;
+  }
+  .dg-portfolio-loop .dl-back-v::after {
+    content: '' !important;
+    position: absolute !important;
+    left: 50% !important;
+    top: 0 !important;
+    transform: translateX(-50%) !important;
+    width: 0 !important;
+    height: 0 !important;
+    border-left: 4px solid transparent !important;
+    border-right: 4px solid transparent !important;
+    border-bottom: 6px solid #5FD8DE !important;
+  }
+}
+</style>
+  <div class="dl-panel">
+    <div class="dl-eyebrow">PORTFOLIO LOOP</div>
+    <div class="dl-title">직접 돌려 본 경험은 기획에서 개선까지 한 바퀴를 도는 모양입니다</div>
+    <div class="dl-main">
+      <div class="dl-loop">
+        <div class="dl-steps">
+          <div class="dl-step">
+            <div class="dl-num">01</div>
+            <div class="dl-name">기획</div>
+            <div class="dl-desc">목표·타깃·KPI를 정합니다</div>
+          </div>
+          <div class="dl-step">
+            <div class="dl-num">02</div>
+            <div class="dl-name">집행</div>
+            <div class="dl-desc">광고 관리자·유튜브 스튜디오로 실행합니다</div>
+          </div>
+          <div class="dl-step is-key">
+            <div class="dl-num">03</div>
+            <div class="dl-name">지표</div>
+            <div class="dl-desc">GA4로 결과를 확인합니다</div>
+          </div>
+          <div class="dl-step">
+            <div class="dl-num">04</div>
+            <div class="dl-name">개선</div>
+            <div class="dl-desc">결과를 다음 기획에 반영합니다</div>
+          </div>
+        </div>
+        <div class="dl-back-v" aria-hidden="true"></div>
+        <div class="dl-return">
+          <svg viewBox="0 0 720 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M714 2v11H27" stroke="#5FD8DE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+            <path d="M37 5 27 13l10 8" stroke="#5FD8DE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div class="dl-return-label">한 바퀴를 돌아 다시 기획으로 돌아옵니다</div>
+        </div>
+      </div>
+      <div class="dl-side">
+        <div class="dl-side-title">면접 질문</div>
+        <div class="dl-chips">
+          <div class="dl-chip">TAM·SAM·SOM</div>
+          <div class="dl-chip">ARPU</div>
+          <div class="dl-chip">KPI</div>
+        </div>
+        <div class="dl-side-note">쓴 개념은 질문받습니다</div>
+      </div>
+    </div>
+    <div class="dl-foot">
+      <div class="dl-caption">포트폴리오는 개수보다 질입니다. 한 개로 합격한 사례도 있습니다.</div>
+      <div class="dl-pill">작게라도 한 바퀴 돌린 기록이 자격증보다 강합니다</div>
+    </div>
+  </div>
+</div>
