@@ -1,0 +1,194 @@
+<div class="dg-artist-value">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap');
+.dg-artist-value{
+  container-type:inline-size !important;
+  box-sizing:border-box !important;
+  background:#121018 !important;
+  color:#CCC8D8 !important;
+  font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif !important;
+  line-height:1.6 !important;
+  word-break:keep-all !important;
+  padding:18px !important;
+  border-radius:12px !important;
+}
+.dg-artist-value *{box-sizing:border-box !important;}
+.dg-artist-value .board{
+  background:#1A1723 !important;
+  border:1px solid #262233 !important;
+  border-radius:12px !important;
+  padding:22px 20px 20px !important;
+}
+.dg-artist-value .eyebrow{
+  font-family:'Space Grotesk',sans-serif !important;
+  font-weight:700 !important;
+  font-size:12px !important;
+  letter-spacing:.14em !important;
+  text-transform:uppercase !important;
+  color:#7F7A8F !important;
+  margin-bottom:7px !important;
+}
+.dg-artist-value .title{
+  font-size:18px !important;
+  font-weight:900 !important;
+  color:#FFFFFF !important;
+  line-height:1.5 !important;
+  letter-spacing:-.01em !important;
+  margin:0 0 22px !important;
+}
+.dg-artist-value .tracks{
+  position:relative !important;
+  display:grid !important;
+  grid-template-columns:repeat(4,1fr) !important;
+  gap:18px !important;
+  height:210px !important;
+  padding:0 2px !important;
+}
+.dg-artist-value .baseline{
+  position:absolute !important;
+  left:0 !important;right:0 !important;
+  top:68% !important;
+  height:1px !important;
+  background:#332E42 !important;
+}
+.dg-artist-value .track{position:relative !important;height:100% !important;}
+.dg-artist-value .bar{
+  position:absolute !important;
+  left:15% !important;right:15% !important;
+  border-radius:6px !important;
+}
+.dg-artist-value .bar.up{bottom:32% !important;}
+.dg-artist-value .bar.down{top:68% !important;}
+.dg-artist-value .b1{height:24% !important;background:#5C576C !important;}
+.dg-artist-value .b2{height:14% !important;background:#332E42 !important;}
+.dg-artist-value .b3{height:62% !important;background:#5FD8DE !important;}
+.dg-artist-value .b4{height:20% !important;background:#332E42 !important;}
+.dg-artist-value .time{
+  position:absolute !important;
+  right:2px !important;
+  top:calc(68% + 10px) !important;
+  font-family:'Space Grotesk',sans-serif !important;
+  font-weight:700 !important;
+  font-size:12px !important;
+  letter-spacing:.06em !important;
+  color:#7F7A8F !important;
+}
+.dg-artist-value .labels{
+  display:grid !important;
+  grid-template-columns:repeat(4,1fr) !important;
+  gap:18px !important;
+  padding:0 2px !important;
+  margin-top:16px !important;
+}
+.dg-artist-value .lab{display:flex !important;flex-direction:column !important;gap:2px !important;min-width:0 !important;}
+.dg-artist-value .no{
+  font-family:'Space Grotesk',sans-serif !important;
+  font-weight:700 !important;
+  font-size:12px !important;
+  letter-spacing:.08em !important;
+  color:#7F7A8F !important;
+}
+.dg-artist-value .nm{font-size:15px !important;font-weight:900 !important;color:#EDEAF3 !important;line-height:1.35 !important;}
+.dg-artist-value .st{font-size:12px !important;font-weight:700 !important;color:#9E99AE !important;line-height:1.4 !important;}
+.dg-artist-value .ds{font-size:12px !important;font-weight:400 !important;color:#9E99AE !important;line-height:1.55 !important;margin-top:3px !important;}
+.dg-artist-value .lab.peak .nm,
+.dg-artist-value .lab.peak .st{color:#5FD8DE !important;}
+.dg-artist-value .foot{
+  margin-top:22px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  gap:14px !important;
+  align-items:flex-start !important;
+}
+.dg-artist-value .cap{font-size:12px !important;color:#9E99AE !important;line-height:1.6 !important;}
+.dg-artist-value .concl{display:flex !important;flex-direction:column !important;gap:8px !important;}
+.dg-artist-value .concl-k{
+  font-family:'Space Grotesk',sans-serif !important;
+  font-weight:700 !important;
+  font-size:12px !important;
+  letter-spacing:.14em !important;
+  text-transform:uppercase !important;
+  color:#7F7A8F !important;
+}
+.dg-artist-value .pill{
+  display:inline-block !important;
+  max-width:100% !important;
+  background:#5FD8DE !important;
+  color:#121018 !important;
+  font-weight:900 !important;
+  font-size:15px !important;
+  line-height:1.45 !important;
+  padding:12px 20px !important;
+  border-radius:999px !important;
+}
+@container (max-width:620px){
+  .dg-artist-value .board{padding:18px 16px 16px !important;}
+  .dg-artist-value .title{font-size:16px !important;margin-bottom:18px !important;}
+  .dg-artist-value .tracks{height:190px !important;gap:11px !important;}
+  .dg-artist-value .labels{gap:11px !important;margin-top:13px !important;}
+  .dg-artist-value .nm{font-size:13px !important;}
+  .dg-artist-value .foot{margin-top:18px !important;gap:12px !important;}
+  .dg-artist-value .pill{font-size:14px !important;padding:11px 17px !important;}
+}
+@container (max-width:430px){
+  .dg-artist-value .board{padding:15px 12px 14px !important;}
+  .dg-artist-value .eyebrow{font-size:11px !important;}
+  .dg-artist-value .title{font-size:15px !important;margin-bottom:16px !important;}
+  .dg-artist-value .tracks{height:168px !important;gap:8px !important;}
+  .dg-artist-value .labels{gap:8px !important;margin-top:12px !important;}
+  .dg-artist-value .nm{font-size:12px !important;}
+  .dg-artist-value .ds{display:none !important;}
+  .dg-artist-value .pill{font-size:13px !important;padding:10px 14px !important;}
+}
+</style>
+
+  <div class="board">
+    <div class="eyebrow">DAY2 · 수익 구조</div>
+    <div class="title">회사는 연습생 때 손해를 보고 재계약 때 가장 큰 수익을 냅니다</div>
+
+    <div class="tracks">
+      <div class="baseline"></div>
+      <div class="track"><div class="bar down b1"></div></div>
+      <div class="track"><div class="bar up b2"></div></div>
+      <div class="track"><div class="bar up b3"></div></div>
+      <div class="track"><div class="bar up b4"></div></div>
+      <div class="time">시간 →</div>
+    </div>
+
+    <div class="labels">
+      <div class="lab">
+        <div class="no">01</div>
+        <div class="nm">연습생</div>
+        <div class="st">적자</div>
+        <div class="ds">교육비를 회사가 부담합니다</div>
+      </div>
+      <div class="lab">
+        <div class="no">02</div>
+        <div class="nm">첫 계약 7년</div>
+        <div class="st">투자 회수</div>
+        <div class="ds">공정위 표준전속계약 최장 7년</div>
+      </div>
+      <div class="lab peak">
+        <div class="no">03</div>
+        <div class="nm">재계약 7년</div>
+        <div class="st">가장 크게 번다</div>
+        <div class="ds">재계약으로 이어지는 두 번째 7년</div>
+      </div>
+      <div class="lab">
+        <div class="no">04</div>
+        <div class="nm">그 뒤</div>
+        <div class="st">회사에 남는 길</div>
+        <div class="ds">프로듀서 등으로 남고, 멤버가 돌아가며 활동합니다</div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div class="cap">가로축은 시간, 가로선은 손익 기준선입니다. 막대 높이는 손익의 방향만 나타냅니다.</div>
+      <div class="concl">
+        <div class="concl-k">결론</div>
+        <div class="pill">한 번의 컴백이 아니라 십수 년의 관계로 법니다</div>
+      </div>
+    </div>
+  </div>
+
+</div>
