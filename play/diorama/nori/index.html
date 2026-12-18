@@ -207,6 +207,7 @@ const K = (() => {
     const isGL2 = r.capabilities.isWebGL2;
     const RT = isGL2 && T.WebGLMultisampleRenderTarget ? T.WebGLMultisampleRenderTarget : T.WebGLRenderTarget;
     K.rtA = new RT(4, 4); if (isGL2 && K.rtA.samples !== undefined) K.rtA.samples = 4;
+    K.rtA.stencilBuffer = true; // 깊이 24비트 (기본 16비트는 겹친 면이 깜빡인다: Z파이팅)
     K.rtB = new T.WebGLRenderTarget(4, 4);
     const quadGeo = new T.BufferGeometry();
     quadGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));

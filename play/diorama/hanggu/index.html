@@ -207,6 +207,7 @@ const K = (() => {
     const isGL2 = r.capabilities.isWebGL2;
     const RT = isGL2 && T.WebGLMultisampleRenderTarget ? T.WebGLMultisampleRenderTarget : T.WebGLRenderTarget;
     K.rtA = new RT(4, 4); if (isGL2 && K.rtA.samples !== undefined) K.rtA.samples = 4;
+    K.rtA.stencilBuffer = true; // 깊이 24비트 (기본 16비트는 겹친 면이 깜빡인다: Z파이팅)
     K.rtB = new T.WebGLRenderTarget(4, 4);
     const quadGeo = new T.BufferGeometry();
     quadGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -561,7 +562,7 @@ function build() {
   K.box(0, .3, .75, W, .03, .9, 0x50545a);
   for (let x = -7.4; x < 8; x += 1.4) K.box(x, .33, .75, .7, .01, .06, 0xf2f2ee);
   K.box(3.95, -1.5, 1.55, 8.1, 1.83, .6, 0xb8b4aa); // 안벽
-  K.box(3.95, .3, 1.55, 8.1, .03, .6, 0x9c988e);
+  K.box(3.95, .3, 1.55, 8.1, .04, .6, 0x9c988e);
   for (let x = .5; x < 8; x += 1.1) K.cyl(x, .33, 1.78, .06, .07, .14, 0x2f3338, 8); // 계선주
 
   // 방파제: 동쪽(하얀 등대), 서쪽(빨간 등대)

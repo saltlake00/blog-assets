@@ -207,6 +207,7 @@ const K = (() => {
     const isGL2 = r.capabilities.isWebGL2;
     const RT = isGL2 && T.WebGLMultisampleRenderTarget ? T.WebGLMultisampleRenderTarget : T.WebGLRenderTarget;
     K.rtA = new RT(4, 4); if (isGL2 && K.rtA.samples !== undefined) K.rtA.samples = 4;
+    K.rtA.stencilBuffer = true; // 깊이 24비트 (기본 16비트는 겹친 면이 깜빡인다: Z파이팅)
     K.rtB = new T.WebGLRenderTarget(4, 4);
     const quadGeo = new T.BufferGeometry();
     quadGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -661,7 +662,7 @@ function villa(x, z, w, d, fl, col) {
   for (let f = 0; f < fl; f++) {
     const y = .35 + f * fh;
     K.box(x, y, z, w, fh, d, col, 0, 'solid', { j: .03 });
-    K.box(x, y + fh - .06, z, w + .06, .06, d + .06, 0xe9e3d6); // 층 띠
+    K.box(x, y + fh - .06, z, w + .06, .066, d + .06, 0xe9e3d6); // 층 띠 (윗면을 벽보다 살짝 높여 깜빡임 방지)
     windows(x, y, z, w, d, fh);
     // 앞 베란다 난간
     K.box(x + w * .22, y + .02, z + d / 2 + .16, w * .42, .3, .3, 0xe9e3d6);
@@ -806,7 +807,7 @@ function slabHouse(x, z) {
     K.box(px, 1.68, pz, .55, .22, .4, 0xf4f4f0);
     K.ball(px, 1.95, pz, .2, K.pick([0x4f8a3c, 0x6aa24a]), 0, 'solid', { sy: .6 });
   }
-  K.box(x + 1.1, 0, z - .8, .3, 1.6, .5, 0x8d8a84); // 외부 계단 기둥
+  K.box(x + 1.1, 0, z - .8, .3, 1.594, .5, 0x8d8a84); // 외부 계단 기둥
   for (let i = 0; i < 8; i++) K.box(x + 1.1, i * .2, z - .65 + i * .0, .5, .05, .25, 0x8d8a84);
 }
 

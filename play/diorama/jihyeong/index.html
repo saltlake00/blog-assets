@@ -148,13 +148,19 @@ const K = (() => {
   };
   // 한옥 지붕: 오목한 곡선 단면
   K.hanokRoof = (x, y, z, w, d, h, color, ry = 0, e = .35, layer) => {
-    const s = new T.Shape(), hw = w / 2 + e, N = 10, th = .09;
-    const f = u => h * Math.pow(1 - Math.abs(u) / hw, 1.6);
-    s.moveTo(-hw, 0);
-    for (let i = 1; i <= 2 * N; i++) { const u = -hw + hw * i / N; s.lineTo(u, f(u)); }
-    for (let i = 2 * N; i >= 0; i--) { const u = -hw + hw * i / N; s.lineTo(u, f(u) + th); }
-    const dd = d + e * 2;
-    const g = new T.ExtrudeGeometry(s, { depth: dd, bevelEnabled: false, curveSegments: 1 });
+    const hw = w / 2 + e, dd = d + e * 2;
+    let g;
+    // 거의 일직선인 점 때문에 NaN이 생기면 점 수를 바꿔 다시 만든다
+    for (let N = 10; N < 16; N++) {
+      const s = new T.Shape(), th = .09;
+      const f = u => h * Math.pow(1 - Math.abs(u) / hw, 1.6);
+      s.moveTo(-hw, 0);
+      for (let i = 1; i <= 2 * N; i++) { const u = -hw + hw * i / N; s.lineTo(u, f(u)); }
+      for (let i = 2 * N; i >= 0; i--) { const u = -hw + hw * i / N; s.lineTo(u, f(u) + th); }
+      g = new T.ExtrudeGeometry(s, { depth: dd, bevelEnabled: false, curveSegments: 1 });
+      if (!g.attributes.position.array.some(isNaN)) break;
+      g.dispose();
+    }
     g.translate(0, 0, -dd / 2);
     // 처마 끝을 살짝 들어 올림
     const p = g.attributes.position;
@@ -165,7 +171,7 @@ const K = (() => {
     }
     g.computeVertexNormals();
     K.place(g, color, x, y, z, ry, layer);
-    K.box(x, y + h, z, .12, .12, dd * .92, color, ry, layer, { j: 0 });
+    K.box(x, y + h, z, .12, .12, dd * .92, color, ry, layer);
   };
   // 나무
   K.tree = (x, y, z, s = 1, leaf = 0x5f9b4c, trunk = 0x7a5536, kind = 'round') => {
@@ -229,6 +235,7 @@ const K = (() => {
     const isGL2 = r.capabilities.isWebGL2;
     const RT = isGL2 && T.WebGLMultisampleRenderTarget ? T.WebGLMultisampleRenderTarget : T.WebGLRenderTarget;
     K.rtA = new RT(4, 4); if (isGL2 && K.rtA.samples !== undefined) K.rtA.samples = 4;
+    K.rtA.stencilBuffer = true; // 깊이 24비트 (기본 16비트는 겹친 면이 깜빡인다: Z파이팅)
     K.rtB = new T.WebGLRenderTarget(4, 4);
     const quadGeo = new T.BufferGeometry();
     quadGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -292,8 +299,9 @@ const K = (() => {
       g.setAttribute('color', new T.Float32BufferAttribute(b.col, 3));
       g.computeBoundingSphere();
       const m = new T.Mesh(g, K.mats[name] || K.mats.solid);
-      m.castShadow = name === 'solid'; m.receiveShadow = name !== 'glow';
+      m.castShadow = name !== 'glow'; m.receiveShadow = name !== 'glow';
       K.scene.add(m);
+      (K.meshes || (K.meshes = {}))[name] = m;
       delete buckets[name];
     }
   };
@@ -310,6 +318,95 @@ const K = (() => {
     K.box(0, -H - .35, 0, w + .5, .35, d + .5, 0x3b2b22);
     K.box(0, -H - .12 - .35, 0, w + .7, .12, d + .7, 0x2c201a);
     return -H;
+  };
+
+
+  // ---------- 높이장 지형 + 단면 ----------
+  // o: {W, D, nx, nz, f(x,z)->y, color(x,z,y,slope)->hex, baseY, strata:[hex...]}
+  K.terrain = (o) => {
+    const { W, D, nx, nz, f } = o;
+    const pos = [], col = [], c = new T.Color();
+    const dx = W / (nx - 1), dz = D / (nz - 1);
+    const Y = [];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) Y.push(f(-W / 2 + i * dx, -D / 2 + j * dz));
+    const at = (i, j) => Y[K.clamp(j, 0, nz - 1) * nx + K.clamp(i, 0, nx - 1)];
+    const g = new T.BufferGeometry();
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const x = -W / 2 + i * dx, z = -D / 2 + j * dz, y = at(i, j);
+      const sl = Math.hypot(at(i + 1, j) - at(i - 1, j), at(i, j + 1) - at(i, j - 1)) / (2 * dx);
+      pos.push(x, y, z); c.set(o.color(x, z, y, sl)); c.offsetHSL(0, 0, (K.rnd() - .5) * .04); col.push(c.r, c.g, c.b);
+    }
+    const idx = [];
+    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1); }
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    const m = new T.Mesh(g, K.mats.solid); m.castShadow = m.receiveShadow = true; K.scene.add(m);
+    const SL = [];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) SL.push(Math.hypot(at(i + 1, j) - at(i - 1, j), at(i, j + 1) - at(i, j - 1)) / (2 * dx));
+    const recolor = fn => {
+      const ca = g.attributes.color;
+      for (let k = 0; k < ca.count; k++) { c.set(fn(pos[k * 3], pos[k * 3 + 2], pos[k * 3 + 1], SL[k], k)); ca.setXYZ(k, c.r, c.g, c.b); }
+      ca.needsUpdate = true;
+    };
+    // 옆 단면
+    const baseY = o.baseY, strata = o.strata || [0x5a4632, 0x8a6a4a, 0x77583f, 0x9a7a58, 0x6e5038, 0x5e4a3c];
+    const sp = [], sc = [];
+    const edge = pts => {
+      for (let q = 0; q < pts.length - 1; q++) {
+        const [x0, y0, z0] = pts[q], [x1, y1, z1] = pts[q + 1];
+        const bands = strata.length;
+        for (let b = 0; b < bands; b++) {
+          const t0 = b / bands, t1 = (b + 1) / bands;
+          const a0 = y0 + (baseY - y0) * t0, b0 = y0 + (baseY - y0) * t1, a1 = y1 + (baseY - y1) * t0, b1 = y1 + (baseY - y1) * t1;
+          sp.push(x0, a0, z0, x0, b0, z0, x1, a1, z1, x1, a1, z1, x0, b0, z0, x1, b1, z1);
+          c.set(strata[b]); for (let v = 0; v < 6; v++) sc.push(c.r, c.g, c.b);
+        }
+      }
+    };
+    const P = (i, j) => [-W / 2 + i * dx, at(i, j), -D / 2 + j * dz];
+    const e1 = [], e2 = [], e3 = [], e4 = [];
+    for (let i = 0; i < nx; i++) { e1.push(P(i, 0)); e3.push(P(nx - 1 - i, nz - 1)); }
+    for (let j = 0; j < nz; j++) { e2.push(P(nx - 1, j)); e4.push(P(0, nz - 1 - j)); }
+    [e1, e2, e3, e4].forEach(edge);
+    const sg = new T.BufferGeometry();
+    sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
+    sg.setAttribute('color', new T.Float32BufferAttribute(sc, 3));
+    sg.computeVertexNormals();
+    const sm = new T.Mesh(sg, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); sm.receiveShadow = true; K.scene.add(sm);
+    K.box(0, baseY - .35, 0, W + .5, .35, D + .5, 0x3b2b22);
+    K.box(0, baseY - .47, 0, W + .7, .12, D + .7, 0x2c201a);
+    return { height: f, mesh: m, recolor };
+  };
+
+  // ---------- 출렁이는 물 ----------
+  // 물결 높이: K.wave(x,z,t) 와 셰이더가 같은 식을 쓴다
+  K.waveAmp = .06;
+  K.wave = (x, z, t) => K.waveAmp * (Math.sin(x * 1.3 + t * 1.6) * .6 + Math.sin(z * 1.7 - t * 1.2 + x * .4) * .4);
+  K.water = (o) => { // {W, D, y, baseY, color, deep, x, z}
+    const uT = { value: 0 }, uA = { value: K.waveAmp };
+    K.updaters.push((dt, t) => uT.value = t);
+    const mat = new T.MeshPhongMaterial({ color: o.color || 0x2b8fc0, transparent: true, opacity: o.opacity || .72, shininess: 120, specular: 0x88aacc, depthWrite: false, side: T.DoubleSide });
+    const dayC = new T.Color(o.color || 0x2b8fc0), nightC = new T.Color(0x0b2240);
+    K.timeHooks.push(n => mat.color.copy(dayC).lerp(nightC, n));
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uT = uT; sh.uniforms.uA = uA;
+      sh.vertexShader = 'uniform float uT, uA;\n' + sh.vertexShader
+        .replace('#include <beginnormal_vertex>', `vec3 wp0 = (modelMatrix * vec4(position,1.)).xyz;
+          float top = step(.5, normal.y);
+          float dX = uA*(cos(wp0.x*1.3+uT*1.6)*1.3*.6 + cos(wp0.z*1.7-uT*1.2+wp0.x*.4)*.4*.4);
+          float dZ = uA*(cos(wp0.z*1.7-uT*1.2+wp0.x*.4)*1.7*.4);
+          vec3 objectNormal = mix(normal, normalize(vec3(-dX, 1., -dZ)), top);`)
+        .replace('#include <begin_vertex>', `vec3 transformed = position;
+          float topv = step(-.001, position.y);
+          transformed.y += topv * uA*(sin(wp0.x*1.3+uT*1.6)*.6 + sin(wp0.z*1.7-uT*1.2+wp0.x*.4)*.4);`);
+    };
+    const h = o.y - o.baseY;
+    const g = new T.BoxGeometry(o.W, h, o.D, Math.round(o.W * 4), 1, Math.round(o.D * 4));
+    g.translate(0, -h / 2, 0); // 윗면이 y=0
+    const m = new T.Mesh(g, mat); m.position.set(o.x || 0, o.y, o.z || 0); m.renderOrder = 3;
+    K.scene.add(m);
+    return m;
   };
 
   // ---------- 시간 ----------
@@ -439,7 +536,7 @@ const K = (() => {
       K.controls.autoRotate = typeof d.spin === 'boolean' ? d.spin : !!K.opt.spin;
       ['play', 'spin', 'tilt'].forEach(id => K['sync_' + id] && K['sync_' + id]());
       save();
-      window.claude?.hot?.snapshot?.(() => ({ ...K.state, t: K.t }));
+      window.claude?.hot?.snapshot?.(() => ({ ...K.state, t: K.t, ...(K.extra ? K.extra() : {}) }));
       K.start();
     };
     window.claude?.hot?.ready ? window.claude.hot.ready(go) : go(window.claude?.hot?.data ?? {});
