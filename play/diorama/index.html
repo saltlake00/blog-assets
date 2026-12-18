@@ -31,6 +31,8 @@ h1{font:400 clamp(32px,5vw,50px)/1.05 "Do Hyeon",sans-serif;margin:0}
 .grid b{display:block;font:400 21px "Do Hyeon",sans-serif;padding:10px 12px 0}
 .grid span{display:block;padding:2px 12px 12px;color:var(--sub);font-size:14px;line-height:1.45}
 .tag{display:inline-block;font-size:13px;background:var(--acc);color:#1d1c1a;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:2px}
+.sec{font:400 26px/1.1 "Do Hyeon",sans-serif;margin:26px 0 2px}
+.secp{margin:0 0 12px;color:var(--sub);font-size:15px}
 footer{margin-top:26px;color:var(--sub);font-size:13px}
 footer a{color:inherit}
 </style>
@@ -38,22 +40,25 @@ footer a{color:inherit}
 <body>
 <main>
   <div class="top">
-    <div><h1>디오라마 전시관</h1><p>손바닥만 한 세상 열세 점. 고르면 아래 큰 화면에서 바로 움직입니다. 끌어서 돌리고, 시간을 밤으로 돌려 불빛을 켜 보세요.</p></div>
+    <div><h1>디오라마 전시관</h1><p>실데이터로 움직이는 모형과 손바닥만 한 세상들. 고르면 아래 큰 화면에서 바로 움직입니다. 끌어서 돌리고, 시간을 밤으로 돌려 불빛을 켜 보세요.</p></div>
   </div>
   <div id="stage" title="디오라마"><a id="fallback" href="golmok/">골목 동네 디오라마 열기</a></div>
   <div class="now"><h2 id="nowT">골목 동네 디오라마</h2><p id="nowP"></p><a id="nowA" href="golmok/">크게 열기</a></div>
-  <ul class="grid" id="grid"></ul>
+  <section aria-labelledby="h-live"><h2 class="sec" id="h-live">실데이터 디오라마</h2><p class="secp">공공데이터 API와 실제 지도 자료를 받아 움직이는 모형입니다. 자료로 채우지 못한 부분은 모의라고 표시합니다.</p>
+  <ul class="grid" id="grid-live"></ul></section>
+  <section aria-labelledby="h-mini"><h2 class="sec" id="h-mini">미니어처 디오라마</h2><p class="secp">손으로 지은 작은 세상들입니다. 실제 지형·건물 자료로 모양을 잡은 것도 있습니다.</p>
+  <ul class="grid" id="grid"></ul></section>
   <footer>실제 건물 자료로 쌓은 흰 건축 모형 <a href="bukchon/">북촌 콘타 모형</a>도 있습니다. 실제 지형은 AWS Terrain Tiles(SRTM 외), 서울 도심과 부산항 신항의 건물·길·물·해안선은 <a href="https://overturemaps.org/">Overture Maps</a>(© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자, ODbL) 자료로 만들었습니다. 신항의 선박 입출항과 컨테이너 위치는 공개 실시간 자료가 없어 규칙으로 만든 모의입니다. 나머지 장면은 지어낸 동네입니다.</footer>
 </main>
 <script type="module">
 {
 const D = [
-  { k: 'sinhang', t: '부산항 신항 디지털 트윈', tag: '실제 자료+모의', u: 'sinhang/', d: '실제 해안선 위 6개 컨테이너 터미널. 배가 들어오고 안벽크레인과 야드트랙터가 움직이며, 컨테이너 하나를 골라 24시간 위치를 따라갑니다. 선박·컨테이너 움직임은 모의입니다.' },
+  { k: 'sinhang', sec: 'live', t: '부산항 신항 디지털 트윈', tag: '실데이터', u: 'sinhang/', d: '실제 해안선 위 6개 컨테이너 터미널. 배가 들어오고 안벽크레인과 야드트랙터가 움직이며, 컨테이너 하나를 골라 24시간 위치를 따라갑니다. 선박·컨테이너 움직임은 모의입니다.' },
   { k: 'golmok', t: '골목 동네', u: 'golmok/', d: '빌라 옥상의 초록 방수 페인트와 물탱크, 한옥 감나무, 편의점 파라솔, 놀이터. 차와 배달 오토바이, 고양이가 움직입니다.' },
-  { k: 'jihyeong', t: '실제 지형', tag: '실제 자료', u: 'jihyeong/', d: '한라산과 제주 바다 밑, 설악산, 지리산, 북한산, 울릉도, 백두산 천지. 계절, 높이 과장, 등고선을 바꿀 수 있어요.' },
+  { k: 'jihyeong', t: '실제 지형', tag: '실제 지도', u: 'jihyeong/', d: '한라산과 제주 바다 밑, 설악산, 지리산, 북한산, 울릉도, 백두산 천지. 계절, 높이 과장, 등고선을 바꿀 수 있어요.' },
   { k: 'hanggu', t: '바닷가 항구 마을', u: 'hanggu/', d: '빨간·하얀 등대와 테트라포드, 출렁이는 바다의 고깃배와 갈매기. 밤이면 등대 빛이 돌고 집어등이 켜집니다.' },
   { k: 'jihacheol', t: '지하철역 단면', u: 'jihacheol/', d: '거리, 대합실, 승강장을 잘라 본 모형. 열차가 들어오면 스크린도어와 열차 문이 함께 열립니다.' },
-  { k: 'dosi', t: '도시 실제 건물', tag: '실제 자료', u: 'dosi/', d: '여의도, 잠실, 광화문, 부산 해운대의 건물 1만여 동을 실제 높이로. 밤에는 창문 불빛이 켜지고 큰길에 차가 다닙니다.' },
+  { k: 'dosi', t: '도시 실제 건물', tag: '실제 지도', u: 'dosi/', d: '여의도, 잠실, 광화문, 부산 해운대의 건물 1만여 동을 실제 높이로. 밤에는 창문 불빛이 켜지고 큰길에 차가 다닙니다.' },
   { k: 'sansa', t: '산사의 사계절', u: 'sansa/', d: '일주문, 범종각, 석탑, 대웅전. 봄 연등, 여름 연꽃, 가을 단풍, 겨울 눈. 범종이 12초마다 울립니다.' },
   { k: 'nori', t: '놀이공원', u: 'nori/', d: '관람차, 회전목마, 롤러코스터, 바이킹, 자이로드롭, 회전그네. 해가 지면 전구가 켜지고 불꽃놀이가 터집니다.' },
   { k: 'nonmaeul', t: '논마을의 사계절', u: 'nonmaeul/', d: '계단식 논의 물논, 초록 벼와 백로, 황금 들판과 허수아비, 흰 곤포와 굴뚝 연기. 여름 밤엔 반딧불.' },
@@ -64,20 +69,23 @@ const D = [
 ];
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-$('grid').innerHTML = D.map(x => `<li><button data-k="${x.k}" aria-current="false"><img src="img/${x.k}.jpg" alt="${esc(x.t)} 디오라마 미리보기" loading="lazy" width="640" height="400"><b>${esc(x.t)}${x.tag ? `<em class="tag">${x.tag}</em>` : ''}</b><span>${esc(x.d)}</span></button></li>`).join('');
+const card = x => `<li><button data-k="${x.k}" aria-current="false"><img src="img/${x.k}.jpg" alt="${esc(x.t)} 디오라마 미리보기" loading="lazy" width="640" height="400"><b>${esc(x.t)}${x.tag ? `<em class="tag">${x.tag}</em>` : ''}</b><span>${esc(x.d)}</span></button></li>`;
+// sec: 'live' = 실데이터 구역, 없으면 미니어처 구역
+$('grid-live').innerHTML = D.filter(x => x.sec === 'live').map(card).join('');
+$('grid').innerHTML = D.filter(x => x.sec !== 'live').map(card).join('');
 let view = null;
 async function show(k, scroll) {
   const x = D.find(v => v.k === k) || D[0];
   $('nowT').textContent = x.t; $('nowP').textContent = x.d; $('nowA').href = x.u;
   if ($('fallback')) { $('fallback').href = x.u; $('fallback').textContent = x.t + ' 열기'; }
-  document.querySelectorAll('#grid button').forEach(b => b.setAttribute('aria-current', b.dataset.k === x.k ? 'true' : 'false'));
+  document.querySelectorAll('.grid button').forEach(b => b.setAttribute('aria-current', b.dataset.k === x.k ? 'true' : 'false'));
   let f = $('stage').querySelector('iframe');
   if (!f) { $('stage').textContent = ''; f = document.createElement('iframe'); f.title = '디오라마'; f.allow = 'fullscreen'; f.style.cssText = 'width:100%;height:100%;border:0;display:block'; $('stage').appendChild(f); }
   if (f.getAttribute('src') !== x.u) f.src = x.u;
   if (location.hash.slice(1) !== x.k) history.replaceState(null, '', '#' + x.k);
   if (scroll) $('stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
-$('grid').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) show(b.dataset.k, true); });
+document.querySelector('main').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) show(b.dataset.k, true); });
 addEventListener('hashchange', () => show(location.hash.slice(1)));
 show(location.hash.slice(1) || 'golmok');
 }
