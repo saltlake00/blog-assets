@@ -44,7 +44,7 @@ footer a{color:inherit}
   </div>
   <div id="stage" title="디오라마"><a id="fallback" href="golmok/">골목 동네 디오라마 열기</a></div>
   <div class="now"><h2 id="nowT">골목 동네 디오라마</h2><p id="nowP"></p><a id="nowA" href="golmok/">크게 열기</a></div>
-  <section aria-labelledby="h-live"><h2 class="sec" id="h-live">실데이터 디오라마</h2><p class="secp">공공데이터 API와 실제 지도 자료를 받아 움직이는 모형입니다. 자료로 채우지 못한 부분은 모의라고 표시합니다.</p>
+  <section aria-labelledby="h-live"><h2 class="sec" id="h-live">실데이터 디오라마</h2><p class="secp">공공데이터 API와 실제 지도 자료를 받아 움직이는 모형입니다. 자료로 채우지 못한 부분은 모의라고 표시합니다. 소스와 자료 받는 스크립트는 <a href="https://github.com/saltlake00/realdata-diorama">realdata-diorama 저장소</a>, 모아 보기는 <a href="https://saltlake00.github.io/realdata-diorama/">실데이터 디오라마</a>에 있습니다.</p>
   <ul class="grid" id="grid-live"></ul></section>
   <section aria-labelledby="h-mini"><h2 class="sec" id="h-mini">미니어처 디오라마</h2><p class="secp">손으로 지은 작은 세상들입니다. 실제 지형·건물 자료로 모양을 잡은 것도 있습니다.</p>
   <ul class="grid" id="grid"></ul></section>
@@ -53,7 +53,9 @@ footer a{color:inherit}
 <script type="module">
 {
 const D = [
-  { k: 'sinhang', sec: 'live', t: '부산항 신항 디지털 트윈', tag: '실데이터', u: 'sinhang/', d: '2026년 12월 18일 신항에 실제로 들어온 컨테이너선 이름·선석·입출항 시각과 실제 컨테이너 번호(해양수산부 공공데이터)로 움직입니다. 크레인·트랙터 동작과 야드 위치는 모의입니다.' },
+  { k: 'icn-live', sec: 'live', t: '인천공항 운항', tag: '실데이터', u: 'https://saltlake00.github.io/realdata-diorama/airport/', d: '인천국제공항공사 여객편 운항현황(공공데이터포털)으로 오늘 도착·출발 1,100여 편이 변경 시각에 맞춰 내려앉고 떠오릅니다. 안내판에서 편을 누르면 그 시각으로 갑니다.' },
+  { k: 'nalssi', sec: 'live', t: '오늘 날씨', tag: '실데이터', u: 'https://saltlake00.github.io/realdata-diorama/weather/', d: '기상청 단기예보와 에어코리아 미세먼지로 8개 도시의 구름·비·눈·바람·미세먼지 안개를 바꿉니다. 앞으로 이틀 예보를 넘겨 볼 수 있어요.' },
+  { k: 'sinhang', sec: 'live', t: '부산항 신항 디지털 트윈', tag: '실데이터', u: 'https://saltlake00.github.io/realdata-diorama/sinhang/', d: '2026년 12월 18일 신항에 실제로 들어온 컨테이너선 이름·선석·입출항 시각과 실제 컨테이너 번호(해양수산부 공공데이터)로 움직입니다. 크레인·트랙터 동작과 야드 위치는 모의입니다.' },
   { k: 'golmok', t: '골목 동네', u: 'golmok/', d: '빌라 옥상의 초록 방수 페인트와 물탱크, 한옥 감나무, 편의점 파라솔, 놀이터. 차와 배달 오토바이, 고양이가 움직입니다.' },
   { k: 'jihyeong', t: '실제 지형', tag: '실제 지도', u: 'jihyeong/', d: '한라산과 제주 바다 밑, 설악산, 지리산, 북한산, 울릉도, 백두산 천지. 계절, 높이 과장, 등고선을 바꿀 수 있어요.' },
   { k: 'hanggu', t: '바닷가 항구 마을', u: 'hanggu/', d: '빨간·하얀 등대와 테트라포드, 출렁이는 바다의 고깃배와 갈매기. 밤이면 등대 빛이 돌고 집어등이 켜집니다.' },
