@@ -1,0 +1,54 @@
+<div class="dg-resume-chain">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap');
+.dg-resume-chain{container-type:inline-size !important;box-sizing:border-box !important;width:100% !important;max-width:820px !important;margin:0 auto !important;padding:20px 18px 18px !important;background:#1A1723 !important;border:1px solid #262233 !important;border-radius:12px !important;font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif !important;color:#CCC8D8 !important;word-break:keep-all !important;line-height:1.55 !important}
+.dg-resume-chain *,.dg-resume-chain *::before,.dg-resume-chain *::after{box-sizing:border-box !important}
+.dg-resume-chain .drc-title{font-size:18px !important;font-weight:900 !important;line-height:1.4 !important;color:#FFFFFF !important}
+.dg-resume-chain .drc-row{display:grid !important;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr) !important;align-items:stretch !important;margin-top:16px !important}
+.dg-resume-chain .drc-box{background:#221E2D !important;border:1px solid #262233 !important;border-radius:10px !important;padding:10px 10px 12px !important;min-width:0 !important}
+.dg-resume-chain .drc-num{display:block !important;font-family:'Space Grotesk',sans-serif !important;font-size:11px !important;font-weight:700 !important;letter-spacing:0.1em !important;color:#7F7A8F !important}
+.dg-resume-chain .drc-name{display:block !important;margin-top:2px !important;font-size:15px !important;font-weight:900 !important;color:#FFFFFF !important}
+.dg-resume-chain .drc-desc{display:block !important;margin-top:4px !important;font-size:12px !important;line-height:1.5 !important;color:#9E99AE !important}
+.dg-resume-chain .drc-joint{display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:4px !important}
+.dg-resume-chain .drc-dot{width:14px !important;height:14px !important;border-radius:999px !important;border:1px solid #5C576C !important;background:#121018 !important}
+.dg-resume-chain .drc-ar{font-family:'Space Grotesk',sans-serif !important;font-size:13px !important;font-weight:700 !important;color:#5C576C !important;line-height:1 !important}
+.dg-resume-chain .drc-q{font-size:10px !important;font-weight:700 !important;color:#7F7A8F !important;white-space:nowrap !important}
+.dg-resume-chain .drc-joint.is-key .drc-dot{border-color:#5FD8DE !important;background:#17292E !important}
+.dg-resume-chain .drc-joint.is-key .drc-q{color:#5FD8DE !important}
+.dg-resume-chain .drc-cap{margin-top:12px !important;font-size:12px !important;color:#9E99AE !important}
+.dg-resume-chain .drc-band{display:flex !important;align-items:center !important;gap:10px !important;margin-top:14px !important;padding:10px 12px !important;background:#1F1B2A !important;border:1px solid #332E42 !important;border-radius:10px !important}
+.dg-resume-chain .drc-band-step{flex:1 1 0 !important;min-width:0 !important}
+.dg-resume-chain .drc-band-k{display:block !important;font-family:'Space Grotesk',sans-serif !important;font-size:11px !important;font-weight:700 !important;letter-spacing:0.1em !important;color:#7F7A8F !important}
+.dg-resume-chain .drc-band-v{display:block !important;font-size:13px !important;font-weight:700 !important;color:#EDEAF3 !important}
+.dg-resume-chain .drc-band-ar{font-family:'Space Grotesk',sans-serif !important;font-size:14px !important;font-weight:700 !important;color:#5C576C !important}
+.dg-resume-chain .drc-concl{margin-top:16px !important;padding:10px 16px !important;border-radius:999px !important;background:#5FD8DE !important;color:#121018 !important;font-size:13px !important;font-weight:900 !important;line-height:1.4 !important;text-align:center !important}
+@container (max-width:640px){
+.dg-resume-chain .drc-row{grid-template-columns:minmax(0,1fr) !important}
+.dg-resume-chain .drc-joint{flex-direction:row !important;padding:6px 0 !important}
+.dg-resume-chain .drc-ar-h{display:none !important}
+.dg-resume-chain .drc-ar-v{display:inline !important}
+.dg-resume-chain .drc-band{flex-direction:column !important;align-items:stretch !important}
+.dg-resume-chain .drc-band-ar{transform:rotate(90deg) !important;align-self:center !important}
+}
+@container (min-width:641px){
+.dg-resume-chain .drc-ar-v{display:none !important}
+}
+</style>
+<div class="drc-title">자기소개서는 네 칸의 순서보다 이음새가 평가됩니다</div>
+<div class="drc-row">
+<div class="drc-box"><span class="drc-num">01</span><span class="drc-name">지원동기</span><span class="drc-desc">직무 동기는 미리, 회사 동기는 지원할 때 맞춥니다</span></div>
+<div class="drc-joint"><span class="drc-dot"></span><span class="drc-ar drc-ar-h">→</span><span class="drc-ar drc-ar-v">↓</span><span class="drc-q">면접 질문</span></div>
+<div class="drc-box"><span class="drc-num">02</span><span class="drc-name">경험</span><span class="drc-desc">맥락이 있는 사례 하나</span></div>
+<div class="drc-joint is-key"><span class="drc-dot"></span><span class="drc-ar drc-ar-h">→</span><span class="drc-ar drc-ar-v">↓</span><span class="drc-q">면접 질문</span></div>
+<div class="drc-box"><span class="drc-num">03</span><span class="drc-name">강점</span><span class="drc-desc">어떻게 적용했고 다음엔 어떻게 할지</span></div>
+<div class="drc-joint"><span class="drc-dot"></span><span class="drc-ar drc-ar-h">→</span><span class="drc-ar drc-ar-v">↓</span><span class="drc-q">면접 질문</span></div>
+<div class="drc-box"><span class="drc-num">04</span><span class="drc-name">성장 방향</span><span class="drc-desc">중장기 계획</span></div>
+</div>
+<div class="drc-cap">칸 사이의 빈 곳은 면접관이 물어볼 곳입니다. 미리 정해 두면 질문을 예측할 수 있습니다.</div>
+<div class="drc-band">
+<div class="drc-band-step"><span class="drc-band-k">FIRST</span><span class="drc-band-v">네 칸을 쉬지 않고 말할 이야기 한 줄기</span></div>
+<span class="drc-band-ar">→</span>
+<div class="drc-band-step"><span class="drc-band-k">THEN</span><span class="drc-band-v">회사 양식 칸마다 나눠 넣기(예: 칸당 300자)</span></div>
+</div>
+<div class="drc-concl">칸을 채우기 전에 네 칸을 잇는 한 줄기를 먼저 만듭니다</div>
+</div>
