@@ -1,0 +1,38 @@
+<div class="dg-exposure-sweep">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap');
+.dg-exposure-sweep { background-color: #FAF9F5 !important; padding: 12px 8px !important; box-sizing: border-box !important; font-family: 'Noto Sans KR', sans-serif !important; color: #3D3D3A !important; word-break: keep-all !important; }
+.dg-exposure-sweep *, .dg-exposure-sweep *::before, .dg-exposure-sweep *::after { box-sizing: border-box !important; }
+.dg-exposure-sweep .dg-sheet { max-width: 960px !important; margin: 0 auto !important; background-color: #FFFFFF !important; border: 1px solid #E8E6DC !important; border-radius: 12px !important; padding: 18px 18px !important; }
+.dg-exposure-sweep .dg-eyebrow { font-size: 12px !important; font-weight: 700 !important; color: #73716A !important; margin: 0 0 4px 0 !important; }
+.dg-exposure-sweep .dg-title { font-family: 'Noto Serif KR', serif !important; font-size: 20px !important; font-weight: 700 !important; color: #141413 !important; margin: 0 0 10px 0 !important; line-height: 1.3 !important; }
+.dg-exposure-sweep .dg-legend { display: flex !important; flex-wrap: wrap !important; gap: 12px !important; font-size: 12px !important; color: #5E5D59 !important; margin: 0 0 12px 0 !important; }
+.dg-exposure-sweep .dg-sw { display: inline-block !important; width: 10px !important; height: 10px !important; border-radius: 2px !important; margin-right: 4px !important; vertical-align: middle !important; }
+.dg-exposure-sweep .dg-row { display: grid !important; grid-template-columns: 74px 1fr 180px !important; gap: 10px !important; align-items: center !important; margin: 0 0 8px 0 !important; }
+.dg-exposure-sweep .dg-k { font-family: 'JetBrains Mono', monospace !important; font-size: 13px !important; font-weight: 600 !important; color: #141413 !important; text-align: right !important; }
+.dg-exposure-sweep .dg-track { position: relative !important; height: 24px !important; background-color: #FAF9F5 !important; border: 1px solid #E8E6DC !important; border-radius: 4px !important; }
+.dg-exposure-sweep .dg-band { position: absolute !important; top: 0 !important; bottom: 0 !important; left: 43.1% !important; width: 15.7% !important; background-color: #F5EDE6 !important; border-left: 1px dashed #C6613F !important; border-right: 1px dashed #C6613F !important; }
+.dg-exposure-sweep .dg-seg { position: absolute !important; top: 4px !important; bottom: 4px !important; border-radius: 3px !important; }
+.dg-exposure-sweep .dg-val { font-size: 12px !important; color: #5E5D59 !important; line-height: 1.3 !important; }
+.dg-exposure-sweep .dg-val b { font-family: 'JetBrains Mono', monospace !important; font-size: 13px !important; color: #141413 !important; margin-right: 6px !important; }
+.dg-exposure-sweep .dg-axis { position: relative !important; height: 18px !important; margin: 2px 190px 0 84px !important; font-family: 'JetBrains Mono', monospace !important; font-size: 11px !important; color: #73716A !important; }
+.dg-exposure-sweep .dg-axis span { position: absolute !important; transform: translateX(-50%) !important; }
+.dg-exposure-sweep .dg-note { font-size: 12px !important; color: #73716A !important; margin: 8px 0 0 0 !important; }
+.dg-exposure-sweep .dg-pill { display: block !important; margin: 12px auto 0 auto !important; max-width: 560px !important; text-align: center !important; background-color: #C6613F !important; color: #FFFFFF !important; border-radius: 999px !important; padding: 8px 16px !important; font-size: 14px !important; font-weight: 700 !important; }
+@media (max-width: 560px) { .dg-exposure-sweep .dg-row { grid-template-columns: 56px 1fr !important; } .dg-exposure-sweep .dg-val { grid-column: 2 !important; } .dg-exposure-sweep .dg-axis { margin: 2px 0 0 66px !important; } }
+</style>
+<div class="dg-sheet">
+<div class="dg-eyebrow">UE 5.9 · 해 100,000 lux · 수동 노출 · 시뮬레이트 캡처</div>
+<div class="dg-title">보정값 -14에서 회색 판이 적정 범위 가운데에 들어옵니다</div>
+<div class="dg-legend"><span><span class="dg-sw" style="background-color: #F5EDE6 !important; border: 1px dashed #C6613F !important"></span>적정 범위 sRGB 110~150</span><span><span class="dg-sw" style="background-color: #C6613F !important"></span>기본값으로 고른 값</span><span><span class="dg-sw" style="background-color: #87867F !important"></span>결과가 흔들린 값</span></div>
+<div class="dg-row"><div class="dg-k">0, +14.5</div><div class="dg-track"><div class="dg-band"></div><div class="dg-seg" style="left: 100.0% !important; width: 1.2% !important; background-color: #B0AEA5 !important"></div></div><div class="dg-val"><b>255</b><span>하얗게 날아감</span></div></div>
+<div class="dg-row"><div class="dg-k">-13</div><div class="dg-track"><div class="dg-band"></div><div class="dg-seg" style="left: 71.4% !important; width: 2.0% !important; background-color: #B0AEA5 !important"></div></div><div class="dg-val"><b>182~187</b><span>밝음</span></div></div>
+<div class="dg-row"><div class="dg-k">-13.5</div><div class="dg-track"><div class="dg-band"></div><div class="dg-seg" style="left: 59.2% !important; width: 5.5% !important; background-color: #B0AEA5 !important"></div></div><div class="dg-val"><b>151~165</b><span>조금 밝음</span></div></div>
+<div class="dg-row"><div class="dg-k">-14</div><div class="dg-track"><div class="dg-band"></div><div class="dg-seg" style="left: 52.2% !important; width: 2.7% !important; background-color: #C6613F !important"></div></div><div class="dg-val"><b>133~140</b><span>기본값 · 네 번 같음</span></div></div>
+<div class="dg-row"><div class="dg-k">-14.5</div><div class="dg-track"><div class="dg-band"></div><div class="dg-seg" style="left: 31.4% !important; width: 13.3% !important; background-color: #87867F !important"></div></div><div class="dg-val"><b>80~114</b><span>찍을 때마다 오르내림</span></div></div>
+<div class="dg-row"><div class="dg-k">-15</div><div class="dg-track"><div class="dg-band"></div><div class="dg-seg" style="left: 28.2% !important; width: 1.2% !important; background-color: #B0AEA5 !important"></div></div><div class="dg-val"><b>72</b><span>어두움</span></div></div>
+<div class="dg-axis"><span style="left: 0.0% !important">0</span><span style="left: 25.1% !important">64</span><span style="left: 50.2% !important">128</span><span style="left: 75.3% !important">192</span><span style="left: 100.0% !important">255</span></div>
+<div class="dg-note">18% 회색 판의 sRGB 밝기(0~255). 값마다 두 번 이상 찍은 범위입니다. 양수 보정은 밝아집니다.</div>
+<div class="dg-pill">✓ EV100 14 장면에는 보정값 -14 (보정값 = -EV100)</div>
+</div>
+</div>
