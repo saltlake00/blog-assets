@@ -253,6 +253,7 @@ const K = (() => {
     const isGL2 = r.capabilities.isWebGL2;
     const RT = isGL2 && T.WebGLMultisampleRenderTarget ? T.WebGLMultisampleRenderTarget : T.WebGLRenderTarget;
     K.rtA = new RT(4, 4); if (isGL2 && K.rtA.samples !== undefined) K.rtA.samples = 4;
+    K.rtA.stencilBuffer = true; // 깊이 24비트 (기본 16비트는 겹친 면이 깜빡인다: Z파이팅)
     K.rtB = new T.WebGLRenderTarget(4, 4);
     const quadGeo = new T.BufferGeometry();
     quadGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -580,8 +581,7 @@ const CP = 1 / 28;                 // 안벽크레인 한 사이클(시간) = �
 const NY = 3;                      // 크레인 한 대에 붙는 야드트랙터 수
 
 K.init({ cam: [-4, 50, 58], target: [1, 0, 4], fov: 30, shadow: 30, sunAz: .8, maxD: 90, minD: .6, maxPolar: 1.4 });
-K.rtA.stencilBuffer = true; // 24비트 깊이 (기본 16비트는 넓은 장면에서 물이 땅을 뚫고 보인다)
-K.camera.near = .05; K.camera.far = 600; K.camera.updateProjectionMatrix();
+K.camera.near = .15; K.camera.far = 600; K.camera.updateProjectionMatrix();
 K.waveAmp = .004;
 K.t = 9.5; K.speed = 1 / 60;
 const VIEWS = {
@@ -731,28 +731,28 @@ function build() {
   for (const t of TERMS) {
     const pts = [[t.u0, 0], [t.u1, 0], [t.u1, t.depth], [t.u0, t.depth]].map(([u, v]) => t.W(u, v));
     const s = new T.Shape(pts.map(([x, z]) => new T.Vector2(x, -z)));
-    const g = new T.ShapeGeometry(s); g.rotateX(-Math.PI / 2); g.translate(0, GY + .002, 0);
+    const g = new T.ShapeGeometry(s); g.rotateX(-Math.PI / 2); g.translate(0, GY + .006, 0);
     K.put(g, 0x6d7177);
     // 안벽 가장자리 (노란 펜더선)
     const [cx, cz] = t.W((t.u0 + t.u1) / 2, .015);
-    K.box(cx, GY, cz, t.u1 - t.u0, .006, .03, 0xe2c044, t.yaw);
+    K.box(cx, GY, cz, t.u1 - t.u0, .012, .03, 0xe2c044, t.yaw);
     const [rx, rz] = t.W((t.u0 + t.u1) / 2, .05);
-    K.box(rx, GY, rz, t.u1 - t.u0, .004, .008, 0x3a3a3a, t.yaw);
+    K.box(rx, GY, rz, t.u1 - t.u0, .011, .008, 0x3a3a3a, t.yaw);
     const [r2x, r2z] = t.W((t.u0 + t.u1) / 2, .35);
-    K.box(r2x, GY, r2z, t.u1 - t.u0, .004, .008, 0x3a3a3a, t.yaw);
+    K.box(r2x, GY, r2z, t.u1 - t.u0, .011, .008, 0x3a3a3a, t.yaw);
     // 밤 조명 웅덩이 (조명탑 불빛)
     {
-      const pg = new T.ShapeGeometry(s); pg.rotateX(-Math.PI / 2); pg.translate(0, GY + .012, 0);
+      const pg = new T.ShapeGeometry(s); pg.rotateX(-Math.PI / 2); pg.translate(0, GY + .016, 0);
       const pm = new T.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false });
       K.timeHooks.push(n => pm.opacity = .22 * n);
       const mesh = new T.Mesh(pg, pm); mesh.renderOrder = 4; K.scene.add(mesh);
     }
     // 주행로 흰 줄
-    for (const v of [.55, .75, t.depth - .45]) { const [lx, lz] = t.W((t.u0 + t.u1) / 2, v); K.box(lx, GY + .002, lz, t.u1 - t.u0, .002, .006, 0xdadada, t.yaw); }
+    for (const v of [.55, .75, t.depth - .45]) { const [lx, lz] = t.W((t.u0 + t.u1) / 2, v); K.box(lx, GY + .006, lz, t.u1 - t.u0, .004, .006, 0xdadada, t.yaw); }
   }
   // 숲
   for (const ring of DATA.wood) {
-    const g = new T.ShapeGeometry(shapeOf(ring)); g.rotateX(-Math.PI / 2); g.translate(0, GY + .004, 0);
+    const g = new T.ShapeGeometry(shapeOf(ring)); g.rotateX(-Math.PI / 2); g.translate(0, GY + .005, 0);
     K.put(g, 0x5d8a4a);
   }
   // 산: 공개 고도 자료(땅 위 8 m 이상만)
@@ -768,7 +768,7 @@ function build() {
       if (ys.some(y => y === null)) continue;
       if (Math.max(...ys) <= GY + .001) continue;
       const tri = [[0, 2, 1], [1, 2, 3]], ij = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]];
-      for (const tr of tri) for (const k of tr) pushV(ij[k][0], ij[k][1], ys[k] + .003);
+      for (const tr of tri) for (const k of tr) pushV(ij[k][0], ij[k][1], ys[k] + (ys[k] <= GY + .001 ? -.004 : .004));
     }
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
@@ -782,7 +782,7 @@ function build() {
       const [x0, z0] = r.p[i], [x1, z1] = r.p[i + 1];
       if (inTerm((x0 + x1) / 2, (z0 + z1) / 2)) continue;
       const L = Math.hypot(x1 - x0, z1 - z0); if (L < .005) continue;
-      K.box((x0 + x1) / 2, GY + .003, (z0 + z1) / 2, L + r.w / 200, .002, r.w / 100, r.w > 15 ? 0x55585e : 0x6a6d72, Math.atan2(-(z1 - z0), x1 - x0));
+      K.box((x0 + x1) / 2, GY, (z0 + z1) / 2, L + r.w / 200, r.w > 15 ? .011 : .008, r.w / 100, r.w > 15 ? 0x55585e : 0x6a6d72, Math.atan2(-(z1 - z0), x1 - x0));
     }
   }
   // 다리(거가대로 등): 물 위로 지나는 길이 높게
@@ -826,15 +826,15 @@ function hullGeo(s) {
   const ex = new T.ExtrudeGeometry(sh, { depth: hb, bevelEnabled: false, curveSegments: 6 });
   ex.rotateX(-Math.PI / 2); ex.translate(0, -.2, 0);
   g.geo(ex, K.pick([0x1d2733, 0x2a2f3a, 0x15324f, 0x5a1f1f]));
-  g.box(0, -.02, 0, L * .96, .03, B * 1.002, 0xa23a2c); // 흘수선
+  g.box(-.01, -.02, 0, L * .94, .03, B * 1.01, 0xa23a2c); // 흘수선
   // 선실
   const hx = L / 2 - L * s.house;
   g.box(hx, DECK, 0, .1, .42 * VX / 1.8, B * .9, 0xf1efe8);
-  g.box(hx, DECK + .42 * VX / 1.8, 0, .13, .02, B * 1.05, 0xf1efe8);
-  g.box(hx - .02, DECK + .44 * VX / 1.8, 0, .04, .03, B * .6, 0x2b2f38);
+  g.box(hx, DECK + .41 * VX / 1.8, 0, .13, .03, B * 1.05, 0xf1efe8);
+  g.box(hx - .02, DECK + .435 * VX / 1.8, 0, .04, .035, B * .6, 0x2b2f38);
   // 굴뚝
   g.box(-L / 2 + .45, DECK, 0, .1, .2, .1, 0xc9553b);
-  g.box(-L / 2 + .2, DECK - .06, 0, .3, .06, B * .95, 0xe9e5da);
+  g.box(-L / 2 + .2, DECK, 0, .3, .03, B * .95, 0xe9e5da);
   return g.done();
 }
 function qcMoveGeo() {
@@ -1258,8 +1258,8 @@ function update(t) {
   // 야드트랙터
   for (const Y of YTS) {
     const s = ytState(Y, t);
-    setM(ytBody, Y.i, s.x, GY, s.z, s.yaw);
-    if (s.has) setM(ytCont, Y.i, s.x - Math.cos(s.yaw) * .025, GY + .022, s.z + Math.sin(s.yaw) * .025, s.yaw, CL, TH, CW); else ytCont.setMatrixAt(Y.i, ZERO);
+    setM(ytBody, Y.i, s.x, GY + .006, s.z, s.yaw);
+    if (s.has) setM(ytCont, Y.i, s.x - Math.cos(s.yaw) * .025, GY + .028, s.z + Math.sin(s.yaw) * .025, s.yaw, CL, TH, CW); else ytCont.setMatrixAt(Y.i, ZERO);
   }
   ytBody.instanceMatrix.needsUpdate = ytCont.instanceMatrix.needsUpdate = true;
   // 야드크레인: 블록 양 끝에서 오가며 일한다
@@ -1278,8 +1278,8 @@ function update(t) {
   for (const X of XTS) {
     const s = xtState(X, t);
     if (!s.vis) { xtBody.setMatrixAt(xi, ZERO); xtCont.setMatrixAt(xi, ZERO); xi++; continue; }
-    setM(xtBody, xi, s.x, GY, s.z, s.yaw);
-    if (s.has) setM(xtCont, xi, s.x - Math.cos(s.yaw) * .03, GY + .013, s.z + Math.sin(s.yaw) * .03, s.yaw, CL, TH, CW); else xtCont.setMatrixAt(xi, ZERO);
+    setM(xtBody, xi, s.x, GY + .006, s.z, s.yaw);
+    if (s.has) setM(xtCont, xi, s.x - Math.cos(s.yaw) * .03, GY + .019, s.z + Math.sin(s.yaw) * .03, s.yaw, CL, TH, CW); else xtCont.setMatrixAt(xi, ZERO);
     xi++;
   }
   // 추적 중인 컨테이너가 게이트를 지날 때 쓰는 트럭
@@ -1289,8 +1289,8 @@ function update(t) {
   if (tp && tp.p && ((!tr.exp && tp.step === 5) || (tr.exp && tp.step === 1))) {
     const a = tr.B.t.W(tr.slot.Bk.u, tr.slot.Bk.v1 + .1), g = tr.B.t.W((tr.B.t.u0 + tr.B.t.u1) / 2, tr.B.t.depth + .35);
     const yaw = Math.atan2(-(g[1] - a[1]), g[0] - a[0]) + (tr.exp ? Math.PI : 0);
-    setM(xtBody, XTS.length, tp.p[0], GY, tp.p[2], yaw);
-    setM(xtCont, XTS.length, tp.p[0] - Math.cos(yaw) * .03, GY + .013, tp.p[2] + Math.sin(yaw) * .03, yaw, CL, TH, CW);
+    setM(xtBody, XTS.length, tp.p[0], GY + .006, tp.p[2], yaw);
+    setM(xtCont, XTS.length, tp.p[0] - Math.cos(yaw) * .03, GY + .019, tp.p[2] + Math.sin(yaw) * .03, yaw, CL, TH, CW);
   }
   xtBody.instanceMatrix.needsUpdate = xtCont.instanceMatrix.needsUpdate = true;
   // 표지

@@ -209,6 +209,7 @@ const K = (() => {
     const isGL2 = r.capabilities.isWebGL2;
     const RT = isGL2 && T.WebGLMultisampleRenderTarget ? T.WebGLMultisampleRenderTarget : T.WebGLRenderTarget;
     K.rtA = new RT(4, 4); if (isGL2 && K.rtA.samples !== undefined) K.rtA.samples = 4;
+    K.rtA.stencilBuffer = true; // 깊이 24비트 (기본 16비트는 겹친 면이 깜빡인다: Z파이팅)
     K.rtB = new T.WebGLRenderTarget(4, 4);
     const quadGeo = new T.BufferGeometry();
     quadGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -641,13 +642,13 @@ function steps(x, zTop, zBot, yBot, yTop, w) {
     K.box(x, y - .02, z, w, (yTop - yBot) / n + .04, Math.abs(zTop - zBot) / n + .02, 0xb9b2a4);
   }
 }
-function pillar(x, y, z, h, c = 0x9a3a2c) { K.cyl(x, y, z, .045, .05, h, c, 8); }
+function pillar(x, y, z, h, c = 0x9a3a2c) { K.cyl(x, y, z, .045, .05, h - .012, c, 8); }
 // 전각: 단청 기둥, 흰 벽, 기와지붕
 function hall(x, z, y, w, d, h, rh, main, ry = 0) {
   const cs = Math.cos(ry), sn = Math.sin(ry);
   const P = (a, b) => [x + a * cs + b * sn, z - a * sn + b * cs];
   K.box(x, y - .05, z, ry ? d + .5 : w + .5, .28, ry ? w + .5 : d + .5, 0xb5ae9f);
-  K.box(x, y + .23, z, ry ? d : w, h, ry ? w : d, 0xf0e8d6);
+  K.box(x, y + .23, z, ry ? d : w, h - .006, ry ? w : d, 0xf0e8d6);
   // 단청 띠
   K.box(x, y + .23 + h - .12, z, (ry ? d : w) + .02, .12, (ry ? w : d) + .02, 0x2f8a6a);
   K.box(x, y + .23 + h - .16, z, (ry ? d : w) + .03, .04, (ry ? w : d) + .03, 0xc23a2c);

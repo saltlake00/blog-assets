@@ -207,6 +207,7 @@ const K = (() => {
     const isGL2 = r.capabilities.isWebGL2;
     const RT = isGL2 && T.WebGLMultisampleRenderTarget ? T.WebGLMultisampleRenderTarget : T.WebGLRenderTarget;
     K.rtA = new RT(4, 4); if (isGL2 && K.rtA.samples !== undefined) K.rtA.samples = 4;
+    K.rtA.stencilBuffer = true; // 깊이 24비트 (기본 16비트는 겹친 면이 깜빡인다: Z파이팅)
     K.rtB = new T.WebGLRenderTarget(4, 4);
     const quadGeo = new T.BufferGeometry();
     quadGeo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -538,7 +539,7 @@ function build() {
   K.slab(W, D, [[.5, 0x5e4a3c], [.45, 0x77583f], [.3, 0x8e6a4a], [.1, 0x84a468]]);
   const y0 = .001;
   // 잔디 무늬
-  for (let i = 0; i < 40; i++) K.box(K.rr(-9.5, 9.5), y0 - .005, K.rr(-6.2, -.6), K.rr(.6, 1.6), .006, K.rr(.3, .8), K.pick([0x8aa86c, 0x7a9a5e, 0x92b072]));
+  for (let i = 0; i < 40; i++) K.box(K.rr(-9.5, 9.5), y0 - .005, K.rr(-6.2, -.6), K.rr(.6, 1.6), .006 + i * .0012, K.rr(.3, .8), K.pick([0x8aa86c, 0x7a9a5e, 0x92b072])); // 높이를 조금씩 달리해 겹친 면이 깜빡이지 않게
   // 활주로
   K.box(0, y0, RZ, 19.4, .02, 1.1, 0x3e4146);
   for (let x = -8.4; x < 8.6; x += .9) K.box(x, y0 + .02, RZ, .45, .004, .05, 0xf2f2ee);
