@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>심해 동굴 미로</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#02080f;color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;overflow:hidden;touch-action:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:10px 60px;font-family:'Jua';font-size:16px;pointer-events:none;text-shadow:0 1px 4px #000}
+#hud span{background:#0b2233cc;border:1px solid #2a5570;border-radius:12px;padding:4px 10px;white-space:nowrap}
+#oil{width:120px;height:12px;border-radius:6px;background:#0b2233;border:1px solid #2a5570;overflow:hidden;display:inline-block;vertical-align:middle;padding:0!important}
+#oilf{height:100%;width:100%;background:linear-gradient(90deg,#ff9a3c,#ffd36b);transition:width .2s}
+#menuB{position:fixed;left:10px;top:10px;font-family:'Jua';font-size:15px;background:#0b2233dd;color:#cfe8ff;border:1px solid #2a5570;border-radius:12px;padding:6px 12px;cursor:pointer;z-index:5}
+#pad{position:fixed;right:18px;bottom:18px;width:150px;height:150px;display:none;z-index:4}
+#pad button{position:absolute;width:50px;height:50px;border-radius:14px;border:1px solid #2a5570;background:#0b2233bb;color:#cfe8ff;font-size:22px;font-family:'Jua'}
+#pad .u{left:50px;top:0}#pad .d{left:50px;top:100px}#pad .l{left:0;top:50px}#pad .r{left:100px;top:50px}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#010509cc;z-index:10;padding:16px}
+.box{background:linear-gradient(#123049,#0a1c2c);border:1px solid #2f5f7f;border-radius:22px;padding:24px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 40px #000a}
+.box h1{font-family:'Jua';font-size:32px;color:#ffd58a;margin-bottom:6px}
+.box h2{font-family:'Jua';font-size:26px;color:#ffd58a;margin-bottom:8px}
+.box p{font-size:14px;color:#a9c6dc;line-height:1.55;margin-bottom:14px}
+.btn{display:block;width:100%;font-family:'Jua';font-size:18px;padding:12px;margin:8px 0;border-radius:14px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+.btn.main{background:linear-gradient(#ffc27a,#ff9a4a);color:#3a1d00;border:none}
+.stars{font-size:30px;letter-spacing:6px;margin:6px 0 10px}
+.small{font-size:12px;color:#7d9bb3}
+.hide{display:none!important}
+@media (max-width:600px){#hud{top:46px;padding:0 10px;font-size:14px}#oil{width:90px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="hLv">동굴 1</span><span id="oil"><div id="oilf"></div></span><span id="hP">진주 0/0</span></div>
+<button id="menuB">☰ 처음으로</button>
+<div id="pad"><button class="u" data-d="0">▲</button><button class="r" data-d="1">▶</button><button class="d" data-d="2">▼</button><button class="l" data-d="3">◀</button></div>
+
+<div class="ov" id="start"><div class="box">
+<h1>🔦 심해 동굴 미로</h1>
+<p>깜깜한 바닷속 동굴이에요. 등불 기름이 떨어지기 전에<br>빛나는 진주를 모으고 출구 소용돌이로 빠져나가세요.<br>기름병을 주우면 등불이 다시 밝아져요.</p>
+<button class="btn main" id="bGo">탐험 이어하기</button>
+<button class="btn" id="bDaily">오늘의 동굴</button>
+<button class="btn" id="bReset">처음 동굴부터</button>
+<p class="small" id="best"></p>
+<p class="small">방향키·WASD, 화면을 밀거나 오른쪽 아래 버튼으로 움직여요</p>
+</div></div>
+
+<div class="ov hide" id="end"><div class="box">
+<h2 id="eT">빠져나왔어요!</h2>
+<div class="stars" id="eS"></div>
+<p id="eP"></p>
+<button class="btn main" id="eNext">다음 동굴</button>
+<button class="btn" id="eRe">다시 하기</button>
+<button class="btn" id="eMenu">처음 화면</button>
+</div></div>
+
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let W,H,DPR;
+function rs(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;x.setTransform(DPR,0,0,DPR,0,0);
+ document.getElementById('pad').style.display=(matchMedia('(pointer:coarse)').matches||W<700)?'block':'none'}
+addEventListener('resize',rs);rs();
+// audio
+let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.12,t='sine',v=.12,sl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=t;o.frequency.value=f;if(sl)o.frequency.exponentialRampToValueAtTime(sl,a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}
+// rng
+function mul(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const DX=[0,1,0,-1],DY=[-1,0,1,0];
+let S=null,save={lv:1,best:0,stars:{}};
+try{Object.assign(save,JSON.parse(localStorage.getItem('mz_save')||'{}'))}catch(e){}
+function wsave(){try{localStorage.setItem('mz_save',JSON.stringify(save))}catch(e){}}
+function daySeed(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+
+function gen(lv,seed){
+ const R=mul(seed);
+ const n=Math.min(25,6+Math.floor(lv*1.1)),m=Math.min(25,6+Math.floor(lv*1.1));
+ const C=n,Rr=m; // cols, rows
+ // walls: w[y][x] bitmask 1=N 2=E 4=S 8=W (present)
+ const w=[];for(let y=0;y<Rr;y++){w.push(new Array(C).fill(15))}
+ const vis=w.map(r=>r.map(()=>0));const st=[[0,0]];vis[0][0]=1;
+ while(st.length){const [cx,cy]=st[st.length-1];const opts=[];for(let d=0;d<4;d++){const nx=cx+DX[d],ny=cy+DY[d];if(nx>=0&&ny>=0&&nx<C&&ny<Rr&&!vis[ny][nx])opts.push(d)}
+  if(!opts.length){st.pop();continue}const d=opts[Math.floor(R()*opts.length)];const nx=cx+DX[d],ny=cy+DY[d];w[cy][cx]&=~(1<<d);w[ny][nx]&=~(1<<((d+2)%4));vis[ny][nx]=1;st.push([nx,ny])}
+ // loops
+ const loops=Math.floor(C*Rr*.06);for(let i=0;i<loops;i++){const cx=Math.floor(R()*C),cy=Math.floor(R()*Rr),d=Math.floor(R()*4);const nx=cx+DX[d],ny=cy+DY[d];if(nx<0||ny<0||nx>=C||ny>=Rr)continue;w[cy][cx]&=~(1<<d);w[ny][nx]&=~(1<<((d+2)%4))}
+ // distances from start
+ const dist=bfs(w,C,Rr,0,0);
+ // exit = farthest
+ let ex=0,ey=0,md=0;for(let y=0;y<Rr;y++)for(let xx=0;xx<C;xx++)if(dist[y][xx]>md){md=dist[y][xx];ex=xx;ey=y}
+ // pearls
+ const np=3+Math.floor(lv/3);const pearls=[];const used=new Set(['0,0',ex+','+ey]);
+ let guard=0;while(pearls.length<Math.min(np,8)&&guard++<999){const px=Math.floor(R()*C),py=Math.floor(R()*Rr);const k=px+','+py;if(used.has(k)||dist[py][px]<3)continue;used.add(k);pearls.push({x:px,y:py,got:0})}
+ // tour path: greedy nearest through pearls then exit (cell list)
+ const path=[];let cur=[0,0];const left=pearls.slice();
+ const walk=(tx,ty)=>{const dd=bfs(w,C,Rr,tx,ty);let [cx,cy]=cur;while(!(cx===tx&&cy===ty)){for(let k=0;k<4;k++){if(w[cy][cx]&(1<<k))continue;const nx=cx+DX[k],ny=cy+DY[k];if(dd[ny][nx]<dd[cy][cx]){cx=nx;cy=ny;path.push([cx,cy]);break}}}cur=[tx,ty]};
+ while(left.length){const dd=bfs(w,C,Rr,cur[0],cur[1]);let bi=0,bd=1e9;left.forEach((p,i)=>{if(dd[p.y][p.x]<bd){bd=dd[p.y][p.x];bi=i}});walk(left[bi].x,left[bi].y);left.splice(bi,1)}
+ walk(ex,ey);const tour=path.length;
+ const slack=lv<4?1.8:lv<10?1.5:lv<18?1.38:1.3;
+ let maxOil=Math.round(tour*slack);const oils=[];
+ if(maxOil>60){maxOil=Math.max(70,Math.round(56+lv*1.6));maxOil=Math.min(maxOil,Math.round(tour*slack));}
+ const oilGain=Math.round(maxOil*.7);
+ if(maxOil<tour*slack){let o=maxOil;const vis=new Set(['0,0']);for(const [cx,cy] of path){const k=cx+','+cy;o--;const first=!vis.has(k);vis.add(k);if(o<=maxOil*.38&&first&&!used.has(k)){used.add(k);oils.push({x:cx,y:cy,got:0});o=Math.min(maxOil,o+oilGain)}}}
+ const tgt=oils.length+1+Math.floor(lv/8);guard=0;while(guard++<999&&oils.length<tgt){const px=Math.floor(R()*C),py=Math.floor(R()*Rr);const k=px+','+py;if(used.has(k)||dist[py][px]<5)continue;used.add(k);oils.push({x:px,y:py,got:0})}
+ return {C,R:Rr,w,ex,ey,pearls,oils,maxOil,oilGain,tour};
+}
+function bfs(w,C,R,sx,sy){const d=[];for(let y=0;y<R;y++)d.push(new Array(C).fill(1e9));d[sy][sx]=0;const q=[[sx,sy]];let h=0;while(h<q.length){const [cx,cy]=q[h++];for(let k=0;k<4;k++){if(w[cy][cx]&(1<<k))continue;const nx=cx+DX[k],ny=cy+DY[k];if(d[ny][nx]>d[cy][cx]+1){d[ny][nx]=d[cy][cx]+1;q.push([nx,ny])}}}return d}
+
+function start(lv,daily){
+ const seed=daily?daySeed():lv*7919+13;const L=daily?12:lv;
+ const g=gen(L,seed);
+ S={lv,daily,L,g,px:0,py:0,ax:0,ay:0,mt:0,oil:g.maxOil,steps:0,got:0,seen:g.w.map(r=>r.map(()=>0)),over:0,parts:[],queue:-1,hold:-1,t0:performance.now(),gid:(S?S.gid:GID)+1,flash:0};
+ reveal();ui();
+ document.getElementById('hLv').textContent=daily?'오늘의 동굴':'동굴 '+lv;
+ hide('start');hide('end');
+}
+function lightR(){const f=S.oil/S.g.maxOil;return 1.3+Math.min(1,f*1.4)*2.4}
+function reveal(){const r=Math.ceil(lightR());for(let y=S.py-r;y<=S.py+r;y++)for(let xx=S.px-r;xx<=S.px+r;xx++){if(y<0||xx<0||y>=S.g.R||xx>=S.g.C)continue;if(Math.hypot(xx-S.px,y-S.py)<=lightR()+.3)S.seen[y][xx]=1}}
+function ui(){document.getElementById('oilf').style.width=Math.max(0,S.oil/S.g.maxOil*100)+'%';document.getElementById('hP').textContent='진주 '+S.got+'/'+S.g.pearls.length}
+function tryMove(d){
+ if(!S||S.over)return false;
+ if(S.mt>0){S.queue=d;return false}
+ if(S.g.w[S.py][S.px]&(1<<d)){tone(110,.06,'square',.04);S.flash=.15;return false}
+ S.ax=S.px;S.ay=S.py;S.px+=DX[d];S.py+=DY[d];S.mt=1;S.steps++;S.oil-=1;
+ tone(260+Math.random()*40,.05,'sine',.03);
+ reveal();
+ for(const p of S.g.pearls)if(!p.got&&p.x===S.px&&p.y===S.py){p.got=1;S.got++;tone(880,.12,'triangle',.1);setTimeout(()=>tone(1320,.15,'triangle',.08),70);burst(p.x,p.y,'#fff6e0')}
+ for(const o of S.g.oils)if(!o.got&&o.x===S.px&&o.y===S.py){o.got=1;S.oil=Math.min(S.g.maxOil,S.oil+S.g.oilGain);tone(520,.2,'sine',.1,780);burst(o.x,o.y,'#ffb347');reveal()}
+ ui();
+ if(S.px===S.g.ex&&S.py===S.g.ey){finish(true);return true}
+ if(S.oil<=0){finish(false);return true}
+ if(S.oil<=S.g.maxOil*.2&&S.oil%3===0)tone(200,.08,'triangle',.05);
+ return true;
+}
+function burst(cx,cy,col){for(let i=0;i<14;i++){const a=Math.random()*6.28,s=.5+Math.random()*1.5;S.parts.push({x:cx+.5,y:cy+.5,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c:col})}}
+function finish(win){
+ S.over=win?1:2;const gid=S.gid;
+ if(win){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.1),i*110))}else{tone(300,.5,'sawtooth',.06,80)}
+ setTimeout(()=>{if(!S||S.gid!==gid)return;
+  const tot=S.g.pearls.length;const st=win?1+(S.got>=Math.ceil(tot/2)?1:0)+(S.got===tot?1:0):0;
+  document.getElementById('eT').textContent=win?'빠져나왔어요!':'등불이 꺼졌어요';
+  document.getElementById('eS').textContent=win?'★'.repeat(st)+'☆'.repeat(3-st):'💧';
+  document.getElementById('eP').textContent=win?`진주 ${S.got}/${tot} · ${S.steps}걸음`:`진주 ${S.got}/${tot} · 기름병을 찾아 더 아껴 걸어 보세요`;
+  if(win&&!S.daily){const k=S.lv;save.stars[k]=Math.max(save.stars[k]||0,st);if(S.lv>=save.lv)save.lv=S.lv+1;save.best=Math.max(save.best,S.lv);wsave()}
+  if(win&&S.daily){save.daily=daySeed();save.dailySt=Math.max(save.daily===daySeed()?(save.dailySt||0):0,st);wsave()}
+  document.getElementById('eNext').classList.toggle('hide',!win||S.daily);
+  show('end')},win?700:900);
+}
+function show(id){document.getElementById(id).classList.remove('hide')}
+function hide(id){document.getElementById(id).classList.add('hide')}
+let GID=0;function menu(){if(S)GID=S.gid;S=null;const tot=Object.values(save.stars).reduce((a,b)=>a+b,0);document.getElementById('best').textContent=`다음 동굴: ${save.lv} · 모은 별 ${tot}개`+(save.daily===daySeed()?` · 오늘의 동굴 ★${save.dailySt||0}`:'');document.getElementById('bGo').textContent=save.lv>1?`동굴 ${save.lv} 탐험하기`:'탐험 시작';show('start');hide('end')}
+document.getElementById('bGo').onclick=()=>{ac();start(save.lv,false)};
+document.getElementById('bDaily').onclick=()=>{ac();start(0,true)};
+document.getElementById('bReset').onclick=()=>{ac();start(1,false)};
+document.getElementById('eNext').onclick=()=>start(S.lv+1,false);
+document.getElementById('eRe').onclick=()=>start(S.lv,S.daily);
+document.getElementById('eMenu').onclick=menu;
+document.getElementById('menuB').onclick=menu;
+// input
+const KM={ArrowUp:0,KeyW:0,ArrowRight:1,KeyD:1,ArrowDown:2,KeyS:2,ArrowLeft:3,KeyA:3};
+addEventListener('keydown',e=>{if(e.code in KM){e.preventDefault();S&&(S.hold=KM[e.code]);tryMove(KM[e.code])}});
+addEventListener('keyup',e=>{if(e.code in KM&&S&&S.hold===KM[e.code])S.hold=-1});
+document.querySelectorAll('#pad button').forEach(b=>{const d=+b.dataset.d;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ac();if(S){S.hold=d;tryMove(d)}});
+ ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>{if(S&&S.hold===d)S.hold=-1}))});
+let sw=null;
+cv.addEventListener('pointerdown',e=>{ac();sw={x:e.clientX,y:e.clientY,d:-1}});
+cv.addEventListener('pointermove',e=>{if(!sw||!S)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)>24){const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);sw.x=e.clientX;sw.y=e.clientY;sw.d=d;S.hold=d;tryMove(d)}});
+addEventListener('pointerup',()=>{if(sw&&S&&S.hold===sw.d)S.hold=-1;sw=null});
+// draw
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ x.fillStyle='#02080f';x.fillRect(0,0,W,H);
+ if(S&&S.g){
+  if(S.mt>0){S.mt-=dt*9;if(S.mt<=0){S.mt=0;if(S.queue>=0){const q=S.queue;S.queue=-1;tryMove(q)}else if(S.hold>=0)tryMove(S.hold)}}
+  const g=S.g;const cs=Math.max(26,Math.min(64,Math.min(W,H)/9));
+  const k=1-S.mt,ease=k*k*(3-2*k);const fx=S.ax+(S.px-S.ax)*(S.mt>0?ease:1),fy=S.ay+(S.py-S.ay)*(S.mt>0?ease:1);
+  // camera: centered on player, clamped if maze fits
+  let ox=W/2-(fx+.5)*cs,oy=H/2+10-(fy+.5)*cs;
+  if(g.C*cs<W-20)ox=(W-g.C*cs)/2;if(g.R*cs<H-120)oy=(H-g.R*cs)/2+12;
+  const t=now/1000;
+  // seen floor
+  for(let y=0;y<g.R;y++)for(let xx=0;xx<g.C;xx++){if(!S.seen[y][xx])continue;const sx=ox+xx*cs,sy=oy+y*cs;if(sx<-cs||sy<-cs||sx>W||sy>H)continue;
+   x.fillStyle=(xx+y)%2?'#0d2a3a':'#0f2e40';x.fillRect(sx,sy,cs+1,cs+1)}
+  // items
+  for(const p of g.pearls){if(p.got)continue;const sx=ox+(p.x+.5)*cs,sy=oy+(p.y+.5)*cs;const r=cs*.18+Math.sin(t*3+p.x)*cs*.02;
+   const gr=x.createRadialGradient(sx-r*.3,sy-r*.3,1,sx,sy,r);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#d8c9ff');x.fillStyle=gr;x.beginPath();x.arc(sx,sy,r,0,7);x.fill();
+   x.fillStyle='#ffffff22';x.beginPath();x.arc(sx,sy,r*2.2,0,7);x.fill()}
+  for(const o of g.oils){if(o.got)continue;const sx=ox+(o.x+.5)*cs,sy=oy+(o.y+.5)*cs,s=cs*.16;
+   x.fillStyle='#ffb347';x.beginPath();x.roundRect?x.roundRect(sx-s,sy-s*.6,s*2,s*1.9,s*.4):x.rect(sx-s,sy-s*.6,s*2,s*1.9);x.fill();x.fillStyle='#8a5a2a';x.fillRect(sx-s*.4,sy-s*1.1,s*.8,s*.55);x.fillStyle='#fff8';x.fillRect(sx-s*.6,sy-s*.3,s*.35,s*1.1)}
+  {const sx=ox+(g.ex+.5)*cs,sy=oy+(g.ey+.5)*cs;x.save();x.translate(sx,sy);x.rotate(t*2);for(let i=0;i<3;i++){x.strokeStyle=['#5fe0ff','#3aa8ff','#a0f0ff'][i];x.lineWidth=cs*.06;x.beginPath();x.arc(0,0,cs*(.12+i*.09),i*2,i*2+4.2);x.stroke()}x.restore()}
+  // walls
+  x.strokeStyle='#4f8fae';x.lineWidth=Math.max(3,cs*.12);x.lineCap='round';x.beginPath();
+  for(let y=0;y<g.R;y++)for(let xx=0;xx<g.C;xx++){if(!S.seen[y][xx])continue;const sx=ox+xx*cs,sy=oy+y*cs;const m=g.w[y][xx];
+   if(m&1){x.moveTo(sx,sy);x.lineTo(sx+cs,sy)}if(m&2){x.moveTo(sx+cs,sy);x.lineTo(sx+cs,sy+cs)}if(m&4){x.moveTo(sx,sy+cs);x.lineTo(sx+cs,sy+cs)}if(m&8){x.moveTo(sx,sy);x.lineTo(sx,sy+cs)}}
+  x.stroke();
+  // player
+  const pxs=ox+(fx+.5)*cs,pys=oy+(fy+.5)*cs;
+  x.fillStyle='#ffcf5a';x.beginPath();x.arc(pxs,pys,cs*.26,0,7);x.fill();
+  x.fillStyle='#2a6f9a';x.beginPath();x.arc(pxs,pys-cs*.04,cs*.17,0,7);x.fill();
+  x.fillStyle='#bfefff';x.beginPath();x.arc(pxs-cs*.05,pys-cs*.08,cs*.06,0,7);x.fill();
+  x.fillStyle='#ffef9a';x.beginPath();x.arc(pxs+cs*.24,pys-cs*.18,cs*.07,0,7);x.fill();
+  // particles
+  for(const p of S.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*1.6;x.globalAlpha=Math.max(0,p.l);x.fillStyle=p.c;x.beginPath();x.arc(ox+p.x*cs,oy+p.y*cs,cs*.05,0,7);x.fill()}
+  x.globalAlpha=1;S.parts=S.parts.filter(p=>p.l>0);
+  // light mask
+  const lr=lightR()*cs*(1+Math.sin(t*7)*.015);
+  const gr=x.createRadialGradient(pxs,pys,cs*.4,pxs,pys,lr+cs*.6);
+  gr.addColorStop(0,'rgba(2,8,15,0)');gr.addColorStop(.75,'rgba(2,8,15,.35)');gr.addColorStop(1,'rgba(2,8,15,.78)');
+  x.fillStyle=gr;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,190,90,.06)';x.beginPath();x.arc(pxs,pys,lr*.8,0,7);x.fill();
+  for(const p of g.pearls){if(p.got)continue;const a=.35+Math.sin(t*3+p.x*1.7)*.2;x.fillStyle=`rgba(255,250,235,${a})`;x.beginPath();x.arc(ox+(p.x+.5)*cs,oy+(p.y+.5)*cs,cs*.1,0,7);x.fill()}
+  for(const o of g.oils){if(o.got)continue;x.fillStyle='rgba(255,170,70,.35)';x.beginPath();x.arc(ox+(o.x+.5)*cs,oy+(o.y+.5)*cs,cs*.09,0,7);x.fill()}
+  x.strokeStyle=`rgba(95,224,255,${.4+Math.sin(t*4)*.2})`;x.lineWidth=2;x.beginPath();x.arc(ox+(g.ex+.5)*cs,oy+(g.ey+.5)*cs,cs*.3,0,7);x.stroke();
+  if(S.flash>0){S.flash-=dt;x.fillStyle=`rgba(255,80,80,${S.flash})`;x.fillRect(0,0,W,H)}
+  if(S.oil<=S.g.maxOil*.2&&!S.over){x.fillStyle=`rgba(255,120,60,${.06+Math.sin(t*6)*.04})`;x.fillRect(0,0,W,H)}
+ }else{
+  const t=now/1000;for(let i=0;i<30;i++){const xx=(i*97%W),yy=(H-(t*20+i*53)%H);x.fillStyle='#5fb8ff22';x.beginPath();x.arc(xx,yy,2+i%4,0,7);x.fill()}
+ }
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.__mz={get S(){return S},start,tryMove,solve(){const g=S.g;const d=bfs(g.w,g.C,g.R,g.ex,g.ey);let path=[];let cx=S.px,cy=S.py;while(!(cx===g.ex&&cy===g.ey)){for(let k=0;k<4;k++){if(g.w[cy][cx]&(1<<k))continue;const nx=cx+DX[k],ny=cy+DY[k];if(d[ny][nx]<d[cy][cx]){path.push(k);cx=nx;cy=ny;break}}}return path},gen,bfs};
+menu();
+</script></body></html>

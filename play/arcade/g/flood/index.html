@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>문어 먹물 번지기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0c1428;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#pal{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:3}
+#pal button{width:min(15vw,64px);height:min(15vw,64px);border-radius:50%;border:3px solid #ffffff44;cursor:pointer;box-shadow:0 4px 0 #0006;position:relative}
+#pal button:active{transform:translateY(2px)}
+#pal button.cur{opacity:.35}
+#pal button span{position:absolute;right:-4px;top:-6px;font:400 12px Jua;background:#000a;border-radius:8px;padding:0 5px;color:#fff}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#0a1020b8;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#2a2a5a,#121a34);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 50px #000a}
+h1{font:400 clamp(34px,10vw,52px) 'Jua',sans-serif;margin:0;background:linear-gradient(#e0c8ff,#9a6aff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#b8b8e0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#c8a8ff,#8a5aff);color:#1a0a3a;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="pal"></div>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const COLS=['#ff6b81','#ffb36b','#ffe066','#6be0a0','#6bb8ff','#c79bff'];
+const SK='octo_ink_v1';let save;try{save=Object.assign({best:{},wins:{},daily:{},muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={best:{},wins:{},daily:{},muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+const MODES=[{n:'작은 웅덩이',N:10,C:5},{n:'산호 밭',N:14,C:6},{n:'넓은 바다',N:18,C:6}];
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+let W,H,DPR,cell,ox,oy,N,C,grid,owned,moves,limit,state='menu',mi=0,T=0,wave=[],daily=null,ink=[];
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;if(N){const top=70,bot=96;cell=Math.floor(Math.min((W-16)/N,(H-top-bot)/N));ox=Math.floor((W-cell*N)/2);oy=Math.floor(top+(H-top-bot-cell*N)/2)}}
+addEventListener('resize',resize);
+// greedy solver to set move limit: picks color maximizing absorbed area (2-step lookahead)
+function absorb(g,own,c){const own2=own.slice();const q=[];for(let i=0;i<N*N;i++)if(own2[i])q.push(i);const seen=own2;let n=0;const st=q.slice();while(st.length){const i=st.pop();const x=i%N,y=(i/N)|0;for(const [dx,dy] of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(a<0||b<0||a>=N||b>=N)continue;const j=b*N+a;if(seen[j])continue;if(g[j]===c){seen[j]=1;n++;st.push(j)}}}return [own2,n]}
+function greedy(g0){let own=new Uint8Array(N*N);own[0]=1;own=absorb(g0,own,g0[0])[0];let m=0;while(own.reduce((a,b)=>a+b,0)<N*N&&m<200){let best=-1,bn=-1;for(let c=0;c<C;c++){const [o1,n1]=absorb(g0,own,c);if(!n1)continue;let n2=0;for(let c2=0;c2<C;c2++){if(c2===c)continue;n2=Math.max(n2,absorb(g0,o1,c2)[1])}const sc=n1*10+n2;if(sc>bn){bn=sc;best=c}}own=absorb(g0,own,best)[0];m++}return m}
+function start(m,seed,dk){mi=m;N=MODES[m].N;C=MODES[m].C;const R=rng(seed||((Math.random()*1e9)|0));grid=new Uint8Array(N*N);for(let i=0;i<N*N;i++)grid[i]=Math.floor(R()*C);
+ owned=new Uint8Array(N*N);owned[0]=1;owned=absorb(grid,owned,grid[0])[0];moves=0;limit=greedy(grid)+(m===0?0:1);daily=dk||null;state='play';wave=[];ink=[];resize();closeOv();pal()}
+function cur(){return grid[0]}
+function pick(c){if(state!=='play'||c===cur())return;ai();moves++;const before=owned.slice();
+ for(let i=0;i<N*N;i++)if(owned[i])grid[i]=c;owned=absorb(grid,owned,c)[0];
+ // newly absorbed -> ripple by BFS distance from corner
+ const now=performance.now()/1000;let n=0;for(let i=0;i<N*N;i++){if(owned[i]&&!before[i]){const x=i%N,y=(i/N)|0;wave.push({i,t:now+(x+y)*.012});n++}}
+ for(let k=0;k<6;k++)ink.push({x:ox+cell*.5,y:oy+cell*.5,vx:(Math.random()*.5+.2)*200,vy:(Math.random()*.5+.2)*200,t:0,c});
+ tone(330*Math.pow(2,[0,2,4,7,9,12][c]/12),.15+Math.min(.3,n*.01),'triangle',.06,1.5);
+ const total=owned.reduce((a,b)=>a+b,0);const g0=grid;if(total===N*N){state='done';setTimeout(()=>{if(grid===g0)win()},500)}else if(moves>=limit){state='done';setTimeout(()=>{if(grid===g0)lose()},400)}pal()}
+function win(){state='won';const k='m'+mi;const left=limit-moves;const nb=save.best[k]==null||left>save.best[k];if(nb)save.best[k]=left;save.wins[k]=(save.wins[k]|0)+1;if(daily)save.daily[daily]=moves;persist();
+ [0,4,7,12,16].forEach((n,i)=>tone(523*Math.pow(2,n/12),.22,'triangle',.06,1,i*.08));
+ ov(`<h2>바다가 한 색이 됐어요!</h2><div style="font:400 34px Jua;color:#ffd66b">${moves}번 만에</div><p>${left?'먹물 '+left+'번을 남겼어요':'딱 맞췄어요!'}${nb?' · 최고 기록!':''}</p><button class="btn go" id="a">${daily?'자유 놀이':'다시 하기'}</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(mi);$('b').onclick=menu})}
+function lose(){state='lost';const total=owned.reduce((a,b)=>a+b,0);tone(220,.5,'sawtooth',.05,.5);ov(`<h2>먹물이 다 떨어졌어요</h2><p>${Math.round(total/(N*N)*100)}%까지 칠했어요</p><button class="btn go" id="a">새 바다</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(mi);$('b').onclick=menu})}
+function pal(){const p=$('pal');p.innerHTML='';for(let c=0;c<C;c++){const b=document.createElement('button');b.style.background=COLS[c];if(c===cur())b.className='cur';
+  // preview gain
+  if(state==='play'&&c!==cur()){const n=absorb(grid,owned,c)[1];if(n)b.innerHTML=`<span>+${n}</span>`}
+  b.onclick=()=>pick(c);p.appendChild(b)}}
+addEventListener('keydown',e=>{const n=+e.key;if(n>=1&&n<=C)pick(n-1)});
+cv.addEventListener('pointerdown',e=>{if(state!=='play')return;const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);if(x>=0&&y>=0&&x<N&&y<N)pick(grid[y*N+x])});
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function closeOv(){$('ov').className='off'}
+function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function menu(){state='menu';const dk=dayKey();let h=7;for(const ch of dk)h=(h*31+ch.charCodeAt(0))>>>0;
+ ov(`<h1>문어 먹물 번지기</h1><p>왼쪽 위 문어가 뿜는 먹물 색을 골라요. 같은 색으로 이어진 칸이 문어 편이 돼요. 정해진 횟수 안에 바다 전체를 한 색으로 물들이세요. 칸을 눌러도 그 색이 골라져요.</p>${MODES.map((m,i)=>`<button class="btn ${i===0?'go':''}" data-m="${i}">${m.n} <span style="font-size:14px;opacity:.8">${m.N}×${m.N} · ${m.C}색</span><small>${save.wins['m'+i]?save.wins['m'+i]+'번 성공 · 가장 많이 남긴 먹물 '+save.best['m'+i]:'아직 기록 없음'}</small></button>`).join('')}<button class="btn" id="d">오늘의 바다 (산호 밭)<small>${save.daily[dk]?'✓ '+save.daily[dk]+'번 만에 풀었어요':'하루에 하나씩 바뀌어요'}</small></button><button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ai();start(+b.dataset.m)});$('d').onclick=()=>{ai();start(1,h,dk)};$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+function octo(x,y,s,c){ctx.save();ctx.translate(x,y);ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(0,-s*.15,s*.42,s*.38,0,0,TAU);ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=s*.12;ctx.lineCap='round';for(let i=0;i<5;i++){const a=-.9+i*.45;ctx.beginPath();ctx.moveTo(Math.sin(a)*s*.3,s*.1);ctx.quadraticCurveTo(Math.sin(a)*s*.5+Math.sin(T*3+i)*s*.08,s*.35,Math.sin(a)*s*.45,s*.5);ctx.stroke()}ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-s*.14,-s*.18,s*.1,0,TAU);ctx.arc(s*.14,-s*.18,s*.1,0,TAU);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-s*.12,-s*.16,s*.05,0,TAU);ctx.arc(s*.16,-s*.16,s*.05,0,TAU);ctx.fill();ctx.restore()}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a2050');g.addColorStop(1,'#080c1c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(!grid)return;const now=performance.now()/1000;const wmap=new Map();wave=wave.filter(w=>now-w.t<.5);for(const w of wave)wmap.set(w.i,now-w.t);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;let s=1;const wt=wmap.get(i);if(wt!=null){s=wt<0?.75:.75+.25*Math.min(1,wt/.3)+Math.sin(Math.min(1,wt/.3)*Math.PI)*.15}
+  const X=ox+x*cell+cell/2,Y=oy+y*cell+cell/2;const sz=cell*s;ctx.fillStyle=COLS[grid[i]];ctx.beginPath();ctx.roundRect?ctx.roundRect(X-sz/2+1,Y-sz/2+1,sz-2,sz-2,cell*.25):ctx.rect(X-sz/2,Y-sz/2,sz,sz);ctx.fill();
+  if(owned[i]){ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(X-sz/2+3,Y-sz/2+3,sz-6,sz*.2)}}
+ // owned outline
+ ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.beginPath();for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(!owned[i])continue;const X=ox+x*cell,Y=oy+y*cell;if(x===N-1||!owned[i+1]){ctx.moveTo(X+cell,Y);ctx.lineTo(X+cell,Y+cell)}if(y===N-1||!owned[i+N]){ctx.moveTo(X,Y+cell);ctx.lineTo(X+cell,Y+cell)}}ctx.stroke();
+ octo(ox+cell*.5,oy+cell*.5,Math.max(cell*1.3,30),COLS[grid[0]]);
+ for(const p of ink){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.max(0,.6-p.t);ctx.fillStyle=COLS[p.c];ctx.beginPath();ctx.arc(p.x,p.y,6+p.t*20,0,TAU);ctx.fill()}ctx.globalAlpha=1;ink=ink.filter(p=>p.t<.6);
+ if(state!=='menu'){const total=owned.reduce((a,b)=>a+b,0);ctx.font="400 24px Jua, sans-serif";ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=limit-moves<=2?'#ff8a8a':'#ffd66b';ctx.fillText('먹물 '+(limit-moves)+'번 남음',ox,oy-30);ctx.textAlign='right';ctx.fillStyle='#cde';ctx.font="400 18px Jua, sans-serif";ctx.fillText(Math.round(total/(N*N)*100)+'% · '+(daily?'오늘의 바다':MODES[mi].n),ox+cell*N,oy-30)}}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;draw(dt);requestAnimationFrame(frame)}
+window.__fl={get state(){return state},get grid(){return grid},get owned(){return owned},get moves(){return moves},get limit(){return limit},get N(){return N},get C(){return C},start,pick,absorb:(c)=>absorb(grid,owned,c)[1]};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>산호 탑 쌓기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0a3a5a;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101870;backdrop-filter:blur(2px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px #000a}
+h1{font:400 clamp(36px,10vw,54px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#ffb0c8);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 30px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:52px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 20px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn.go{background:linear-gradient(#ffc0d8,#ff7aa8);color:#3a0018;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const SK='sea_stack_v1';let save;try{save=Object.assign({best:0,games:0,perfMax:0,muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={best:0,games:0,perfMax:0,muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+const PENTA=[0,2,4,7,9];const noteOf=i=>261.6*Math.pow(2,(PENTA[i%5]+12*Math.floor(i/5)%24)/12);
+// world units: tower base width 200, block height 26
+const BH=26,BASEW=200;
+let W,H,DPR,sc,blocks,cur,falling,parts,camY,state='menu',score,combo,perfects,T=0,dead=0,shake=0,fish=[];
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;sc=Math.min(W/420,H/700)}
+addEventListener('resize',resize);
+function hue(i){return (340+i*9)%360}
+function reset(){blocks=[{x:-BASEW/2,w:BASEW,y:0,h:hue(0)}];falling=[];parts=[];camY=0;score=0;combo=0;perfects=0;dead=0;spawn()}
+function spawn(){const top=blocks[blocks.length-1];const n=blocks.length;const sp=150+Math.min(260,n*7);const dir=n%2?1:-1;cur={x:dir>0?-340:340-top.w,w:top.w,y:n*BH,h:hue(n),v:sp*dir,lim:340}}
+function drop(){if(state!=='play')return;const top=blocks[blocks.length-1];const l=Math.max(cur.x,top.x),r=Math.min(cur.x+cur.w,top.x+top.w);const ov=r-l;
+ if(ov<=0){falling.push({x:cur.x,w:cur.w,y:cur.y,h:cur.h,vy:0,vx:cur.v*.3,rot:0});cur=null;over();return}
+ const off=Math.abs(cur.x-top.x);let nb;
+ if(off<4){nb={x:top.x,w:top.w,y:cur.y,h:cur.h};combo++;perfects++;
+  if(combo>=3&&nb.w<BASEW){const g=Math.min(BASEW-nb.w,8+combo*2);nb.w+=g;nb.x-=g/2}
+  tone(noteOf(combo+4),.25,'triangle',.07);tone(noteOf(combo+6),.3,'sine',.04,1,.05);for(let i=0;i<18;i++)parts.push({x:nb.x+Math.random()*nb.w,y:nb.y+BH,vx:(Math.random()-.5)*120,vy:Math.random()*160,t:0,c:'#fff7c0'});
+  score+=1+Math.min(5,combo)}
+ else{combo=0;nb={x:l,w:ov,y:cur.y,h:cur.h};const cutX=cur.x<top.x?cur.x:r,cutW=cur.w-ov;falling.push({x:cutX,w:cutW,y:cur.y,h:cur.h,vy:0,vx:(cur.x<top.x?-1:1)*60,rot:0});tone(noteOf(blocks.length%10),.15,'triangle',.05);shake=.15;score+=1}
+ blocks.push(nb);cur=null;spawn()}
+function over(){state='over';dead=0;save.games++;const nb=score>save.best;if(nb)save.best=score;if(perfects>save.perfMax)save.perfMax=perfects;persist();tone(300,.5,'sawtooth',.05,.3);
+ setTimeout(()=>{if(state!=='over')return;ov(`<h2>${nb?'새 최고 높이!':'탑이 무너졌어요'}</h2><div style="font:400 44px Jua;color:#ffd66b">${score}점</div><p>${blocks.length-1}층 · 딱 맞춤 ${perfects}번<br>최고 ${save.best}점 · ${save.games}판째</p><button class="btn go" id="a">다시 쌓기</button>`,()=>{$('a').onclick=go})},900)}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function go(){ai();reset();state='play';$('ov').className='off'}
+function menu(){state='menu';reset();ov(`<h1>산호 탑 쌓기</h1><p>좌우로 오가는 산호 조각을 알맞은 때에 눌러 떨어뜨려요. 아래 층에서 삐져나온 부분은 잘려 나가요. 딱 맞추면 화음이 울리고, 세 번 연속 딱 맞추면 조각이 다시 넓어져요.</p><p style="color:#ffd66b">최고 ${save.best}점 · 최다 딱 맞춤 ${save.perfMax}번</p><button class="btn go" id="a">쌓기 시작</button><button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{$('a').onclick=go;$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+cv.addEventListener('pointerdown',e=>{ai();drop()});
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state==='play')drop();else if(state==='over'&&$('ov').className!=='off')go()}});
+function step(dt){T+=dt;if(cur&&state==='play'){cur.x+=cur.v*dt;if(cur.v>0&&cur.x>220)cur.v=-Math.abs(cur.v);if(cur.v<0&&cur.x+cur.w<-220)cur.v=Math.abs(cur.v)}
+ for(const f of falling){f.vy-=900*dt;f.y+=f.vy*dt;f.x+=f.vx*dt;f.rot+=f.vx*.0006*dt*60}falling=falling.filter(f=>f.y>camY-600);
+ for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=200*dt}parts=parts.filter(p=>p.t<.8);
+ const target=Math.max(0,blocks.length*BH-260);camY+=(target-camY)*Math.min(1,dt*4);if(shake>0)shake-=dt;
+ if(Math.random()<dt*.5){const L=Math.random()<.5;fish.push({d:L?1:-1,x:L?-500:500,y:camY+100+Math.random()*500,v:(30+Math.random()*40),c:`hsl(${Math.random()*60+20},90%,65%)`})}for(const f of fish)f.x+=f.d*f.v*dt;fish=fish.filter(f=>Math.abs(f.x)<520)}
+function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);const depth=Math.min(1,camY/4000);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`hsl(${200-depth*20},70%,${40-depth*25}%)`);g.addColorStop(1,`hsl(${210},70%,${22-depth*15}%)`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // light rays
+ ctx.globalAlpha=.06;ctx.fillStyle='#fff';for(let i=0;i<5;i++){const x=W*(i/5)+Math.sin(T*.3+i)*30;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+60,0);ctx.lineTo(x+160,H);ctx.lineTo(x+80,H);ctx.fill()}ctx.globalAlpha=1;
+ const sx=shake>0?(Math.random()-.5)*6:0;ctx.setTransform(DPR*sc,0,0,DPR*sc,DPR*(W/2+sx),DPR*(H*.78));
+ const Y=y=>-(y-camY);
+ for(const f of fish){ctx.fillStyle=f.c;ctx.globalAlpha=.5;ctx.save();ctx.translate(f.x,Y(f.y));ctx.scale(f.d>0?1:-1,1);ctx.beginPath();ctx.ellipse(0,0,14,7,0,0,TAU);ctx.fill();ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(-22,-7);ctx.lineTo(-22,7);ctx.fill();ctx.restore();ctx.globalAlpha=1}
+ // sand
+ ctx.fillStyle='#d8c08a';ctx.fillRect(-600,Y(0),1200,800);
+ const blk=(b,a)=>{const y=Y(b.y+BH);ctx.fillStyle=`hsl(${b.h},75%,62%)`;ctx.fillRect(b.x,y,b.w,BH);ctx.fillStyle=`hsl(${b.h},80%,75%)`;ctx.fillRect(b.x,y,b.w,5);ctx.fillStyle=`hsl(${b.h},60%,45%)`;ctx.fillRect(b.x,y+BH-4,b.w,4);
+  ctx.fillStyle='rgba(255,255,255,.25)';for(let i=8;i<b.w-4;i+=22){ctx.beginPath();ctx.arc(b.x+i,y+13,3,0,TAU);ctx.fill()}};
+ for(const b of blocks)if(Y(b.y)>-H/sc&&Y(b.y)<H/sc)blk(b);
+ if(cur)blk(cur);
+ for(const f of falling){ctx.save();ctx.translate(f.x+f.w/2,Y(f.y+BH/2));ctx.rotate(f.rot);ctx.fillStyle=`hsl(${f.h},60%,55%)`;ctx.fillRect(-f.w/2,-BH/2,f.w,BH);ctx.restore()}
+ for(const p of parts){ctx.globalAlpha=Math.max(0,1-p.t/.8);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,Y(p.y),2.5,0,TAU);ctx.fill()}ctx.globalAlpha=1;
+ ctx.setTransform(DPR,0,0,DPR,0,0);if(state!=='menu'){ctx.textAlign='center';ctx.textBaseline='top';ctx.font="400 54px Jua, sans-serif";ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(score,W/2,26);ctx.font="400 17px Jua, sans-serif";ctx.fillStyle='#ffd66b';if(combo>=2)ctx.fillText('딱 맞춤 '+combo+'연속',W/2,88);ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillText((blocks.length-1)+'층 · 최고 '+save.best,W/2,combo>=2?110:88)}}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;step(dt);draw();requestAnimationFrame(frame)}
+window.__st={get state(){return state},get cur(){return cur},get top(){return blocks[blocks.length-1]},get score(){return score},drop,go,step,get n(){return blocks.length}};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

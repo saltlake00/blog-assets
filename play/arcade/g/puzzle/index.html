@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>빛길</title>
+<meta name="description" content="빛길은 거울을 놓아 빛줄기를 꺾어 모든 수정에 빛을 닿게 하는 퍼즐 게임입니다. 칸을 눌러 거울 방향을 바꾸고, 어둠 수정은 피하며, 두 가지 색 빛을 각각의 수정으로 보내야 하는 단계도 있습니다. 어두운 자줏빛 판 위에 빛나는 광선이 그려지며 60단계와 무한 모드가 있습니다. 레이저 반사 퍼즐, 거울 퍼즐과 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#170f1c;--tile:#271b2e;--tile2:#2f2238;--ink:#f6ecf7;--dim:#a993b0;--gold:#ffe28a;--rose:#ff6b8b;--cyan:#5fe0ff;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(120% 80% at 50% 0%,#2c1a33 0%,var(--bg) 60%)}
+button{font:inherit;color:inherit;cursor:pointer}
+.h{font-family:'Black Han Sans','Gowun Dodum',sans-serif;font-weight:400}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+#top{width:min(640px,100%);display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#top .lv{font-size:26px;line-height:1}
+#top .sub{font-size:13px;color:var(--dim)}
+#top .sp{flex:1}
+.ib{min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);display:inline-grid;place-items:center;padding:0 12px;font-size:15px}
+.ib:hover,.ib:focus-visible{background:rgba(255,255,255,.1);outline:2px solid var(--gold);outline-offset:1px}
+.ib{white-space:nowrap}
+.ib[disabled]{opacity:.35;cursor:default}
+#wrap{flex:1;width:100%;display:grid;place-items:center;min-height:0}
+#board{touch-action:none;display:block;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#inv{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px;min-height:48px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:15px}
+.chip svg{width:22px;height:22px}
+#msg{font-size:14px;color:var(--dim);text-align:center;min-height:21px;margin-top:4px}
+#ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,5,14,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:16px;overflow:auto}
+#ov:empty{display:none}
+.card{width:min(560px,100%);background:#20152a;border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center;animation:pop .3s both}
+@keyframes pop{from{opacity:0;transform:scale(.95) translateY(10px)}}
+.big{font-size:clamp(46px,12vw,78px);line-height:1;margin:6px 0 4px;background:linear-gradient(180deg,#fff6d8,#ffe28a 50%,#ff9fb4);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 20px rgba(255,226,138,.35))}
+.btn{min-height:48px;padding:10px 22px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:'Black Han Sans',sans-serif;font-size:19px;margin:5px}
+.btn.go{background:linear-gradient(180deg,#ffe9a8,#ffb86b);color:#2a1500;border:0}
+.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;margin:16px 0}
+.lvb{height:58px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-family:'Black Han Sans',sans-serif;font-size:20px;position:relative}
+.lvb small{position:absolute;left:0;right:0;bottom:3px;font:11px 'Gowun Dodum',sans-serif;color:var(--gold)}
+.lvb.done{background:rgba(255,226,138,.12);border-color:rgba(255,226,138,.4)}
+.lvb[disabled]{opacity:.3;cursor:default}
+.small{font-size:13px;color:var(--dim)}
+.rules{text-align:left;font-size:15px;color:#e3d3e8;margin:12px 0}
+.rules p{margin:0 0 8px}
+.rules b{color:var(--gold);font-weight:400;font-family:'Black Han Sans',sans-serif}
+@media (prefers-reduced-motion:reduce){.card{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="top">
+  <button class="ib" id="menu" aria-label="레벨 목록">☰</button>
+  <div><div class="lv h" id="lvt">1단계</div><div class="sub" id="lvs">빛을 수정까지</div></div>
+  <div class="sp"></div>
+  <button class="ib" id="undo" aria-label="되돌리기">취소</button>
+  <button class="ib" id="reset" aria-label="처음부터">다시</button>
+  <button class="ib" id="hint" aria-label="힌트">힌트</button>
+ </div>
+ <div id="wrap"><canvas id="board"></canvas></div>
+ <div id="inv"></div>
+ <div id="msg"></div>
+</div>
+<div id="ov"></div>
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('board'),ctx=cv.getContext('2d');
+const TAU=Math.PI*2;
+// ---------- save ----------
+const SK='bitgil_v1';
+let save;try{save=Object.assign({done:{},cur:1,endless:0,muted:false,seen:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={done:{},cur:1,endless:0,muted:false,seen:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+const NLEV=60;
+// ---------- rng ----------
+function mkRng(seed){let h=seed>>>0||1;return()=>{h^=h<<13;h>>>=0;h^=h>>17;h^=h<<5;h>>>=0;return h/4294967296}}
+// ---------- audio ----------
+let AC=null,bus=null;
+function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.6;const d=AC.createDelay();d.delayTime.value=.23;const fb=AC.createGain();fb.gain.value=.3;bus.connect(AC.destination);bus.connect(d);d.connect(fb);fb.connect(d);d.connect(AC.destination)}catch(e){}}
+function tone(f,dur,type,v,delay){if(!AC||save.muted)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.08,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.05)}
+const PENTA=[0,2,4,7,9,12,14,16,19,21,24];
+function sfx(n,i){switch(n){
+ case 'place':tone(520,.08,'triangle',.06);break;
+ case 'rot':tone(660,.06,'triangle',.05);break;
+ case 'remove':tone(330,.08,'triangle',.05);break;
+ case 'lit':tone(523*Math.pow(2,PENTA[Math.min(PENTA.length-1,i|0)]/12),.6,'sine',.07);break;
+ case 'bad':tone(140,.25,'sawtooth',.05);break;
+ case 'win':[0,4,7,12,16,19,24].forEach((s,k)=>tone(523*Math.pow(2,s/12),.7,'sine',.06,k*.08));break;
+ case 'deny':tone(200,.1,'square',.03);break;
+}}
+// ---------- puzzle model ----------
+// cell: {t:'.'|'#'|'S'|'T'|'D'|'M'} M = fixed mirror; m: '/'|'\\'; c: color index
+const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+const refl=(m,dx,dy)=>m==='/'?[-dy,-dx]:[dy,dx];
+function simulate(L,pl){
+ const beams=[],litT=new Map(),darkHit=new Set();
+ for(const s of L.src){
+  const seen=new Set();const stack=[[s.x,s.y,...DIRS[s.d]]];let rays=0;
+  while(stack.length&&rays<24){rays++;
+   let [x,y,dx,dy]=stack.pop();const pts=[[x,y]];
+   for(let step=0;step<400;step++){
+    x+=dx;y+=dy;
+    if(x<0||y<0||x>=L.w||y>=L.h){pts.push([x-dx*.5,y-dy*.5]);break}
+    const k=x+','+y,cell=L.g[y][x];
+    const key=k+','+dx+','+dy;if(seen.has(key)){pts.push([x,y]);break}seen.add(key);
+    if(cell.t==='#'||cell.t==='S'){pts.push([x-dx*.5,y-dy*.5]);break}
+    if(cell.t==='T'){if(!litT.has(k))litT.set(k,new Set());litT.get(k).add(s.c)}
+    if(cell.t==='D'){darkHit.add(k)}
+    if(cell.t==='P'){const [rx,ry]=refl(cell.m,dx,dy);stack.push([x,y,rx,ry]);continue}
+    const m=cell.t==='M'?cell.m:pl[k];
+    if(m){pts.push([x,y]);[dx,dy]=refl(m,dx,dy)}
+   }
+   beams.push({c:s.c,pts});
+  }
+ }
+ let okAll=true,litCount=0;
+ for(const t of L.tg){const s=litT.get(t.x+','+t.y);const ok=s&&s.has(t.c);if(ok)litCount++;else okAll=false}
+ return {beams,litT,darkHit,win:okAll&&darkHit.size===0,litCount};
+}
+const PRE=[["....t|.....|.....|.....|..a..",[[2,4,3,0]],{"2,1":"/","4,1":"/"},2],[".....|.....|#....|.....|ta...",[[1,4,3,0]],{"1,3":"\\","0,3":"/"},2],[".....|..##.|....a|t....|.....",[[4,2,2,0]],{"1,2":"/","1,3":"/"},2],["#t...|...#.|.....|.....|..a..",[[2,4,3,0]],{"2,1":"\\","1,1":"\\"},2],["....a|.....|.....|.##.#|..t..",[[4,0,1,0]],{"4,2":"/","0,2":"/","0,4":"\\"},3],[".#...|.....|..D.#|....t|.a...",[[1,4,3,0]],{"1,1":"/","3,1":"\\","3,3":"\\"},3],["...a.|.....|#.D.#|.....|t..D.",[[3,0,1,0]],{"3,3":"/","1,3":"/","1,4":"/"},3],["..t...|##...#|....D.|......|..#...|...a..",[[3,5,3,0]],{"3,1":"/","4,1":"/","4,0":"\\"},3],["....D.|.....t|...n.a|#.....|...#..|......",[[5,2,2,0]],{"3,0":"\\","0,0":"/","0,1":"\\"},3],["#.....|#.....|t.D...|a..n..|D....#|......",[[0,3,0,0]],{"3,4":"/","1,4":"\\","1,2":"\\"},3],[".#..#.|..t...|....t.|..#Dm.|......|....a.",[[4,5,3,0]],{"5,3":"/","5,2":"\\","2,2":"\\"},3],["a..nt.|D.D.t.|....#.|...#..|.#..#.|..##..",[[0,0,0,0]],{"3,1":"\\","5,1":"/","5,0":"\\"},3],[".....D|..n.ta|.#.D.t|.D....|....##|......",[[5,1,2,0]],{"2,0":"/","4,0":"\\","4,3":"\\","5,3":"/"},4],["b.....|#.tDu.|...D.u|.....n|......|..#..a",[[5,5,3,0],[0,0,0,1]],{"2,3":"\\","4,0":"\\","4,2":"\\"},3],["...#...|.uD....|#......|......#|.#.....|..m...a|.t.b...",[[6,5,2,0],[3,6,3,1]],{"2,6":"/","3,2":"\\","1,2":"\\"},3],["anD#...|t..u.#D|b......|D.D....|......#|..#....|.......",[[0,0,0,0],[0,2,0,1]],{"1,1":"/","4,2":"/","4,1":"\\"},3],["t......|D......|#n....a|.D.#...|b..DD.D|D...u..|#......",[[6,2,2,0],[0,4,0,1]],{"1,0":"\\","1,4":"\\","1,5":"\\"},3],["#......|..t....|..D.t.b|..#u...|...u.#.|.....u.|....n.a",[[6,6,2,0],[6,2,2,1]],{"4,1":"\\","3,2":"/","3,5":"\\"},3],["....b#.|.......|.....Du|....m.a|.#..tD.|.#....t|.#.....",[[6,3,2,0],[4,0,1,1]],{"4,5":"\\","4,1":"\\","6,1":"\\"},3],["...u..#|.......|...t...|D....tb|..u.Dt.|...#m.#|....a..",[[4,6,3,0],[6,3,2,1]],{"5,5":"/","5,2":"\\","1,3":"/","1,4":"\\","3,4":"/"},5],[".u.#...|....D..|..Dm..a|.....u.|b......|....t..|.....#t",[[6,2,2,0],[0,4,0,1]],{"3,5":"\\","6,5":"\\","6,4":"/","6,3":"\\","1,3":"\\"},5],["...DbD..|.D.....u|..D..#D.|..#.#D..|...#...#|a....m..|...##.t.|##.##...",[[0,5,0,0],[4,0,1,1]],{"5,4":"/","6,4":"\\","4,2":"/","3,2":"\\","3,1":"/"},5],["....ba..|........|u..D....|.D.u...#|#.......|....#n.#|.#...D..|.t......",[[5,0,1,0],[4,0,1,1]],{"6,5":"\\","6,7":"/","4,3":"/","2,3":"\\","2,2":"\\"},5],["....t...|.#.D....|D.......|amDD....|##...u..|..D.u.#.|.#..D...|..#..b.#",[[0,3,0,0],[5,7,3,1]],{"1,2":"/","4,2":"/","5,5":"\\","3,5":"\\","3,4":"/"},5],["....b...|.t.....#|...D.#..|...u.#..|#.....u.|..m....a|#.tD....|........",[[7,5,2,0],[4,0,1,1]],{"2,7":"/","1,7":"\\","4,3":"/","2,3":"/","2,4":"\\"},5],["..D..#..|....u.tD|.#u#...#|........|b.......|a.n.....|...D.D..|....t...",[[0,5,0,0],[0,4,0,1]],{"2,7":"\\","6,7":"/","5,4":"/","5,1":"\\","2,1":"/"},5],["##.n....|..t..#..|u.t....b|.D...#..|t...##..|..#.....|.DD.....|.##a#...",[[3,7,3,0],[7,2,2,1]],{"2,0":"/","2,4":"/","1,2":"\\","1,1":"\\","0,1":"/"},5],["u..#..a.|.u#.#...|..#.#...|..#.....|......n.|.D....Dt|.t......|..b....#",[[6,0,1,0],[2,7,3,1]],{"7,4":"\\","7,6":"/","2,4":"\\","1,4":"\\","1,0":"\\"},5],["t........|D..D.n...|b........|...Du....|..#....##|#........|...D..#..|.........|...uDa.#.",[[5,8,3,0],[0,2,0,1]],{"4,1":"\\","4,0":"\\","4,2":"\\","4,7":"/","3,7":"/"},5],["m........|......D.b|.t.......|DtD##.#..|....DD..#|am..D.D.#|#..D....D|.D.#.u...|..#.DD#.#",[[0,5,0,0],[8,1,2,1]],{"1,0":"\\","0,2":"\\","7,1":"/","7,6":"/","4,6":"/","4,7":"\\"},6],["#...#....|.......n.|..D.n...a|..D#.D...|b.....D..|#D.#D....|..#..D...|....u...#|t........",[[8,2,2,0],[0,4,0,1]],{"4,1":"/","7,8":"/","5,4":"\\","5,5":"\\","6,5":"\\","6,7":"/"},6],["#.....a..|....#...#|.........|....D..#.|.#......D|#....Dnt.|.....D..t|.##..#u.m|....bD.tD",[[6,0,1,0],[4,8,3,1]],{"8,5":"\\","7,7":"/","4,4":"/","7,4":"\\","7,6":"/","6,6":"/"},6],["....D....|#....#.t#|mt...t...|..DD.DD#.|.....n..#|D..Du....|.#.#...#.|#..D.....|..b..a...",[[5,8,3,0],[2,8,3,1]],{"0,4":"\\","7,2":"/","2,5":"\\","1,5":"\\","1,1":"/","4,1":"\\"},6],["...#.D#..|...#.#...|...D...D.|...D#....|.#m..u.D.|..tn....a|........t|..#...D..|.#..ub...",[[8,5,2,0],[5,8,3,1]],{"3,4":"\\","2,6":"\\","5,2":"/","6,2":"\\","6,4":"/","4,4":"/"},6],["...mt....|...tDDn.a|....#...#|..t......|...D..#..|.D......b|...#..#.#|Du.....#.|u........",[[8,1,2,0],[8,5,2,1]],{"6,0":"\\","3,3":"/","2,5":"/","2,6":"/","1,6":"/","1,8":"/"},6],["t...D....|b....#...|.D.D.....|..t......|....m...a|D#nt.DD.D|#....u...|...##...#|..#..#..#",[[8,4,2,0],[0,1,0,1]],{"4,5":"/","2,0":"\\","4,1":"\\","4,3":"/","3,3":"/","3,6":"\\"},6],[".t..#..#.|#.n......|......n.a|..#.#uD..|...#...#.|.....#...|....#D...|.#.u.....|..b.....#",[[8,2,2,0],[2,8,3,1]],{"6,1":"\\","2,0":"\\","2,7":"/","6,7":"/","6,4":"\\","5,4":"\\"},6],["#.a..#..#|#..#....b|...DDu.#.|.........|##..DD.m.|D.nu.tt.t|..#....#.|D.#.D....|u....##..",[[2,0,1,0],[8,1,2,1]],{"7,5":"/","8,4":"\\","5,1":"/","5,3":"/","3,3":"/","3,8":"/"},6],[".#..DDu#b|.........|.D.D##D..|......u..|...D.D...|a.n..t...|.#.D...D.|.#......m|..#...#.#",[[0,5,0,0],[8,0,1,1]],{"2,7":"\\","8,5":"\\","8,3":"/","0,3":"\\","0,1":"/","6,1":"/"},6],["...ab....|......#.#|...nt...#|..#..#...|.....D..#|#.....D.D|...##..n.|....D.uDt|.........",[[3,0,1,0],[4,0,1,1]],{"7,2":"\\","8,6":"\\","4,5":"\\","5,5":"\\","5,6":"\\","6,6":"\\"},6],["....b..#.|.u...#...|D.D......|..u..#.#t|D..q.....|..D......|a......n.|......Dq.|...#....t",[[0,6,0,0],[4,0,1,1]],{"7,8":"\\","8,7":"/","4,4":"/","1,4":"\\","3,3":"\\"},5],["..t#...#.|.#..#....|.#.D....#|D.....D..|.#..D.#..|##.p.t..t|..#.DD..D|a..m...#.|...#.....",[[0,7,0,0]],{"3,3":"\\","2,3":"\\","6,5":"\\","6,6":"\\","7,6":"/","7,5":"/"},6],["u..t.....|......p..|.D......D|.......u.|.....#n.a|....#.Dt.|.u.#.....|.qu......|...b..#..",[[8,4,2,0],[3,8,3,1]],{"6,0":"\\","7,1":"\\","3,7":"\\","0,7":"\\","1,3":"/"},5],["t..b.#a..|t.D.#..#.|.qt...m..|#.D.D#...|....u.D..|D...up...|##.#.....|.........|#.D....u.",[[6,0,1,0],[3,0,1,1]],{"0,2":"\\","1,0":"\\","3,5":"\\","7,5":"\\","5,4":"\\"},5],["#..#...#.|#.#...tD.|#....D...|.........|.........|#........|....D....|.....qn..|....t.a..",[[6,8,3,0]],{"3,7":"/","3,8":"\\","5,4":"\\","3,4":"\\","3,3":"/","6,3":"/"},6],["a..#.....|.....#...|.uD.....u|..uqD....|.D......b|.........|.....###.|nt.q.t...|..t.....t",[[0,0,1,0],[8,4,2,1]],{"8,7":"\\","3,8":"/","3,4":"\\","3,2":"/","1,3":"\\"},5],[".......u.|...u.qD..|....D...b|........#|#........|....#.#..|..u...#..|m..q.t.D.|aD....tt.",[[0,8,3,0],[8,2,2,1]],{"6,7":"\\","3,8":"\\","5,2":"\\","5,0":"/","2,1":"/"},5],["#......D.|....D....|....D.D..|..#......|........#|....D.#..|.D.q....n|.t.#.t#D.|..##....a",[[8,8,3,0]],{"2,6":"/","2,7":"/","3,0":"/","6,0":"\\","6,1":"/","5,1":"/"},6],[".bu...u#D|..u.up...|.DD.....#|t........|.D.D#.#..|..q..tn..|D.D.#D...|.t..#....|......a.#",[[6,8,3,0],[1,0,1,1]],{"1,5":"/","2,3":"\\","1,1":"\\","6,1":"/","5,0":"\\"},5],["....t..t.|b..Dmtp.#|...#.....|...D.D...|..q....#.|.u.D.D..#|..##..u..|.#.......|....a....",[[4,8,3,0],[0,1,0,1]],{"7,1":"/","6,0":"\\","2,1":"\\","2,5":"/","6,4":"\\"},5],["....#.m.a|t.D..D.D.|.#....p..|D.#.#D...|....#..#.|#.#....D.|#........|.......t.|.##......",[[8,0,2,0]],{"6,6":"\\","7,6":"\\","3,2":"\\","3,0":"\\","1,0":"/","1,1":"/"},6],[".....t.D.|..D##mt.a|.....qm..|u.....D..|uu.......|.....t#..|....D...#|.qu...t..|..#Db#...",[[8,1,2,0],[4,8,3,1]],{"5,7":"\\","6,0":"\\","4,7":"\\","0,7":"\\","1,1":"\\","0,1":"/"},6],[".u...#...|........t|..u...m..|....#....|.......t.|......t..|#.qDm.p..|#..u.....|b..Da....",[[4,8,3,0],[0,8,0,1]],{"8,6":"/","7,2":"\\","2,8":"/","2,0":"\\","1,6":"/","1,7":"\\"},6],[".#.##Dt#.|D.#D.....|DD..qDD..|..t....D.|...DtDt.#|.......#.|#.#..D.#.|.#.D..#.#|a...m....",[[0,8,0,0]],{"4,1":"/","6,1":"/","2,2":"/","2,5":"\\","6,5":"/","6,3":"\\"},6],["#......ua|..p......|......#..|b......#.|..D......|...u.p.tm|.#...t...|..t.D...t|....un...",[[8,0,1,0],[0,3,0,1]],{"2,5":"/","8,8":"/","2,3":"/","2,0":"/","3,1":"\\","3,8":"\\"},6],["...u.....|..#.#..Du|.....m..a|.q..mp...|.DD..t#..|..t..t...|....D....|......t..|u..b.#...",[[8,2,2,0],[3,8,3,1]],{"5,7":"\\","4,5":"/","3,3":"\\","0,3":"/","1,0":"/","8,0":"\\"},6],["...DaD.D.|...t.....|..#Dnttq.|..#...D.D|.#.......|......#..|.....#D.D|....##...|..#.....t",[[4,0,1,0]],{"8,2":"/","8,1":"\\","7,8":"/","6,8":"\\","6,7":"/","8,7":"\\"},6],["...#.....|.........|#........|..#.....#|b....#...|..ut...D.|DDq...pn.|..t.....D|u...u.n.a",[[8,8,2,0],[0,4,0,1]],{"6,5":"\\","7,7":"/","2,4":"\\","2,8":"/","5,6":"\\","5,8":"/"},6],["t...t.ua#|u..D.D...|..u..n...|Dp.D..D..|b.....D.#|......D..|.....q.m.|#........|.#...#...",[[7,0,1,0],[0,4,0,1]],{"4,6":"\\","0,2":"\\","1,4":"/","1,0":"/","2,3":"/","2,1":"\\"},6],["...#.DD..|..t...D..|....##..t|#m...q.D#|...DD....|#........|..D##.DD#|.....D..#|.a.......",[[1,8,3,0]],{"6,3":"/","6,2":"/","5,4":"\\","8,4":"\\","8,5":"/","2,5":"\\"},6]];
+function fromPre(n){const [rows,src,sol,mir]=PRE[n-1];const R=rows.split('|');const h=R.length,w=R[0].length;const g=[],tg=[];for(let y=0;y<h;y++){g.push([]);for(let x=0;x<w;x++){const ch=R[y][x];let c={t:'.'};if(ch==='#')c={t:'#'};else if(ch==='D')c={t:'D'};else if(ch==='a'||ch==='b')c={t:'S',c:ch==='a'?0:1};else if(ch==='t'||ch==='u'){c={t:'T',c:ch==='t'?0:1};tg.push({x,y,c:c.c})}else if(ch==='m'||ch==='n')c={t:'M',m:ch==='m'?'/':'\\'};else if(ch==='p'||ch==='q')c={t:'P',m:ch==='p'?'/':'\\'};g[y].push(c)}}return {w,h,g,src:src.map(([x,y,d,c])=>({x,y,d,c})),tg,sol,mirrors:mir,n}}
+function genLevel(n,endlessSeed){
+ if(!endlessSeed&&typeof PRE!=='undefined'&&PRE[n-1])return fromPre(n);
+ const seed=endlessSeed?endlessSeed:n*7919+13;
+ for(let attempt=0;attempt<400;attempt++){
+  const r=mkRng(seed+attempt*104729);const ri=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const k=endlessSeed?Math.min(58,12+(endlessSeed%47)):n;
+  const size=Math.min(9,5+Math.floor((k-1)/7));const w=size,h=size;
+  const colors=k>40?(k%3===0?1:2):k>=14?2:1;
+  const turnsPer=k>40?(colors===2?(k>50?4:3):6):colors===2?Math.min(4,1+Math.floor(k/10)):Math.min(7,2+Math.floor((k-1)/4));
+  const g=[];for(let y=0;y<h;y++){g.push([]);for(let x=0;x<w;x++)g[y].push({t:'.'})}
+  const L={w,h,g,src:[],tg:[],sol:{},n:k};
+  const turnCells=new Set(),pathCells=new Set();
+  let fail=false;
+  for(let c=0;c<colors;c++){
+   // source on border
+   let sx,sy,d,tries=0;
+   do{const side=ri(0,3);if(side===0){sx=0;sy=ri(0,h-1);d=0}else if(side===1){sx=w-1;sy=ri(0,h-1);d=2}else if(side===2){sy=0;sx=ri(0,w-1);d=1}else{sy=h-1;sx=ri(0,w-1);d=3}tries++}
+   while((g[sy][sx].t!=='.'||pathCells.has(sx+','+sy))&&tries<50);
+   if(g[sy][sx].t!=='.'){fail=true;break}
+   g[sy][sx]={t:'S',c};L.src.push({x:sx,y:sy,d,c});
+   const local=[];let splitUsed=!(k>40||(endlessSeed&&endlessSeed%3===0));
+   const build=(x,y,dx,dy,want,first)=>{
+    let turns=0;
+    while(true){
+     const maxLen=[];let cx=x,cy=y;
+     while(true){cx+=dx;cy+=dy;if(cx<0||cy<0||cx>=w||cy>=h)break;const kk=cx+','+cy;const t=g[cy][cx].t;if(t!=='.'&&t!=='T')break;if(turnCells.has(kk))break;maxLen.push([cx,cy])}
+     if(!maxLen.length)return false;
+     if(turns>=want){
+      const L2=ri(1,maxLen.length);for(let i=0;i<L2;i++)pathCells.add(maxLen[i].join(','));const [ex,ey]=maxLen[L2-1];
+      if(g[ey][ex].t!=='.')return false;
+      g[ey][ex]={t:'T',c};L.tg.push({x:ex,y:ey,c});return true;
+     }
+     const cand=maxLen.map((p,i)=>i).filter(i=>{const [px,py]=maxLen[i];return g[py][px].t==='.'&&!pathCells.has(px+','+py)});
+     if(!cand.length)return false;
+     const i=cand[ri(0,cand.length-1)];
+     for(let j=0;j<i;j++){pathCells.add(maxLen[j].join(','));if(turns>0||!first)local.push(maxLen[j])}
+     const [tx,ty]=maxLen[i];
+     const nd=r()<.5?[dy,-dx]:[-dy,dx];
+     let m=null;for(const mm of ['/','\\']){const [a,b]=refl(mm,dx,dy);if(a===nd[0]&&b===nd[1])m=mm}
+     turnCells.add(tx+','+ty);pathCells.add(tx+','+ty);
+     if(!splitUsed&&turns>=1&&want-turns>=2){
+      splitUsed=true;g[ty][tx]={t:'P',m};
+      if(!build(tx,ty,dx,dy,Math.max(1,Math.floor((want-turns)/2)),false))return false;
+      x=tx;y=ty;dx=nd[0];dy=nd[1];turns++;continue;
+     }
+     L.sol[tx+','+ty]=m;
+     x=tx;y=ty;dx=nd[0];dy=nd[1];turns++;
+    }
+   };
+   if(!build(sx,sy,...DIRS[d],turnsPer,true)){fail=true;break}
+   if(fail)break;
+   // intermediate targets along path
+   const extra=Math.min(local.length,k>=4?ri(0,Math.min(2,Math.floor(k/6))):0);
+   for(let e=0;e<extra;e++){const p=local[ri(0,local.length-1)];if(g[p[1]][p[0]].t==='.'&&!turnCells.has(p.join(','))){g[p[1]][p[0]]={t:'T',c};L.tg.push({x:p[0],y:p[1],c})}}
+  }
+  if(fail)continue;
+  // simulate solution and decorate
+  const sim=simulate(L,L.sol);
+  if(!sim.win)continue;
+  const onPath=new Set();for(const b of sim.beams){for(let i=1;i<b.pts.length;i++){const [ax,ay]=b.pts[i-1],[bx,by]=b.pts[i];const sx2=Math.sign(bx-ax),sy2=Math.sign(by-ay);let cx=Math.round(ax),cy=Math.round(ay);for(let s=0;s<60;s++){onPath.add(cx+','+cy);if(Math.abs(cx-bx)<.6&&Math.abs(cy-by)<.6)break;cx+=sx2;cy+=sy2}}}
+  const free=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(g[y][x].t==='.'&&!onPath.has(x+','+y))free.push([x,y]);
+  const nWall=Math.floor(free.length*(k<3?.05:.12));const nDark=k>=6?Math.min(free.length-nWall,ri(1,1+Math.floor(k/8))):0;
+  for(let i=free.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[free[i],free[j]]=[free[j],free[i]]}
+  // prefer dark crystals adjacent to path (tempting)
+  free.sort((a,b)=>adj(b,onPath)-adj(a,onPath));
+  for(let i=0;i<nDark;i++){const [x,y]=free.shift();g[y][x]={t:'D'}}
+  for(let i=free.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[free[i],free[j]]=[free[j],free[i]]}
+  for(let i=0;i<nWall&&free.length;i++){const [x,y]=free.shift();g[y][x]={t:'#'}}
+  // fixed mirrors given for early levels / decoy fixed mirrors later
+  const solKeys=Object.keys(L.sol);
+  const fixedN=k<=2?0:k<=8?Math.max(0,solKeys.length-4):Math.floor(solKeys.length*.25);
+  for(let i=0;i<fixedN;i++){const kk=solKeys[i*2%solKeys.length];if(!L.sol[kk])continue;const [x,y]=kk.split(',').map(Number);g[y][x]={t:'M',m:L.sol[kk]};delete L.sol[kk]}
+  // carve: block alternative solutions with obstacles off the intended path
+  L.mirrors=Object.keys(L.sol).length;const goal=k<=4?99:k<=10?4:k<=20?2:1;
+  for(let it=0;it<30;it++){
+   const res=countSolutions(L,goal+1,k>30?18000:12000);
+   if(res.count>=0&&res.count<=goal)break;
+   let placed=false;
+   for(const alt of res.sols){
+    const as=simulate(L,alt);const cells=[];
+    for(const b of as.beams)for(let i=1;i<b.pts.length;i++){const [ax,ay]=b.pts[i-1],[bx,by]=b.pts[i];const sx2=Math.sign(bx-ax),sy2=Math.sign(by-ay);let cx=Math.round(ax),cy=Math.round(ay);for(let q=0;q<60;q++){if(cx>=0&&cy>=0&&cx<w&&cy<h&&g[cy][cx].t==='.'&&!onPath.has(cx+','+cy))cells.push([cx,cy]);if(Math.abs(cx-bx)<.6&&Math.abs(cy-by)<.6)break;cx+=sx2;cy+=sy2}}
+    if(cells.length){const [cx,cy]=cells[Math.floor(r()*cells.length)];g[cy][cx]=k>=6&&r()<.45?{t:'D'}:{t:'#'};placed=true;break}
+   }
+   if(!placed)break;
+  }
+  L.mirrors=Object.keys(L.sol).length;
+  if(L.mirrors<1)continue;
+  if(k>4&&attempt<40){const fc=countSolutions(L,60,40000).count;if(fc<0||fc>Math.max(goal*6,12))continue}
+  if(simulate(L,{}).win)continue;
+  return L;
+ }
+ return null;
+}
+
+function countSolutions(L,cap,budget){
+ let count=0,nodes=0;const dec={};
+ const sols=[];const plOf=()=>{const pl={};for(const k in dec)if(dec[k]!=='0')pl[k]=dec[k];return pl};
+ function check(){const pl=plOf();const ok=simulate(L,pl).win;if(ok&&sols.length<6)sols.push(pl);return ok}
+ function beamOk(bi){const c=L.src[bi].c;const sm=simulate(L,plOf());for(const t of L.tg)if(t.c===c){const st=sm.litT.get(t.x+','+t.y);if(!st||!st.has(c))return false}return true}
+ function beam(bi,used){
+  if(count>=cap||nodes>budget)return;
+  if(bi>0&&!beamOk(bi-1))return;
+  if(bi>=L.src.length){if(check())count++;return}
+  const s=L.src[bi];walk(bi,s.x,s.y,DIRS[s.d][0],DIRS[s.d][1],used,0,[],new Set());
+ }
+ function next(bi,used,pend,seen){if(pend.length){const [a,b,c2,d2]=pend[0];walk(bi,a,b,c2,d2,used,0,pend.slice(1),seen)}else beam(bi+1,used)}
+ function walk(bi,x,y,dx,dy,used,steps,pend,seen){
+  nodes++;if(count>=cap||nodes>budget)return;
+  for(;steps<200;steps++){
+   x+=dx;y+=dy;
+   if(x<0||y<0||x>=L.w||y>=L.h){next(bi,used,pend,seen);return}
+   const c=L.g[y][x];
+   if(c.t==='#'||c.t==='S'){next(bi,used,pend,seen);return}
+   if(c.t==='D'){return}
+   if(c.t==='M'){[dx,dy]=refl(c.m,dx,dy);continue}
+   if(c.t==='P'){const key=x+','+y+','+dx+','+dy;if(seen.has(key)){next(bi,used,pend,seen);return}const ns=new Set(seen);ns.add(key);seen=ns;if(pend.length<8){const [rx,ry]=refl(c.m,dx,dy);pend=pend.concat([[x,y,rx,ry]])}continue}
+   if(c.t!=='.')continue;
+   const k=x+','+y,d=dec[k];
+   if(d==='0')continue;
+   if(d){[dx,dy]=refl(d,dx,dy);continue}
+   dec[k]='0';walk(bi,x,y,dx,dy,used,steps+1,pend,seen);
+   if(used<L.mirrors){for(const m of ['/','\\']){dec[k]=m;const [ndx,ndy]=refl(m,dx,dy);walk(bi,x,y,ndx,ndy,used+1,steps+1,pend,seen)}}
+   delete dec[k];return;
+  }
+  next(bi,used,pend,seen);
+ }
+ beam(0,0);
+ return {count:nodes>budget?-1:count,sols};
+}
+function adj(p,set){let c=0;for(const [dx,dy] of DIRS)if(set.has((p[0]+dx)+','+(p[1]+dy)))c++;return c}
+// ---------- state ----------
+const dayKey=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};const daySeed=()=>{const k=dayKey();return 5000+((k*2654435761)>>>0)%90000};let daily=false;
+let L=null,pl={},hist=[],sim=null,litPrev=0,lvl=1,endless=0,hinted=false,won=false,anim=0,hintCells=new Set();
+function load(n,es,dly){
+ daily=!!dly;lvl=n;endless=es||0;L=genLevel(n,es);pl={};hist=[];won=false;hinted=false;hintCells=new Set();
+ if(!L){$('msg').textContent='레벨을 만들지 못했어요. 다음으로 넘어갑니다';return load(n+1)}
+ if(!es){save.cur=n;persist()}
+ sim=simulate(L,pl);litPrev=sim.litCount;resize();ui();
+ if(!es)intro(L);
+}
+const INTROS=[
+ {id:'fix',when:L=>L.g.flat().some(c=>c.t==='M'),t:'고정 거울',d:'테두리가 있는 거울은 이미 놓여 있고 움직일 수 없어요. 이 거울을 활용해 보세요.'},
+ {id:'dark',when:L=>L.g.flat().some(c=>c.t==='D'),t:'어둠 수정',d:'검은 가시 수정에 빛이 닿으면 안 돼요. 빛길을 돌아가게 만드세요.'},
+ {id:'split',when:L=>L.g.flat().some(c=>c.t==='P'),t:'반투명 거울',d:'마름모 안의 점선 거울은 빛을 둘로 나눠요. 절반은 그대로 지나가고, 절반은 꺾입니다. 움직일 수 없어요.'},
+ {id:'two',when:L=>L.src.length>1,t:'두 가지 빛',d:'분홍 빛은 분홍 수정으로, 하늘 빛은 하늘 수정으로. 빛줄기는 서로 그냥 지나쳐요.'}
+];
+function intro(L){save.intro=save.intro||{};const it=INTROS.find(i=>!save.intro[i.id]&&i.when(L));if(!it)return;
+ setTimeout(()=>{if($('ov').innerHTML)return;save.intro[it.id]=1;persist();ov(`<div class="card"><div class="small">새로운 규칙</div><div class="big h" style="font-size:40px">${it.t}</div><p>${it.d}</p><button class="btn go" id="ok2">좋아요</button></div>`);$('ok2').onclick=()=>ov('');$('ok2').focus()},250)}
+function used(){return Object.keys(pl).length}
+function ui(){
+ $('lvt').textContent=daily?'오늘의 퍼즐':endless?'무한 '+endless:lvl+'단계';
+ const colors=new Set(L.tg.map(t=>t.c)).size;
+ $('lvs').textContent=(colors>1?'두 빛을 같은 색 수정으로':'빛을 모든 수정까지')+(L.g.flat().some(c=>c.t==='D')?' · 어둠 수정은 피하기':'');
+ const left=L.mirrors-used();
+ $('inv').innerHTML=`<div class="chip">${mirSvg()} 남은 거울 <b class="h" style="font-weight:400;font-size:20px;color:var(--gold)">${left}</b> / ${L.mirrors}</div><div class="chip">수정 <b class="h" style="font-weight:400;font-size:20px">${sim.litCount}</b> / ${L.tg.length}</div>`;
+ $('undo').disabled=!hist.length;$('reset').disabled=!used();
+ $('msg').textContent=won?'':sim.darkHit.size?'어둠 수정에 빛이 닿았어요':left===0&&!sim.win?'거울을 다 썼어요. 하나를 눌러 방향을 바꾸거나 치워 보세요':'칸을 누르면 거울이 놓이고, 다시 누르면 방향이 바뀌고, 한 번 더 누르면 치워져요';
+}
+function mirSvg(){return '<svg viewBox="0 0 24 24"><path d="M5 19 L19 5" stroke="#cfe9ff" stroke-width="3.5" stroke-linecap="round"/></svg>'}
+// ---------- input ----------
+let cs=40,ox=0,oy=0;
+function resize(){
+ if(!L)return;const wr=$('wrap').getBoundingClientRect();const avail=Math.min(wr.width,wr.height,720);
+ cs=Math.floor(avail/Math.max(L.w,L.h));const W=cs*L.w,H=cs*L.h;const d=Math.min(2,devicePixelRatio||1);
+ cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize',resize);
+function cellAt(e){const r=cv.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/cs),Math.floor((e.clientY-r.top)/cs)]}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+ ai();if(!L||won)return;const [x,y]=cellAt(e);if(x<0||y<0||x>=L.w||y>=L.h)return;
+ const c=L.g[y][x];const k=x+','+y;
+ if(c.t!=='.'){sfx('deny');pulse(x,y);return}
+ const cur=pl[k];const rev=e.button===2;
+ const order=[undefined,'/','\\'];let i=order.indexOf(cur);let ni=(i+(rev?2:1))%3;
+ if(cur===undefined&&used()>=L.mirrors){sfx('deny');$('msg').textContent='거울이 없어요. 놓인 거울을 눌러 치워 보세요';pulse(x,y);return}
+ hist.push(Object.assign({},pl));
+ const nv=order[ni];if(nv)pl[k]=nv;else delete pl[k];
+ hintCells.delete(k);
+ sfx(nv?(cur?'rot':'place'):'remove');
+ after();
+});
+function after(){
+ sim=simulate(L,pl);
+ if(sim.litCount>litPrev)sfx('lit',sim.litCount);
+ if(sim.darkHit.size)sfx('bad');
+ litPrev=sim.litCount;
+ if(sim.win&&!won){won=true;anim=0;setTimeout(winScreen,900);sfx('win')}
+ ui();
+}
+let pulses=[];function pulse(x,y){pulses.push({x,y,t:0})}
+$('undo').onclick=()=>{if(!hist.length||won)return;pl=hist.pop();sfx('remove');after()};
+$('reset').onclick=()=>{if(won||!used())return;hist.push(Object.assign({},pl));pl={};sfx('remove');after()};
+$('hint').onclick=()=>{
+ if(won)return;ai();
+ // find a solution mirror not correctly placed
+ const wrong=Object.keys(pl).filter(k=>pl[k]!==L.sol[k]);
+ if(wrong.length){hist.push(Object.assign({},pl));for(const k of wrong)delete pl[k];$('msg').textContent='틀린 거울을 치웠어요';hinted=true;sfx('remove');after();return}
+ const miss=Object.keys(L.sol).filter(k=>!pl[k]);
+ if(!miss.length)return;
+ const k=miss[Math.floor(Math.random()*miss.length)];hist.push(Object.assign({},pl));pl[k]=L.sol[k];hintCells.add(k);hinted=true;sfx('place');after();
+};
+$('menu').onclick=menu;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();$('undo').click()}else if(e.code==='KeyR'&&!e.ctrlKey)$('reset').click();else if(e.code==='KeyH')$('hint').click();else if(e.code==='Escape')menu()});
+// ---------- screens ----------
+function ov(h){$('ov').innerHTML=h}
+function winScreen(){
+ if(daily){save.daily=save.daily||{};const k=dayKey();if(!save.daily[k]){save.daily[k]=hinted?1:2;const y=new Date(Date.now()-864e5);const yk=y.getFullYear()*10000+(y.getMonth()+1)*100+y.getDate();save.streak=(save.daily[yk]?(save.streak||0):0)+1}persist();
+  ov(`<div class="card"><div class="small">오늘의 퍼즐 완료</div><div class="big h">${pickWin()}</div><div style="font-size:28px;letter-spacing:6px;color:var(--gold);margin:6px 0">${hinted?'★ ☆':'★ ★'}</div><p>연속 ${save.streak||1}일째 풀었어요. 내일 새 퍼즐이 나와요.</p><button class="btn go" id="ls">단계 목록</button></div>`);$('ls').onclick=menu;return}
+ if(!endless){const prev=save.done[lvl];save.done[lvl]=Math.max(prev|0,hinted?1:2);save.cur=Math.min(NLEV,lvl+1);}else{save.endless=Math.max(save.endless,endless)}
+ persist();
+ const last=!endless&&lvl>=NLEV;
+ ov(`<div class="card"><div class="small">${endless?'무한 '+endless:lvl+'단계'} 완료</div><div class="big h">${pickWin()}</div>
+ <div style="font-size:28px;letter-spacing:6px;color:var(--gold);margin:6px 0">${hinted?'★ ☆':'★ ★'}</div><div class="small">${hinted?'힌트 없이 풀면 별 두 개':'힌트 없이 풀었어요'}</div>
+ ${last?'<p>마지막 단계까지 모두 밝혔어요. 무한 모드가 열렸습니다.</p>':''}
+ <div style="margin-top:12px"><button class="btn go" id="nx">${last?'무한 모드':'다음 단계'}</button><button class="btn" id="ls">단계 목록</button></div></div>`);
+ $('nx').onclick=()=>{ov('');if(endless)load(0,endless+1);else if(last)load(0,1);else load(lvl+1)};$('ls').onclick=menu;$('nx').focus();
+}
+const pickWin=()=>['밝혔다!','빛이 닿았다','반짝','완벽해요','길을 찾았다'][Math.floor(Math.random()*5)];
+function menu(){
+ const doneN=Object.keys(save.done).length;let maxOpen=1;for(let i=1;i<=NLEV;i++)if(save.done[i])maxOpen=Math.max(maxOpen,i+1);
+ const stars=Object.values(save.done).reduce((a,b)=>a+b,0);
+ ov(`<div class="card"><div class="big h" style="font-size:clamp(44px,10vw,64px)">빛길</div><div class="small">거울로 빛을 꺾어 수정을 밝히는 퍼즐 · 별 ${stars} / ${NLEV*2}</div>
+ <div class="grid">${Array.from({length:NLEV},(_,i)=>{const n=i+1,d=save.done[n];return `<button class="lvb ${d?'done':''}" data-n="${n}" ${n>maxOpen?'disabled':''}>${n}<small>${d===2?'★★':d===1?'★':''}</small></button>`}).join('')}</div>
+ <div><button class="btn go" id="cont">${L?'계속하기':'시작하기'}</button><button class="btn" id="inf" ${doneN>=NLEV||save.endless?'':'disabled'}>무한 모드${save.endless?' · 최고 '+save.endless:''}</button><button class="btn" id="day">오늘의 퍼즐${save.daily&&save.daily[dayKey()]?' ✓':''}</button><button class="btn" id="how">방법</button><button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button></div>
+ <div class="small" style="margin-top:8px">${doneN>=NLEV?'':'60단계를 모두 풀면 무한 모드가 열려요'}</div></div>`);
+ document.querySelectorAll('.lvb').forEach(b=>b.onclick=()=>{ai();ov('');load(+b.dataset.n)});
+ $('cont').onclick=()=>{ai();ov('');if(!L)load(save.cur||1)};
+ $('inf').onclick=()=>{ai();ov('');load(0,(save.endless||0)+1)};
+ $('how').onclick=how;
+ $('day').onclick=()=>{ai();ov('<div class="card"><div class="big h" style="font-size:36px">오늘의 퍼즐을 만드는 중…</div></div>');setTimeout(()=>{ov('');load(0,daySeed(),true)},40)};
+ $('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.6;menu()};
+}
+function how(){
+ ov(`<div class="card"><div class="big h" style="font-size:44px">하는 방법</div><div class="rules">
+ <p><b>목표</b> 등불에서 나온 빛줄기를 꺾어서 모든 수정에 빛을 닿게 하세요.</p>
+ <p><b>거울</b> 빈 칸을 누르면 거울이 놓이고, 다시 누르면 방향이 바뀌고, 세 번째로 누르면 치워집니다. 오른쪽 클릭은 반대 순서예요. 거울 수는 정해져 있어요.</p>
+ <p><b>고정 거울</b> 테두리가 있는 거울은 움직일 수 없어요.</p>
+ <p><b>어둠 수정</b> 검은 가시 수정에 빛이 닿으면 안 돼요.</p>
+ <p><b>두 가지 빛</b> 14단계부터는 분홍 빛과 하늘 빛이 나와요. 각 수정은 자기 색 빛을 받아야 해요. 빛끼리는 서로 지나칠 수 있어요.</p>
+ <p><b>반투명 거울</b> 41단계부터 나오는 마름모 거울은 빛을 둘로 나눠요. 한 줄기는 그대로, 한 줄기는 꺾여 나갑니다.</p>
+ <p><b>단축키</b> Ctrl+Z 취소 · R 다시 · H 힌트</p></div>
+ <button class="btn go" id="ok">알겠어요</button></div>`);
+ $('ok').onclick=()=>{save.seen=true;persist();if(L)ov('');else menu()};
+}
+// ---------- render ----------
+const COL=[['#ffe28a','255,226,138'],['#5fe0ff','95,224,255']];
+const COL2=[['#ff6b8b','255,107,139'],['#5fe0ff','95,224,255']];
+const colOf=c=>(new Set(L.tg.map(t=>t.c)).size>1?COL2:COL)[c];
+let tprev=performance.now(),T=0;
+function frame(now){
+ const dt=Math.min(.05,(now-tprev)/1000);tprev=now;T+=dt;anim+=dt;
+ if(L)draw(dt);requestAnimationFrame(frame);
+}
+function draw(dt){
+ const W=cs*L.w,H=cs*L.h;ctx.clearRect(0,0,W,H);
+ // tiles
+ for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){
+  const c=L.g[y][x];ctx.fillStyle=(x+y)%2?'#271b2e':'#2c1f34';ctx.fillRect(x*cs,y*cs,cs,cs);
+  if(c.t==='#'){ctx.fillStyle='#120b16';rr(x*cs+3,y*cs+3,cs-6,cs-6,8);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x*cs+8,y*cs+cs*.4);ctx.lineTo(x*cs+cs-8,y*cs+cs*.4);ctx.moveTo(x*cs+cs*.5,y*cs+cs*.4);ctx.lineTo(x*cs+cs*.5,y*cs+cs-8);ctx.stroke()}
+ }
+ ctx.strokeStyle='rgba(255,255,255,.035)';ctx.lineWidth=1;ctx.beginPath();for(let i=1;i<L.w;i++){ctx.moveTo(i*cs,0);ctx.lineTo(i*cs,H)}for(let i=1;i<L.h;i++){ctx.moveTo(0,i*cs);ctx.lineTo(W,i*cs)}ctx.stroke();
+ // beams
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='round';
+ for(const b of sim.beams){const [hex,rgb]=colOf(b.c);
+  const path=()=>{ctx.beginPath();b.pts.forEach(([x,y],i)=>{const px=(x+.5)*cs,py=(y+.5)*cs;i?ctx.lineTo(px,py):ctx.moveTo(px,py)})};
+  path();ctx.strokeStyle=`rgba(${rgb},.12)`;ctx.lineWidth=cs*.42;ctx.stroke();
+  path();ctx.strokeStyle=`rgba(${rgb},.35)`;ctx.lineWidth=cs*.16;ctx.stroke();
+  path();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=Math.max(2,cs*.05);ctx.stroke();
+  // moving sparkles
+  let total=0;const segs=[];for(let i=1;i<b.pts.length;i++){const l=Math.hypot(b.pts[i][0]-b.pts[i-1][0],b.pts[i][1]-b.pts[i-1][1]);segs.push(l);total+=l}
+  for(let s=0;s<total;s+=1.3){let d=(s+T*3)%total,i=0;while(i<segs.length-1&&d>segs[i]){d-=segs[i];i++}const a=b.pts[i],bb=b.pts[i+1];if(!bb)break;const f=segs[i]?d/segs[i]:0;const px=(a[0]+(bb[0]-a[0])*f+.5)*cs,py=(a[1]+(bb[1]-a[1])*f+.5)*cs;ctx.fillStyle=`rgba(${rgb},.9)`;ctx.beginPath();ctx.arc(px,py,cs*.06,0,TAU);ctx.fill()}
+ }
+ ctx.restore();
+ // objects
+ for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){
+  const c=L.g[y][x],cx=(x+.5)*cs,cy=(y+.5)*cs,k=x+','+y;
+  if(c.t==='S'){const [hex,rgb]=colOf(c.c);const s=L.src.find(q=>q.x===x&&q.y===y);const [dx,dy]=DIRS[s.d];
+   const g=ctx.createRadialGradient(cx,cy,0,cx,cy,cs*.6);g.addColorStop(0,`rgba(${rgb},.55)`);g.addColorStop(1,`rgba(${rgb},0)`);ctx.fillStyle=g;ctx.fillRect(x*cs-cs*.2,y*cs-cs*.2,cs*1.4,cs*1.4);
+   ctx.fillStyle='#3a2a1a';rr(cx-cs*.28,cy-cs*.3,cs*.56,cs*.6,cs*.12);ctx.fill();ctx.fillStyle=hex;ctx.beginPath();ctx.arc(cx,cy,cs*.17*(1+Math.sin(T*4)*.06),0,TAU);ctx.fill();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(cx+dx*cs*.44,cy+dy*cs*.44);ctx.lineTo(cx+dx*cs*.3-dy*cs*.1,cy+dy*cs*.3+dx*cs*.1);ctx.lineTo(cx+dx*cs*.3+dy*cs*.1,cy+dy*cs*.3-dx*cs*.1);ctx.fill()}
+  else if(c.t==='T'){const [hex,rgb]=colOf(c.c);const lit=sim.litT.get(k)&&sim.litT.get(k).has(c.c);
+   if(lit){const g=ctx.createRadialGradient(cx,cy,0,cx,cy,cs*.7);g.addColorStop(0,`rgba(${rgb},.7)`);g.addColorStop(1,`rgba(${rgb},0)`);ctx.fillStyle=g;ctx.fillRect(x*cs-cs*.2,y*cs-cs*.2,cs*1.4,cs*1.4)}
+   gem(cx,cy,cs*.3*(lit?1+Math.sin(T*5)*.05:1),lit?hex:'rgba('+rgb+',.25)',lit?'#fff':`rgba(${rgb},.8)`)}
+  else if(c.t==='D'){const hit=sim.darkHit.has(k);ctx.save();ctx.translate(cx,cy);if(hit)ctx.translate(Math.sin(T*60)*2,0);ctx.fillStyle=hit?'#ff3355':'#0a050c';ctx.strokeStyle=hit?'#ffd0d8':'#6a4a78';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<12;i++){const a=i/12*TAU,rad=i%2?cs*.14:cs*.34;i?ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad):ctx.moveTo(Math.cos(a)*rad,Math.sin(a)*rad)}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+  if(c.t==='P'){ctx.save();ctx.translate(cx,cy);ctx.fillStyle='rgba(255,255,255,.06)';ctx.strokeStyle='rgba(200,240,255,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-cs*.42);ctx.lineTo(cs*.42,0);ctx.lineTo(0,cs*.42);ctx.lineTo(-cs*.42,0);ctx.closePath();ctx.fill();ctx.stroke();if(c.m==='\\')ctx.scale(-1,1);const e=cs*.3;ctx.lineCap='round';ctx.strokeStyle='rgba(180,235,255,.9)';ctx.lineWidth=cs*.05;ctx.setLineDash([cs*.07,cs*.06]);ctx.beginPath();ctx.moveTo(-e,e);ctx.lineTo(e,-e);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+  const m=c.t==='M'?c.m:pl[k];
+  if(m){ctx.save();ctx.translate(cx,cy);if(m==='\\')ctx.scale(-1,1);const e=cs*.36;
+   if(c.t==='M'){ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;rr(-cs*.42,-cs*.42,cs*.84,cs*.84,cs*.14);ctx.stroke()}
+   if(hintCells.has(k)){ctx.strokeStyle='rgba(255,226,138,.5)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(0,0,cs*.44,0,TAU);ctx.stroke();ctx.setLineDash([])}
+   ctx.lineCap='round';ctx.strokeStyle='#5a4a66';ctx.lineWidth=cs*.16;ctx.beginPath();ctx.moveTo(-e,e);ctx.lineTo(e,-e);ctx.stroke();
+   ctx.strokeStyle=c.t==='M'?'#9fb0c0':'#dff3ff';ctx.lineWidth=cs*.08;ctx.beginPath();ctx.moveTo(-e,e);ctx.lineTo(e,-e);ctx.stroke();
+   ctx.restore()}
+ }
+ // pulses
+ for(const p of pulses){p.t+=dt;ctx.strokeStyle=`rgba(255,107,139,${1-p.t/.4})`;ctx.lineWidth=3;rr(p.x*cs+3,p.y*cs+3,cs-6,cs-6,8);ctx.stroke()}pulses=pulses.filter(p=>p.t<.4);
+ if(won){ctx.fillStyle=`rgba(255,240,200,${Math.max(0,.25-anim*.3)})`;ctx.fillRect(0,0,W,H)}
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function gem(cx,cy,r,fill,edge){ctx.fillStyle=fill;ctx.strokeStyle=edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,cy-r);ctx.lineTo(cx+r*.8,cy-r*.25);ctx.lineTo(cx+r*.5,cy+r);ctx.lineTo(cx-r*.5,cy+r);ctx.lineTo(cx-r*.8,cy-r*.25);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(cx-r*.8,cy-r*.25);ctx.lineTo(cx+r*.8,cy-r*.25);ctx.moveTo(cx,cy-r);ctx.lineTo(cx-r*.2,cy-r*.25);ctx.lineTo(cx,cy+r);ctx.moveTo(cx,cy-r);ctx.lineTo(cx+r*.2,cy-r*.25);ctx.stroke()}
+// ---------- boot ----------
+window.__p={countSolutions,genLevel,simulate,load,get L(){return L},get pl(){return pl},get won(){return won}};
+load(save.cur||1);
+if(!save.seen)how();else menu();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>보물상자 암호 풀기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{background:linear-gradient(#0e4a6a,#04182a);display:flex;flex-direction:column;align-items:center}
+#top{font:400 20px 'Jua',sans-serif;padding:10px;display:flex;gap:14px;align-items:center;justify-content:center;width:100%}
+#top b{color:#ffd66b;font-weight:400}
+#top button{min-height:38px;padding:4px 12px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff14;font:400 15px 'Jua',sans-serif;color:inherit}
+#chest{display:flex;gap:8px;justify-content:center;padding:6px 14px;margin:2px auto 6px;border-radius:14px;background:linear-gradient(#a0703a,#6a4520);box-shadow:0 4px 0 #3a2410}
+#rows{flex:1;overflow:auto;width:100%;max-width:440px;padding:0 10px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:center;gap:8px;background:#ffffff0c;border-radius:14px;padding:6px 10px}
+.row.cur{background:#ffffff1e;outline:2px solid #ffe9a060}
+.row .n{width:20px;font:400 14px 'Jua';opacity:.6}
+.slot{width:var(--s);height:var(--s);border-radius:50%;background:#00000040;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.6);cursor:pointer;border:2px solid #ffffff18}
+.row.cur .slot.sel{border-color:#ffe9a0}
+.pegs{display:grid;grid-template-columns:repeat(3,12px);gap:3px;margin-left:auto}
+.peg{width:12px;height:12px;border-radius:50%;background:#ffffff18}
+.peg.b{background:#ffd66b;box-shadow:0 0 6px #ffd66b}
+.peg.w{background:#e8f4ff}
+#pal{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px 8px 4px;max-width:440px}
+#pal button{width:52px;height:52px;border-radius:50%;border:2px solid #ffffff30;background:#ffffff14;font-size:30px;line-height:1}
+#act{display:flex;gap:8px;padding:6px 8px calc(10px + env(safe-area-inset-bottom));width:100%;max-width:440px}
+#act button{flex:1;min-height:48px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff14;font:400 18px 'Jua',sans-serif;color:inherit}
+#act button.go{background:linear-gradient(#ffe9a0,#f0b840);color:#3a2400;border:none}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101890;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:430px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(32px,9vw,48px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#ffe0a0);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#ffe9a0,#f0b840);color:#3a2400;border:none}
+</style>
+</head>
+<body>
+<div id="top"><span id="mode">보물상자</span><span>남은 기회 <b id="left">10</b></span><button id="mb">☰</button></div>
+<div id="chest"></div>
+<div id="rows"></div>
+<div id="pal"></div>
+<div id="act"><button id="bDel">⌫ 지우기</button><button id="bOk" class="go">확인!</button></div>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const SYM=['🐚','🐠','🦀','🐙','⭐','🪸','🐡','🦑'];
+const MODES=[{n:'얕은 상자',L:4,C:5,G:10,dup:false},{n:'산호 상자',L:4,C:6,G:10,dup:true},{n:'심해 상자',L:5,C:7,G:12,dup:true}];
+const SK='sea_code_v1';let save;try{save=Object.assign({w:[0,0,0],g:[0,0,0],best:[0,0,0],muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={w:[0,0,0],g:[0,0,0],best:[0,0,0],muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+let mi=0,M,secret,guesses,cur,selI,state='menu';
+function score(g,s){let b=0,w=0;const cg={},cs={};for(let i=0;i<g.length;i++){if(g[i]===s[i])b++;else{cg[g[i]]=(cg[g[i]]||0)+1;cs[s[i]]=(cs[s[i]]||0)+1}}for(const k in cg)w+=Math.min(cg[k],cs[k]||0);return [b,w]}
+function start(m){mi=m;M=MODES[m];const pool=[...Array(M.C).keys()];secret=[];for(let i=0;i<M.L;i++){if(M.dup)secret.push(Math.floor(Math.random()*M.C));else{const k=Math.floor(Math.random()*pool.length);secret.push(pool.splice(k,1)[0])}}
+ guesses=[];cur=new Array(M.L).fill(-1);selI=0;state='play';$('mode').textContent=M.n;$('ov').className='off';
+ $('pal').innerHTML=SYM.slice(0,M.C).map((s,i)=>`<button data-c="${i}">${s}</button>`).join('');document.querySelectorAll('#pal button').forEach(b=>b.onclick=()=>{ai();put(+b.dataset.c)});render()}
+function put(c){if(state!=='play')return;cur[selI]=c;tone(392*Math.pow(2,[0,2,4,7,9,12,14,16][c]/12),.12,'triangle',.05);const nx=cur.findIndex((v,i)=>i>selI&&v<0);selI=nx>=0?nx:Math.min(M.L-1,selI+1);if(cur.every(v=>v>=0)&&nx<0)selI=M.L-1;render()}
+$('bDel').onclick=()=>{if(state!=='play')return;let i=selI;if(cur[i]<0&&i>0)i--;cur[i]=-1;selI=i;tone(300,.06,'sine',.03);render()};
+$('bOk').onclick=()=>{if(state!=='play')return;if(cur.some(v=>v<0)){tone(180,.1,'square',.03);return}if(!M.dup&&new Set(cur).size<M.L){tone(180,.1,'square',.03);flash('이 상자는 같은 그림을 두 번 쓸 수 없어요');return}
+ const [b,w]=score(cur,secret);guesses.push({g:cur.slice(),b,w});b&&[...Array(b)].forEach((_,i)=>tone(660+i*110,.1,'sine',.05,1,i*.08));w&&[...Array(w)].forEach((_,i)=>tone(440,.08,'triangle',.03,1,.3+i*.06));
+ cur=new Array(M.L).fill(-1);selI=0;
+ if(b===M.L)return end(true);if(guesses.length>=M.G)return end(false);render()};
+$('mb').onclick=()=>menu();
+let flashMsg='';function flash(m){flashMsg=m;render();setTimeout(()=>{flashMsg='';render()},1500)}
+function end(won){state='over';save.g[mi]++;if(won){save.w[mi]++;if(!save.best[mi]||guesses.length<save.best[mi])save.best[mi]=guesses.length}persist();render();
+ if(won)[0,4,7,12,16,19,24].forEach((n,i)=>tone(392*Math.pow(2,n/12),.25,'triangle',.06,1,i*.08));else tone(250,.6,'sine',.05,.5);
+ setTimeout(()=>{if(state!=='over')return;ov(`<h2>${won?'보물상자가 열렸어요! 💎':'상자가 잠긴 채 가라앉았어요'}</h2><div style="font-size:40px;letter-spacing:4px">${secret.map(c=>SYM[c]).join('')}</div><p>${won?guesses.length+'번 만에 풀었어요':'정답은 위와 같았어요'} · ${M.n} ${save.w[mi]}/${save.g[mi]} 성공${save.best[mi]?' · 최고 '+save.best[mi]+'번':''}</p><button class="btn go" id="a">새 상자</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(mi);$('b').onclick=menu})},900)}
+function render(){const s=Math.min(48,Math.floor((Math.min(innerWidth,440)-110)/M.L));document.documentElement.style.setProperty('--s',s+'px');
+ $('chest').innerHTML=secret.map(c=>`<div class="slot" style="background:#3a2410">${state==='over'?SYM[c]:'🔒'}</div>`).join('');$('left').textContent=M.G-guesses.length;
+ const pegs=(b,w)=>{let h='';for(let i=0;i<M.L;i++)h+=`<div class="peg ${i<b?'b':i<b+w?'w':''}"></div>`;return `<div class="pegs" style="grid-template-columns:repeat(${Math.ceil(M.L/2)},12px)">${h}</div>`};
+ let h=guesses.map((g,i)=>`<div class="row"><span class="n">${i+1}</span>${g.g.map(c=>`<div class="slot">${SYM[c]}</div>`).join('')}${pegs(g.b,g.w)}</div>`).join('');
+ if(state==='play')h+=`<div class="row cur"><span class="n">${guesses.length+1}</span>${cur.map((c,i)=>`<div class="slot ${i===selI?'sel':''}" data-i="${i}">${c>=0?SYM[c]:''}</div>`).join('')}<div class="pegs" style="opacity:.5;font:400 13px Jua;display:block">${flashMsg||''}</div></div>`;
+ $('rows').innerHTML=h;document.querySelectorAll('.row.cur .slot').forEach(e=>e.onclick=()=>{selI=+e.dataset.i;render()});$('rows').scrollTop=1e6}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function menu(){state='menu';ov(`<h1>보물상자 암호 풀기</h1><p>보물상자 자물쇠에 바다 그림 암호가 걸려 있어요. 그림을 골라 맞혀 보면 <b style="color:#ffd66b">●노란 구슬</b>은 그림과 자리가 모두 맞은 개수, <b>●흰 구슬</b>은 그림은 있지만 자리가 다른 개수예요. 정해진 기회 안에 암호를 풀어요!</p>${MODES.map((m,i)=>`<button class="btn ${i===0?'go':''}" data-m="${i}">${m.n} <span style="font-size:14px;opacity:.8">${m.L}칸 · 그림 ${m.C}종 · ${m.dup?'같은 그림 가능':'모두 다른 그림'}</span><small>${save.w[i]}/${save.g[i]} 성공${save.best[i]?' · 최고 '+save.best[i]+'번':''}</small></button>`).join('')}<button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ai();start(+b.dataset.m)});$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+addEventListener('resize',()=>{if(M)render()});
+window.__cd={get state(){return state},get guesses(){return guesses},score,get M(){return M},start,put,ok:()=>$('bOk').onclick(),get secret(){return secret}};
+menu();
+})();
+</script>
+</body>
+</html>

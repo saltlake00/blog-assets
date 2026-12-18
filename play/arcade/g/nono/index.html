@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>물속 그림 엽서</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#072a40;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:3}
+#bar.off{display:none}
+#bar button{flex:1;max-width:120px;white-space:nowrap;min-height:46px;min-width:0;padding:6px 12px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff14;font:400 17px 'Jua',sans-serif;color:inherit;cursor:pointer}
+#bar button.on{background:linear-gradient(#ffe9a0,#f0b840);color:#3a2400;border:none}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101898;backdrop-filter:blur(3px);z-index:5;overflow:auto}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:20px;max-width:520px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(34px,9vw,50px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#ffd6a0);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:12px 0}
+.lv{border-radius:14px;border:1px solid #ffffff22;background:#ffffff10;padding:6px;color:inherit;cursor:pointer;font:400 15px 'Jua',sans-serif}
+.lv canvas{position:static;width:64px;height:64px;display:block;margin:0 auto 4px;image-rendering:pixelated;border-radius:8px}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer}
+.btn.go{background:linear-gradient(#ffe9a0,#f0b840);color:#3a2400;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar" class="off"><button id="bFill" class="on">■ 칠</button><button id="bX">✕ 표시</button><button id="bUndo">↶ 취소</button><button id="bHint">💡 힌트</button><button id="bMenu" aria-label="엽서첩">☰</button></div>
+<div id="ov"></div>
+<script>
+const ARTS=
+[["물방울","..#../.###./##.##/#####/.###."],["조개","..#../.###./#####/#.#.#/.###."],["물고기","...../.##.#/#####/.##.#/....."],["닻","..#../.###./..#../#.#.#/.###."],["해파리",".###./#####/#####/#.#.#/#.#.#"],["고래","......#.#./.......#../..#####.../.#######../#####.###./##########/#########./.#######../..##..#.../.........."],["문어","...####.../..######../.##.##.##./.########./..######../.#.#..#.#./#..#..#..#/#.#....#.#/.#......#./.........."],["돛단배","....#...../....##..../....###.../....####../....#####./....#...../##########/.########./..######../#.#.#.#.#."],["거북","........../...####.../..######.#/.#########/##########/..######../.##....##./........../........../.........."],["등대","....##..../...####.../##.#..#.##/...####.../...##.#.../...####.../..#....#../..######../..#....#../.########."],["불가사리","....##..../....##..../...####.../##########/.########./..######../..######../.###..###./.##....##./##......##"],["게","##......#./#.#....###/.#.#..#.#./..######../#########./.########./#########./..######../##.#..#.##/#........#"],["해마","...###..../..#####.../..##.###../....####../....###.../...####.../..####..../..####..../...###..../..##.#...."],["복어","..#.##.#../.########./###.######/#########./##########/##########/.#######.#/..######../..#.##.#../.........."],["잠수함","........../....#...../....###.../...#####../.#########/##.#.#.###/.#########/..########/........../.........."]]
+;
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const COLORS={물방울:'#7cd0ff',조개:'#ffb0a0',물고기:'#ffa040',닻:'#9fb4c8',해파리:'#d79bff',고래:'#5a8cff',문어:'#ff6b81',돛단배:'#f0e0b0',거북:'#5fd08a',등대:'#ff5a5a',불가사리:'#ff9a50',게:'#ff5040',해마:'#ffcc50',복어:'#f0d060',잠수함:'#ffd640'};
+const LV=ARTS.map(([n,s])=>{const rows=s.split('/');return {n,H:rows.length,W:rows[0].length,sol:rows.map(r=>[...r].map(c=>c==='#'?1:0))}});
+function clues(line){const c=[];let r=0;for(const v of line){if(v===1)r++;else if(r){c.push(r);r=0}}if(r)c.push(r);return c.length?c:[0]}
+LV.forEach(L=>{L.rc=L.sol.map(clues);L.cc=[...Array(L.W)].map((_,x)=>clues(L.sol.map(r=>r[x])))});
+const SK='sea_nono_v1';let save;try{save=Object.assign({done:{},best:{},muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={done:{},best:{},muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+const SCALE=[0,2,4,7,9,12,14,16];
+let W,H,DPR,L=null,li=0,b=null,cell,ox,oy,cw,ch,mode=1,state='menu',drag=null,undo=[],t0=0,elapsed=0,T=0,hints=0,winT=0,parts=[];
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;if(!L)return;
+ const mr=Math.max(...L.rc.map(c=>c.length)),mc=Math.max(...L.cc.map(c=>c.length));const top=44,bot=72;
+ const fs=n=>n; // clue cell size ratio .62 of cell
+ cell=Math.floor(Math.min((W-16)/(L.W+mr*.62),(H-top-bot)/(L.H+mc*.62),58));cw=Math.ceil(mr*.62*cell);ch=Math.ceil(mc*.62*cell);
+ ox=Math.floor((W-(cw+cell*L.W))/2)+cw;oy=top+Math.floor((H-top-bot-(ch+cell*L.H))/2)+ch}
+addEventListener('resize',resize);
+function start(i){li=i;L=LV[i];b=L.sol.map(r=>r.map(()=>0));undo=[];state='play';hints=0;t0=performance.now();elapsed=0;parts=[];resize();$('ov').className='off';$('bar').className=''}
+function setMode(m){mode=m;$('bFill').className=m===1?'on':'';$('bX').className=m===2?'on':''}
+$('bFill').onclick=()=>setMode(1);$('bX').onclick=()=>setMode(2);
+$('bUndo').onclick=()=>{const u=undo.pop();if(!u||state!=='play')return;for(const [x,y,v] of u)b[y][x]=v;tone(300,.06,'triangle',.03)};
+$('bHint').onclick=()=>{if(state!=='play')return;const wrong=[];for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const v=b[y][x],s=L.sol[y][x];if(s===1&&v!==1||s===0&&v===1)wrong.push([x,y])}
+ // prefer fixing wrong fills first
+ const bad=wrong.filter(([x,y])=>b[y][x]===1);const pick=(bad.length?bad:wrong.filter(([x,y])=>L.sol[y][x]===1));if(!pick.length)return;const [x,y]=pick[Math.floor(Math.random()*pick.length)];undo.push([[x,y,b[y][x]]]);b[y][x]=L.sol[y][x]?1:2;hints++;tone(880,.2,'sine',.05,1.5);for(let i=0;i<10;i++)parts.push({x:ox+(x+.5)*cell,y:oy+(y+.5)*cell,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,c:'#ffe9a0'});check()};
+$('bMenu').onclick=()=>menu();
+addEventListener('keydown',e=>{if(state!=='play')return;if(e.key==='x'||e.key==='X')setMode(mode===1?2:1);if((e.ctrlKey||e.metaKey)&&e.key==='z')$('bUndo').onclick()});
+function cellAt(e){const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);return x>=0&&y>=0&&x<L.W&&y<L.H?[x,y]:null}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play')return;const c=cellAt(e);if(!c)return;const m=e.button===2?2:mode;const cur=b[c[1]][c[0]];const to=cur===m?0:m;drag={a:c,axis:null,to,changed:[]};paint(c);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;let c=cellAt(e);if(!c){const x=Math.max(0,Math.min(L.W-1,Math.floor((e.clientX-ox)/cell))),y=Math.max(0,Math.min(L.H-1,Math.floor((e.clientY-oy)/cell)));c=[x,y]}
+ if(!drag.axis){if(c[0]!==drag.a[0])drag.axis='x';else if(c[1]!==drag.a[1])drag.axis='y';else return}
+ const tgt=drag.axis==='x'?[c[0],drag.a[1]]:[drag.a[0],c[1]];const s=drag.axis==='x'?Math.sign(tgt[0]-drag.a[0]):Math.sign(tgt[1]-drag.a[1]);const n=Math.abs(drag.axis==='x'?tgt[0]-drag.a[0]:tgt[1]-drag.a[1]);for(let i=0;i<=n;i++)paint(drag.axis==='x'?[drag.a[0]+s*i,drag.a[1]]:[drag.a[0],drag.a[1]+s*i])});
+function endDrag(){if(!drag)return;if(drag.changed.length)undo.push(drag.changed);if(undo.length>200)undo.shift();drag=null;check()}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+function paint([x,y]){const cur=b[y][x];if(cur===drag.to)return;// don't overwrite other marks when painting (only when clearing same type)
+ if(drag.to!==0&&cur!==0)return;if(drag.to===0&&cur!==(b[drag.a[1]][drag.a[0]]===0?cur:cur))null;
+ drag.changed.push([x,y,cur]);b[y][x]=drag.to;const k=drag.changed.length;if(drag.to===1)tone(392*Math.pow(2,SCALE[k%8]/12),.07,'triangle',.035);else if(drag.to===2)tone(220,.04,'square',.015);else tone(180,.04,'sine',.02)}
+function lineOk(clue,line){const c=clues(line);return c.length===clue.length&&c.every((v,i)=>v===clue[i])}
+function check(){if(state!=='play')return;for(let y=0;y<L.H;y++)if(!lineOk(L.rc[y],b[y]))return;for(let x=0;x<L.W;x++)if(!lineOk(L.cc[x],b.map(r=>r[x])))return;win()}
+function win(){state='won';winT=0;const t=Math.floor(elapsed);const k=L.n;const nb=!save.best[k]||t<save.best[k];if(nb)save.best[k]=t;save.done[k]=1;persist();$('bar').className='off';
+ [0,4,7,12,16,19].forEach((n,i)=>tone(523*Math.pow(2,n/12),.25,'triangle',.06,1,i*.09));
+ const g0=L;setTimeout(()=>{if(L!==g0||state!=='won')return;const nx=LV.findIndex((l,i)=>i>li&&!save.done[l.n]);const n2=nx<0?LV.findIndex(l=>!save.done[l.n]):nx;
+  ov(`<h2>「${L.n}」 엽서 완성!</h2><div style="font:400 30px Jua;color:#ffd66b">${Math.floor(t/60)}분 ${t%60}초</div><p>${nb?'가장 빠른 기록!':'최고 '+Math.floor(save.best[k]/60)+'분 '+save.best[k]%60+'초'}${hints?' · 힌트 '+hints+'번':''} · 모은 엽서 ${Object.keys(save.done).length}/${LV.length}</p>${n2>=0?`<button class="btn go" id="a">다음 엽서: ${LV[n2].W}×${LV[n2].H}</button>`:'<p>모든 엽서를 모았어요! 🐚</p>'}<button class="btn" id="b">엽서첩</button>`,()=>{if(n2>=0)$('a').onclick=()=>start(n2);$('b').onclick=menu})},1600)}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function thumb(c,L){const g=c.getContext('2d');c.width=L.W;c.height=L.H;const d=save.done[L.n];g.fillStyle=d?'#f4ecd8':'#16405a';g.fillRect(0,0,L.W,L.H);if(d){g.fillStyle=COLORS[L.n]||'#333';for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++)if(L.sol[y][x])g.fillRect(x,y,1,1)}}
+function menu(){state='menu';$('bar').className='off';const n=Object.keys(save.done).length;
+ ov(`<h1>물속 그림 엽서</h1><p>칸 옆의 숫자는 그 줄에 이어서 칠할 칸 수예요. 숫자대로 칠하면 바닷속 그림이 나타나요. 끌면 한 줄을 쭉 칠하고, ✕로 비울 칸을 표시해요(PC는 오른쪽 클릭).</p><p style="color:#ffd66b">모은 엽서 ${n}/${LV.length}</p><div class="grid">${LV.map((l,i)=>`<button class="lv" data-i="${i}"><canvas></canvas>${save.done[l.n]?l.n:'?'} <span style="opacity:.7;font-size:12px">${l.W}×${l.H}</span></button>`).join('')}</div><button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('.lv').forEach(bt=>{thumb(bt.querySelector('canvas'),LV[+bt.dataset.i]);bt.onclick=()=>{ai();start(+bt.dataset.i)}});$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0f5a7c');g.addColorStop(1,'#04182a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<14;i++){const x=(i*157)%W,y=H-((T*12+i*233)%(H+40));ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.arc(x,y,2+i%4,0,TAU);ctx.stroke()}
+ if(!L||state==='menu')return;
+ const won=state==='won';if(won)winT+=dt;
+ ctx.font="400 19px Jua, sans-serif";ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#cfe';ctx.fillText((won||save.done[L.n]?L.n:'엽서 '+(li+1))+' · '+L.W+'×'+L.H,12,24);ctx.textAlign='right';ctx.fillStyle='#ffd66b';const t=Math.floor(elapsed);ctx.fillText(Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),W-12,24);
+ // paper
+ ctx.fillStyle='#f4ecd8';rr(ox-cw-6,oy-ch-6,cw+cell*L.W+12,ch+cell*L.H+12,12);ctx.fill();
+ // highlight hovered/drag row col
+ if(drag){ctx.fillStyle='rgba(255,214,107,.25)';ctx.fillRect(ox-cw,oy+drag.a[1]*cell,cw+cell*L.W,cell);ctx.fillRect(ox+drag.a[0]*cell,oy-ch,cell,ch+cell*L.H)}
+ // clues
+ const cs=cell*.62;ctx.font=`400 ${Math.max(10,cs*.8)}px Jua, sans-serif`;ctx.textAlign='center';
+ for(let y=0;y<L.H;y++){const ok=lineOk(L.rc[y],b[y]);const c=L.rc[y];ctx.fillStyle=ok?'rgba(60,40,20,.3)':'#3a2a14';c.forEach((v,i)=>ctx.fillText(v,ox-(c.length-i-.5)*cs-2,oy+(y+.5)*cell+1))}
+ for(let x=0;x<L.W;x++){const ok=lineOk(L.cc[x],b.map(r=>r[x]));const c=L.cc[x];ctx.fillStyle=ok?'rgba(60,40,20,.3)':'#3a2a14';c.forEach((v,i)=>ctx.fillText(v,ox+(x+.5)*cell,oy-(c.length-i-.5)*cs-1))}
+ // cells
+ const col=COLORS[L.n]||'#2a5a7a';
+ for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const v=b[y][x],px=ox+x*cell,py=oy+y*cell;
+  if(v===1){const k=won?Math.min(1,Math.max(0,winT*2-(x+y)*.06)):0;ctx.fillStyle=k>0?mix('#1f3a52',col,k):'#1f3a52';rr(px+1.5,py+1.5,cell-3,cell-3,cell*.18);ctx.fill();if(!won){ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(px+3,py+3,cell-6,cell*.18)}}
+  else if(v===2&&!won){ctx.strokeStyle='rgba(120,90,60,.6)';ctx.lineWidth=2;const m=cell*.3;ctx.beginPath();ctx.moveTo(px+m,py+m);ctx.lineTo(px+cell-m,py+cell-m);ctx.moveTo(px+cell-m,py+m);ctx.lineTo(px+m,py+cell-m);ctx.stroke()}}
+ // grid lines
+ if(!won||winT<.6){ctx.globalAlpha=won?1-winT/.6:1;for(let i=0;i<=L.W;i++){ctx.strokeStyle=i%5===0?'rgba(90,60,30,.55)':'rgba(90,60,30,.2)';ctx.lineWidth=i%5===0?1.6:1;ctx.beginPath();ctx.moveTo(ox+i*cell,oy-(i%5===0?ch:0));ctx.lineTo(ox+i*cell,oy+L.H*cell);ctx.stroke()}
+ for(let i=0;i<=L.H;i++){ctx.strokeStyle=i%5===0?'rgba(90,60,30,.55)':'rgba(90,60,30,.2)';ctx.lineWidth=i%5===0?1.6:1;ctx.beginPath();ctx.moveTo(ox-(i%5===0?cw:0),oy+i*cell);ctx.lineTo(ox+L.W*cell,oy+i*cell);ctx.stroke()}ctx.globalAlpha=1}
+ if(won){ctx.font=`400 ${Math.min(40,cell*1.2)}px Jua, sans-serif`;ctx.fillStyle=`rgba(255,240,200,${Math.min(1,winT)})`;ctx.textAlign='center';ctx.fillText(L.n,ox+L.W*cell/2,oy+L.H*cell+Math.min(34,cell*.9)+8)}
+ for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.max(0,1-p.t*2);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,3,0,TAU);ctx.fill()}ctx.globalAlpha=1;parts=parts.filter(p=>p.t<.5)}
+function mix(a,c,k){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),C=p(c);return 'rgb('+A.map((v,i)=>Math.round(v+(C[i]-v)*k)).join(',')+')'}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;if(state==='play')elapsed=(now-t0)/1000;draw(dt);requestAnimationFrame(frame)}
+window.__nn={get geo(){return {ox,oy,cell}},get state(){return state},get L(){return L},get b(){return b},start,LV};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>고래 노래 따라 부르기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#061430;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#04102498;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a3a6a,#0a1a38);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 50px #000a}
+h1{font:400 clamp(32px,9vw,50px) 'Jua',sans-serif;margin:0;background:linear-gradient(#d0f0ff,#6bb8ff);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.15}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9c3e8;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#9fd8ff,#4a9aff);color:#04163a;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;const rnd=(a,b)=>a+Math.random()*(b-a);
+const SK='whale_song_v1';let save;try{save=Object.assign({best:{},muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={best:{},muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null,rev=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.6;
+ // simple echo for underwater feel
+ const d=AC.createDelay();d.delayTime.value=.23;const fb=AC.createGain();fb.gain.value=.3;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;d.connect(lp);lp.connect(fb);fb.connect(d);rev=AC.createGain();rev.gain.value=.35;rev.connect(d);d.connect(bus);bus.connect(AC.destination)}catch(e){}}
+const WH=[{n:'푸른 고래',c:'#6bb8ff',f:196},{n:'분홍 고래',c:'#ff8ab0',f:247},{n:'노란 고래',c:'#ffd66b',f:294},{n:'초록 고래',c:'#6be0a0',f:392},{n:'보라 고래',c:'#c79bff',f:440},{n:'주황 고래',c:'#ffa060',f:330}];
+function sing(i,d){if(!AC||save.muted)return;const s=AC.currentTime,f=WH[i].f;const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();o.type='sine';o2.type='triangle';o.frequency.setValueAtTime(f*.94,s);o.frequency.exponentialRampToValueAtTime(f,s+.08);o.frequency.setValueAtTime(f,s+d*.6);o.frequency.exponentialRampToValueAtTime(f*1.03,s+d);o2.frequency.value=f*2;const g2=AC.createGain();g2.gain.value=.25;o2.connect(g2);g2.connect(g);
+ const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5.5;lg.gain.value=f*.012;lfo.connect(lg);lg.connect(o.frequency);
+ g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.16,s+.05);g.gain.setValueAtTime(.14,s+d*.7);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);g.connect(rev);[o,o2,lfo].forEach(x=>{x.start(s);x.stop(s+d+.05)})}
+function buzz(){if(!AC||save.muted)return;const s=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(110,s);o.frequency.exponentialRampToValueAtTime(55,s+.6);g.gain.setValueAtTime(.12,s);g.gain.exponentialRampToValueAtTime(.0001,s+.6);o.connect(g);g.connect(bus);o.start(s);o.stop(s+.65)}
+const MODES=[{n:'고래 넷',k:4,d:'처음이라면 여기서'},{n:'고래 여섯',k:6,d:'더 많은 목소리'},{n:'거꾸로 부르기',k:4,rev:true,d:'들은 노래를 거꾸로'}];
+let W,H,DPR,state='menu',mode=0,K=4,seq=[],inp=0,playI=-1,glow=[],T=0,round=0,lives=0,bubbles=[],msg=null,speed=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}
+addEventListener('resize',resize);resize();
+function pos(i){const cx=W/2,cy=H*.54,R=Math.min(W*.33,H*.3);const a=-Math.PI/2+i/K*TAU;return [cx+Math.cos(a)*R,cy+Math.sin(a)*R*.85]}
+function wr(){return Math.min(W,H)*(K>4?.14:.17)}
+function start(m){mode=m;K=MODES[m].k;seq=[];round=0;lives=1;glow=new Array(K).fill(0);state='listen';closeOv();setTimeout(nextRound,700)}
+function nextRound(){if(state==='menu')return;round++;seq.push(Math.floor(Math.random()*K));inp=0;state='listen';msg={s:round+'번째 노래',t:1.2};speed=Math.max(.45,1-round*.03);setTimeout(()=>playSeq(0),900)}
+function playSeq(i){if(state!=='listen')return;if(i>=seq.length){state='repeat';msg={s:MODES[mode].rev?'거꾸로 따라 불러요':'따라 불러요',t:1};return}const w=seq[i];const d=.42*speed;sing(w,d+.1);glow[w]=1;splash(w);setTimeout(()=>playSeq(i+1),(d+.18)*1000)}
+function splash(w){const [x,y]=pos(w);for(let k=0;k<10;k++)bubbles.push({x:x+rnd(-20,20),y:y-wr()*.3,vx:rnd(-30,30),vy:rnd(-140,-60),t:0,life:rnd(.6,1.2),r:rnd(2,6)})}
+function press(w){if(state!=='repeat')return;ai();sing(w,.38);glow[w]=1;splash(w);const want=MODES[mode].rev?seq[seq.length-1-inp]:seq[inp];
+ if(w!==want){state='wrong';buzz();msg={s:'앗, 음이 달라요',t:1.5};const bk='m'+mode;const sc=round-1;const nb=sc>(save.best[bk]|0);if(nb)save.best[bk]=sc;persist();
+  setTimeout(()=>ov(`<h2>노래가 끊겼어요</h2><div style="font:400 34px Jua;color:#ffd66b">${sc}곡</div><p>${MODES[mode].n} · ${nb&&sc?'새 최고 기록!':'최고 '+(save.best[bk]|0)+'곡'}</p><button class="btn go" id="a">다시 듣기</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(mode);$('b').onclick=menu}),1300);return}
+ inp++;if(inp>=seq.length){state='good';msg={s:['좋아요!','완벽해요!','고래들이 기뻐해요','멋진 화음!'][round%4],t:.9};setTimeout(nextRound,900)}}
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='repeat')return;for(let i=0;i<K;i++){const [x,y]=pos(i);if(Math.hypot(e.clientX-x,e.clientY-y)<wr()*1.1){press(i);return}}});
+addEventListener('keydown',e=>{const n=+e.key;if(n>=1&&n<=K)press(n-1)});
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function closeOv(){$('ov').className='off'}
+function menu(){state='menu';K=4;glow=[0,0,0,0];ov(`<h1>고래 노래<br>따라 부르기</h1><p>고래들이 부르는 노래를 잘 듣고 같은 순서로 고래를 눌러 따라 불러요. 한 곡마다 한 음씩 길어지고 조금씩 빨라져요. 숫자 키로도 부를 수 있어요.</p>${MODES.map((m,i)=>`<button class="btn ${i===0?'go':''}" data-m="${i}">${m.n}<small>${m.d}${save.best['m'+i]?' · 최고 '+save.best['m'+i]+'곡':''}</small></button>`).join('')}<button class="btn" id="snd">${save.muted?'소리 켜기 (소리가 꼭 필요해요)':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ai();start(+b.dataset.m)});$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.6;menu()}})}
+function whale(i,x,y,s,gl){const c=WH[i].c;ctx.save();ctx.translate(x,y);const bob=Math.sin(T*1.5+i)*s*.05;ctx.translate(0,bob);const sc=1+gl*.12;ctx.scale(sc,sc);
+ if(gl>0){const g=ctx.createRadialGradient(0,0,s*.2,0,0,s*1.5);g.addColorStop(0,c+'88');g.addColorStop(1,c+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,s*1.5,0,TAU);ctx.fill()}
+ ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(0,0,s*.75,s*.48,0,0,TAU);ctx.fill();
+ ctx.beginPath();ctx.moveTo(s*.6,-s*.05);ctx.quadraticCurveTo(s*.95,-s*.1,s*1.05,-s*.4+Math.sin(T*3+i)*s*.06);ctx.quadraticCurveTo(s*.95,-s*.05,s*1.1,s*.2+Math.sin(T*3+i)*s*.06);ctx.quadraticCurveTo(s*.85,s*.08,s*.6,s*.15);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(-s*.12,s*.22,s*.5,s*.2,0,0,Math.PI);ctx.fill();
+ ctx.fillStyle='#1a1a2a';ctx.beginPath();ctx.arc(-s*.42,-s*.08,s*.07,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-s*.44,-s*.1,s*.025,0,TAU);ctx.fill();
+ // mouth: open when singing
+ ctx.strokeStyle='#1a1a2a';ctx.lineWidth=s*.04;ctx.beginPath();if(gl>.3){ctx.ellipse(-s*.55,s*.12,s*.1,s*.08*gl,0,0,TAU)}else{ctx.arc(-s*.5,s*.04,s*.12,.3,1.4)}ctx.stroke();
+ ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(s*.05,s*.38,s*.18,s*.08,.5,0,TAU);ctx.fill();
+ ctx.restore();ctx.font=`400 ${Math.max(12,s*.22)}px Jua, sans-serif`;ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillText(i+1,x,y+s*.85)}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#123a7a');g.addColorStop(1,'#040a1c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){ctx.fillStyle='rgba(150,200,255,.035)';ctx.beginPath();const x0=(i*.24+Math.sin(T*.2+i)*.04)*W;ctx.moveTo(x0,0);ctx.lineTo(x0+W*.08,0);ctx.lineTo(x0+W*.25,H);ctx.lineTo(x0+W*.12,H);ctx.fill()}ctx.restore();
+ for(let i=0;i<K;i++){glow[i]=Math.max(0,(glow[i]||0)-dt*2.2);const [x,y]=pos(i);whale(i,x,y,wr(),glow[i])}
+ for(const b of bubbles){b.t+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;ctx.strokeStyle=`rgba(255,255,255,${.6*(1-b.t/b.life)})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,TAU);ctx.stroke()}bubbles=bubbles.filter(b=>b.t<b.life);
+ if(state!=='menu'){ctx.font="400 22px Jua, sans-serif";ctx.textAlign='center';ctx.fillStyle='#cfe';ctx.fillText(MODES[mode].n+' · '+Math.max(0,round-(state==='repeat'||state==='listen'?1:0))+'곡 성공',W/2,40);
+  // progress dots
+  const n=seq.length;const sp=Math.min(22,(W-40)/Math.max(1,n));for(let i=0;i<n;i++){ctx.fillStyle=state==='repeat'&&i<inp?'#7affb0':'rgba(255,255,255,.25)';ctx.beginPath();ctx.arc(W/2-(n-1)*sp/2+i*sp,70,5,0,TAU);ctx.fill()}
+  const cx=W/2,cy=H*.54;ctx.font=`400 ${Math.min(30,W*.07)}px Jua, sans-serif`;ctx.fillStyle=state==='repeat'?'#ffd66b':'rgba(255,255,255,.6)';ctx.fillText(state==='listen'?'🎧 잘 들어요':state==='repeat'?'🎤 차례예요':'',cx,cy+8);
+  if(msg){msg.t-=dt;ctx.globalAlpha=Math.min(1,msg.t*2);ctx.fillStyle='#fff';ctx.font=`400 ${Math.min(34,W*.08)}px Jua, sans-serif`;ctx.fillText(msg.s,cx,H-50);ctx.globalAlpha=1;if(msg.t<=0)msg=null}}}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;draw(dt);requestAnimationFrame(frame)}
+window.__wh={get state(){return state},get seq(){return seq},get round(){return round},start,press,get mode(){return mode}};
+menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

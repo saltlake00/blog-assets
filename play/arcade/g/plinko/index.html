@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>진주 톡톡 떨어뜨리기</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#071d2e;color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;overflow:hidden;user-select:none;touch-action:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.ov{position:fixed;inset:0;background:#031019cc;display:none;align-items:center;justify-content:center;z-index:9;padding:14px}
+.ov.on{display:flex}
+.card{background:linear-gradient(#123d57,#0b2536);border:2px solid #3b7ea3;border-radius:18px;padding:18px;max-width:440px;width:100%;max-height:94vh;overflow:auto;text-align:center}
+.card h2{font-family:'Jua';font-weight:normal;color:#ffe2a6;font-size:25px;margin-bottom:8px}
+.card p{line-height:1.55;margin:6px 0;font-size:15px}
+button{font-family:'Jua';font-size:17px;border:none;border-radius:13px;padding:9px 15px;background:#ffcf6e;color:#3a2410;box-shadow:0 4px 0 #b07a22;cursor:pointer;margin:4px}
+button.s{background:#2f6d8e;color:#e8f4ff;box-shadow:0 4px 0 #173d52}
+button:active{transform:translateY(3px);box-shadow:none}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:10px 0}
+#grid button{margin:0;padding:8px 0}#grid small{display:block;font-size:11px}
+#grid button.lock{background:#2a4a5e;color:#6f8ea2;box-shadow:none}
+#top{position:fixed;right:8px;top:8px;z-index:5;display:flex;gap:6px}
+#top button{font-size:14px;padding:6px 10px;margin:0}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="top"><button class="s" id="bMenu">단계</button><button class="s" id="bSnd">🔊</button></div>
+<div class="ov on" id="ovMenu"><div class="card"><h2>🫧 진주 톡톡 떨어뜨리기</h2>
+<p>위에서 진주를 떨어뜨려 산호 기둥에 톡톡 튕기며 아래 조개 칸에 넣어요. 칸에 적힌 점수를 모아 목표를 넘기면 통과!</p>
+<p style="font-size:14px;color:#b9d6ea">위쪽을 누른 채 좌우로 움직여 자리를 고르고, 손을 떼면 떨어져요. ⭐ 금빛 산호를 맞히면 보너스, 움직이는 큰 조개에 넣으면 두 배예요.</p>
+<div id="grid"></div><p id="sum" style="font-size:13px;color:#9cc"></p></div></div>
+<div class="ov" id="ovEnd"><div class="card"><h2 id="eT"></h2><p id="eS" style="font-size:32px"></p><p id="eM"></p><button id="bNext">다음 단계</button><button class="s" id="bRetry">다시 하기</button><button class="s" id="bM2">단계 고르기</button></div></div>
+<script>
+let AC=null,SND=true;function ac(){if(!SND)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,t='sine',v=.1,sl=0,dl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+dl;o.type=t;o.frequency.setValueAtTime(f,t0);if(sl)o.frequency.exponentialRampToValueAtTime(sl,t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}
+const PENT=[0,2,4,7,9,12,14,16,19,21,24];let pingI=0;function ping(){const f=523*Math.pow(2,PENT[pingI%PENT.length]/12);pingI++;tone(f,.12,'sine',.045)}
+const $=id=>document.getElementById(id);
+const SV=JSON.parse(localStorage.getItem('plinko_v1')||'{"lv":{},"snd":true}');SND=SV.snd!==false;function save(){localStorage.setItem('plinko_v1',JSON.stringify(SV))}
+const LW=400,LH=640,BR=8,PR=5.5,GRAV=900;
+function mul(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const LEVELS=[
+ {n:'첫 진주',balls:10,target:60,lay:'tri',slots:[10,5,2,1,2,5,10],gold:2,mover:0},
+ {n:'산호 숲',balls:10,target:70,lay:'stag',slots:[1,5,10,2,10,5,1],gold:3,mover:0},
+ {n:'큰 조개 등장',balls:10,target:50,lay:'stag',slots:[2,1,5,1,5,1,2],gold:3,mover:1},
+ {n:'소용돌이',balls:10,target:70,lay:'ring',slots:[5,2,1,20,1,2,5],gold:3,mover:0},
+ {n:'움직이는 기둥',balls:12,target:90,lay:'stagMove',slots:[3,10,1,3,1,10,3],gold:3,mover:1},
+ {n:'좁은 틈',balls:12,target:70,lay:'funnel',slots:[1,2,5,10,5,2,1],gold:4,mover:0},
+ {n:'튕김 조개',balls:12,target:95,lay:'bump',slots:[10,1,1,5,1,1,10],gold:3,mover:1},
+ {n:'깊은 바다',balls:12,target:130,lay:'dense',slots:[2,5,1,15,1,5,2],gold:4,mover:1},
+ {n:'물살 미로',balls:14,target:135,lay:'ringMove',slots:[5,1,10,1,10,1,5],gold:5,mover:1},
+ {n:'진주 왕관',balls:15,target:185,lay:'crown',slots:[20,1,3,1,3,1,20],gold:5,mover:1}];
+let L=null,pegs=[],balls=[],cur=0,dropX=LW/2,aiming=false,left=0,score=0,pops=[],cool=0,state='menu',gid=0,mover=null,bumpers=[],t0=0;
+function build(i){const lv=LEVELS[i];const R=mul(i*131+7);pegs=[];bumpers=[];
+ const rows=11,top=120,gap=40;
+ const add=(x,y,o={})=>pegs.push({x,y,bx:x,r:PR,lit:0,gold:false,...o});
+ for(let r=0;r<rows;r++){const y=top+r*gap;const off=(r%2)*22;
+  if(lv.lay==='tri'){const n=3+r;const w=(n-1)*36;for(let k=0;k<n&&k<11;k++)add(LW/2-w/2+k*36,y)}
+  else if(lv.lay==='funnel'){for(let x=22+off;x<LW-10;x+=44){if(r>6&&Math.abs(x-LW/2)>150-(r-6)*14&&Math.abs(x-LW/2)<170)continue;add(x,y)}if(r===5||r===6){add(60+r*6,y-14,{r:9});add(LW-60-r*6,y-14,{r:9})}}
+  else if(lv.lay==='ring'||lv.lay==='ringMove'){for(let x=22+off;x<LW-10;x+=44){if(r>=3&&r<=7&&Math.hypot(x-LW/2,y-(top+5*gap))<85)continue;add(x,y,lv.lay==='ringMove'&&r%3===1?{mv:1,ph:r}:{})}}
+  else if(lv.lay==='crown'){for(let x=22+off;x<LW-10;x+=44)if(!(r%4===2&&Math.abs(x-LW/2)<90))add(x,y,r%4===0?{mv:1,ph:r*.7}:{})}
+  else{const dense=lv.lay==='dense';for(let x=(dense?16:22)+off;x<LW-8;x+=dense?36:44)add(x,y,lv.lay==='stagMove'&&r%3===2?{mv:1,ph:r}:{})}}
+ if(lv.lay==='bump'||lv.lay==='crown'){bumpers.push({x:LW*.27,y:top+gap*4.5,r:16},{x:LW*.73,y:top+gap*4.5,r:16},{x:LW/2,y:top+gap*7.5,r:14})}
+ pegs=pegs.filter(p=>!bumpers.some(b=>Math.hypot(b.x-p.x,b.y-p.y)<b.r+PR+BR*2.2));
+ for(let k=0;k<lv.gold;k++){const p=pegs[(R()*pegs.length)|0];p.gold=true}
+ mover=lv.mover?{x:LW/2,w:70,dir:1,sp:70}:null}
+function load(i){gid++;cur=i;L=LEVELS[i];build(i);balls=[];pops=[];left=L.balls;score=0;cool=0;state='play';pingI=0;dropX=LW/2;resize()}
+const slotX=k=>k*LW/7;
+function drop(){if(state!=='play'||left<=0||cool>0)return;left--;cool=.35;balls.push({x:dropX+(Math.random()-.5)*.6,y:62,vx:0,vy:0,life:0,gold:0});tone(700,.06,'triangle',.05,500)}
+function step(dt){if(state!=='play')return;t0+=dt;cool-=dt;
+ for(const p of pegs){if(p.mv)p.x=p.bx+Math.sin(t0*1.6+p.ph)*16;if(p.lit>0)p.lit-=dt}
+ if(mover){mover.x+=mover.dir*mover.sp*dt;if(mover.x<mover.w/2+10||mover.x>LW-mover.w/2-10)mover.dir*=-1}
+ for(const b of balls){b.life+=dt;const sub=4;for(let s=0;s<sub;s++){const h=dt/sub;b.vy+=GRAV*h;b.x+=b.vx*h;b.y+=b.vy*h;
+   if(b.x<BR){b.x=BR;b.vx=Math.abs(b.vx)*.6}if(b.x>LW-BR){b.x=LW-BR;b.vx=-Math.abs(b.vx)*.6}
+   for(const p of pegs){const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy),md=BR+p.r;if(d<md&&d>0){const nx=dx/d,ny=dy/d;b.x=p.x+nx*md;b.y=p.y+ny*md;const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=1.55*vn*nx;b.vy-=1.55*vn*ny;b.vx+=(Math.random()-.5)*12;if(p.lit<=.05){ping();if(p.gold){score+=3;b.gold++;pops.push({x:p.x,y:p.y-12,s:'+3',c:'#ffe066',t:0});p.gold=false;tone(1320,.15,'triangle',.06)}}p.lit=.25}}}
+   for(const q of bumpers){const dx=b.x-q.x,dy=b.y-q.y,d=Math.hypot(dx,dy),md=BR+q.r;if(d<md&&d>0){const nx=dx/d,ny=dy/d;b.x=q.x+nx*md;b.y=q.y+ny*md;const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=2*vn*nx;b.vy-=2*vn*ny;b.vx+=nx*160;b.vy+=ny*160;q.lit=.3;tone(400,.1,'square',.04,800)}}}
+   // slot dividers
+   const sy=LH-70;if(b.y>sy){for(let k=1;k<7;k++){const x=slotX(k);if(Math.abs(b.x-x)<BR+2){b.x=x+(b.x<x?-(BR+2):BR+2);b.vx*=-.5}}}
+   if(mover){const my=LH-120;if(b.y>my-6&&b.y<my+6&&Math.abs(b.x-mover.x)<mover.w/2&&b.vy>0){b.done=true;const k=Math.min(6,Math.max(0,Math.floor(b.x/(LW/7))));const v=L.slots[k]*2;score+=v;pops.push({x:b.x,y:my-20,s:'+'+v+' ×2!',c:'#9ff',t:0});[880,1100,1320].forEach((f,i)=>tone(f,.1,'sine',.06,0,i*.05));break}}
+   if(b.y>LH-20){b.done=true;const k=Math.min(6,Math.max(0,Math.floor(b.x/(LW/7))));const v=L.slots[k];score+=v;pops.push({x:slotX(k)+LW/14,y:LH-60,s:'+'+v,c:v>=10?'#ffe066':'#fff',t:0});tone(v>=10?880:520,.15,'triangle',.06);break}}
+  if(b.life>20)b.done=true}
+ for(const q of bumpers)if(q.lit>0)q.lit-=dt;
+ balls=balls.filter(b=>!b.done);pops=pops.filter(p=>(p.t+=dt)<1);
+ if(left<=0&&!balls.length&&state==='play')finish()}
+function finish(){state='end';const ok=score>=L.target;let st=0;if(ok)st=score>=L.target*1.3?3:score>=L.target*1.15?2:1;
+ if(ok){const o=SV.lv[cur]||{};SV.lv[cur]={st:Math.max(st,o.st||0),best:Math.max(score,o.best||0)};save();[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.07,0,i*.1))}else tone(300,.4,'triangle',.06,150);
+ $('eT').textContent=ok?`${cur+1}단계 통과!`:'아쉬워요';$('eS').textContent=ok?'⭐'.repeat(st)+'☆'.repeat(3-st):'🫧';$('eM').textContent=`${score}점 / 목표 ${L.target}점`+(ok&&st<3?` · ${Math.ceil(L.target*(st===1?1.15:1.3))}점이면 별이 하나 더!`:'');
+ $('bNext').style.display=ok&&cur<LEVELS.length-1?'':'none';const g=gid;setTimeout(()=>{if(g===gid)$('ovEnd').classList.add('on')},500)}
+// render
+const cv=$('cv'),cx=cv.getContext('2d');let W,H,DPR,SC,OX,OY;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;SC=Math.min(W/LW,(H-50)/LH);OX=(W-LW*SC)/2;OY=50+(H-50-LH*SC)/2}
+addEventListener('resize',resize);
+function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.033,(ts-(frame.l||ts))/1000);frame.l=ts;step(dt);cx.setTransform(DPR,0,0,DPR,0,0);
+ const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#13587a');g.addColorStop(1,'#061826');cx.fillStyle=g;cx.fillRect(0,0,W,H);if(!L)return;
+ cx.setTransform(DPR*SC,0,0,DPR*SC,DPR*OX,DPR*OY);
+ cx.fillStyle='#0b2f45';cx.beginPath();cx.roundRect(0,0,LW,LH,18);cx.fill();
+ // light rays
+ cx.fillStyle='#ffffff08';for(let k=0;k<4;k++){cx.beginPath();cx.moveTo(60+k*90,0);cx.lineTo(100+k*90,0);cx.lineTo(40+k*90+Math.sin(ts/2000+k)*20,LH);cx.lineTo(k*90+Math.sin(ts/2000+k)*20,LH);cx.fill()}
+ // dropper
+ const dx=dropX;cx.strokeStyle='#ffffff33';cx.setLineDash([4,6]);cx.beginPath();cx.moveTo(dx,70);cx.lineTo(dx,110);cx.stroke();cx.setLineDash([]);
+ cx.fillStyle='#c58cff';cx.beginPath();cx.ellipse(dx,40,26,18,0,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(dx-8,38,4,0,7);cx.arc(dx+8,38,4,0,7);cx.fill();cx.fillStyle='#111';cx.beginPath();cx.arc(dx-8,39,2,0,7);cx.arc(dx+8,39,2,0,7);cx.fill();
+ if(left>0&&cool<=0){cx.fillStyle='#fffaf0';cx.beginPath();cx.arc(dx,62,BR,0,7);cx.fill()}
+ for(const p of pegs){const lit=p.lit>0;cx.fillStyle=p.gold?'#ffd23a':lit?'#fff3c4':'#ff8fa0';if(p.gold||lit){cx.shadowColor=p.gold?'#ffd23a':'#fff';cx.shadowBlur=10}cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();cx.shadowBlur=0}
+ for(const q of bumpers){cx.fillStyle=q.lit>0?'#fff':'#7fe0ff';cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill();cx.strokeStyle='#2c7fb8';cx.lineWidth=3;cx.stroke();cx.fillStyle='#2c7fb8';cx.font='14px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('🐚',q.x,q.y+1)}
+ if(mover){const my=LH-120;cx.fillStyle='#f2c6d6';cx.beginPath();cx.ellipse(mover.x,my+6,mover.w/2,12,0,0,Math.PI);cx.fill();cx.strokeStyle='#c98aa3';cx.lineWidth=3;cx.beginPath();cx.ellipse(mover.x,my,mover.w/2,7,0,0,7);cx.stroke();cx.fillStyle='#9ff';cx.font='13px Jua';cx.textAlign='center';cx.fillText('×2',mover.x,my+12)}
+ // slots
+ const sy=LH-70;for(let k=0;k<7;k++){const x=slotX(k),v=L.slots[k];cx.fillStyle=v>=10?'#5a4210':v>=5?'#2a4f6a':'#1c3a50';cx.fillRect(x+2,sy,LW/7-4,70);cx.fillStyle=v>=10?'#ffe066':v>=5?'#bfe3ff':'#8fb3c8';cx.font='20px Jua';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(v,x+LW/14,sy+40)}
+ cx.fillStyle='#e9d6a8';for(let k=1;k<7;k++)cx.fillRect(slotX(k)-2,sy,4,70);
+ for(const b of balls){const gr=cx.createRadialGradient(b.x-3,b.y-3,1,b.x,b.y,BR);gr.addColorStop(0,'#fff');gr.addColorStop(1,b.gold?'#ffe9a0':'#d9e6ee');cx.fillStyle=gr;cx.beginPath();cx.arc(b.x,b.y,BR,0,7);cx.fill()}
+ for(const p of pops){cx.globalAlpha=1-p.t;cx.fillStyle=p.c;cx.font='18px Jua';cx.textAlign='center';cx.fillText(p.s,p.x,p.y-p.t*30)}cx.globalAlpha=1;
+ // HUD
+ cx.setTransform(DPR,0,0,DPR,0,0);cx.font='16px Jua';cx.textBaseline='middle';const pill=(x,txt,c)=>{const w=cx.measureText(txt).width+22;cx.fillStyle='#0b2233cc';cx.beginPath();cx.roundRect(x,9,w,30,13);cx.fill();cx.fillStyle=c||'#fff';cx.textAlign='left';cx.fillText(txt,x+11,24);return x+w+6};
+ let x=8;x=pill(x,(cur+1)+'단계');x=pill(x,`${score} / ${L.target}점`,score>=L.target?'#7fe0a0':'#ffe39a');pill(x,'진주 '+left)}
+function setX(e){const lx=(e.clientX-OX)/SC;dropX=Math.max(BR+2,Math.min(LW-BR-2,lx))}
+cv.addEventListener('pointerdown',e=>{ac();if(state!=='play')return;aiming=true;setX(e)});
+addEventListener('pointermove',e=>{if(state!=='play')return;if(aiming||e.pointerType==='mouse')setX(e)});
+addEventListener('pointerup',e=>{if(aiming){aiming=false;drop()}});
+addEventListener('keydown',e=>{if(state!=='play')return;if(e.key==='ArrowLeft')dropX=Math.max(BR+2,dropX-8);else if(e.key==='ArrowRight')dropX=Math.min(LW-BR-2,dropX+8);else if(e.key===' '||e.key==='Enter'){e.preventDefault();drop()}});
+function menu(){state='menu';const gd=$('grid');gd.innerHTML='';let tot=0;LEVELS.forEach((l,i)=>{const r=SV.lv[i];const lock=i>0&&!SV.lv[i-1];if(r)tot+=r.st;const b=document.createElement('button');b.innerHTML=(i+1)+'<small>'+(lock?'🔒':r?'⭐'.repeat(r.st):l.n)+'</small>';if(lock)b.className='lock';else b.onclick=()=>{$('ovMenu').classList.remove('on');ac();load(i)};gd.appendChild(b)});$('sum').textContent=`모은 별 ${tot} / ${LEVELS.length*3}`;$('ovMenu').classList.add('on')}
+$('bMenu').onclick=()=>{$('ovEnd').classList.remove('on');menu()};$('bM2').onclick=()=>{$('ovEnd').classList.remove('on');menu()};$('bRetry').onclick=()=>{$('ovEnd').classList.remove('on');load(cur)};$('bNext').onclick=()=>{$('ovEnd').classList.remove('on');load(cur+1)};
+$('bSnd').textContent=SND?'🔊':'🔇';$('bSnd').onclick=()=>{SND=!SND;SV.snd=SND;save();$('bSnd').textContent=SND?'🔊':'🔇'};
+resize();menu();requestAnimationFrame(frame);
+window.__pk={load:i=>{$("ovMenu").classList.remove("on");$("ovEnd").classList.remove("on");load(i)},drop,get score(){return score},get left(){return left},get state(){return state},get balls(){return balls},set x(v){dropX=v},LEVELS,step,get pegs(){return pegs}};
+</script></body></html>

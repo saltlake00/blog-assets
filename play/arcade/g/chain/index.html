@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>물방울 연쇄 터뜨리기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#041a30;color:#eaf6ff;font-family:'Gowun Dodum',sans-serif;touch-action:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#top{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;z-index:2;pointer-events:none}
+.pill{font-family:Jua;background:#0b3a55cc;border-radius:14px;padding:5px 10px;font-size:15px}.sp{flex:1}
+button{font-family:Jua;border:0;border-radius:12px;background:#2f7aa0;color:#fff;font-size:15px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 #1b4f6b;pointer-events:auto}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #1b4f6b}
+.ov{position:absolute;inset:0;background:#021520cc;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}.ov.on{display:flex}
+.card{background:linear-gradient(#12506e,#0b3550);border:2px solid #3d9cc4;border-radius:18px;padding:18px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 30px #0008;max-height:100%;overflow:auto}
+.card h1,.card h2{font-family:Jua;font-weight:normal;margin:0 0 8px;color:#ffe9a8}.card h1{font-size:26px}.card h2{font-size:24px}
+.card p{margin:6px 0;line-height:1.5;font-size:15px}.small{font-size:13px;opacity:.85}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+#grid button{padding:8px 2px;font-size:17px;line-height:1.1}#grid button small{display:block;font-size:10px;font-family:'Gowun Dodum';margin-top:2px}
+#grid button.lock{background:#2a4a5c;opacity:.6}#grid button.end{grid-column:span 5;background:#8a4fb0;box-shadow:0 3px 0 #5a2f78}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="top"><span class="pill" id="pLv">-</span><span class="pill" id="pCnt">-</span><span class="pill" id="pTap">-</span><span class="sp"></span><button id="bMenu">단계</button><button id="bSnd">🔊</button></div>
+<div class="ov on" id="ovMenu"><div class="card"><h1>🫧 물방울 연쇄 터뜨리기</h1>
+<p>화면을 <b>한 번</b> 톡 누르면 물결 고리가 퍼져요. 고리에 닿은 물방울이 터지면서 또 고리를 만들어 연쇄가 이어져요!</p>
+<p class="small">목표 개수만큼 터뜨리면 통과. 🟡 큰 방울은 큰 고리를, 🔵 단단한 방울은 두 번 닿아야 터지고, 🟣 갈래 방울은 작은 방울 셋으로 나뉘어요.</p>
+<div id="grid"></div><div class="small" id="sum"></div></div></div>
+<div class="ov" id="ovEnd"><div class="card"><h2 id="eT"></h2><p id="eS" style="font-size:30px;margin:4px"></p><p id="eM"></p>
+<div class="row"><button id="bRetry">다시 하기</button><button id="bNext">다음 단계</button><button id="bM2">단계 고르기</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+let AC=null,mute=localStorage.getItem('ch_mute')==='1',lastPop=0;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function tone(f,d=.12,ty='sine',v=.12,dl=0){if(mute||!AC||window.__chSilent)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+const SCALE=[0,2,4,7,9];function popSnd(depth){const now=performance.now();if(now-lastPop<28)return;lastPop=now;const k=Math.min(depth,24),f=330*Math.pow(2,(Math.floor(k/5)*12+SCALE[k%5])/12);tone(f,.16,'sine',.1);tone(f*2,.06,'triangle',.03)}
+$('bSnd').onclick=()=>{mute=!mute;localStorage.setItem('ch_mute',mute?'1':'0');$('bSnd').textContent=mute?'🔇':'🔊';ac();tone(660)};$('bSnd').textContent=mute?'🔇':'🔊';
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// level: n bubbles, need, taps, mix {big,fast,arm,split} counts
+const LV=[[14,4,1,{}],[18,5,1,{}],[22,8,1,{}],[26,11,1,{big:2}],[30,15,1,{big:2,fast:3}],[32,13,1,{arm:4}],[36,22,1,{split:3}],[40,22,1,{big:2,arm:4,fast:4}],[45,27,1,{fast:10}],[42,25,2,{arm:8}],[50,44,1,{big:3,split:4,arm:4}],[55,47,1,{fast:12,big:2}],[45,34,2,{arm:10,split:3}],[60,60,1,{big:3,arm:6,fast:8,split:3}],[70,78,1,{big:4,arm:8,fast:10,split:4}]].map((a,i)=>({n:a[0],need:a[1],taps:a[2],mix:a[3]}));
+let SV={};try{SV=JSON.parse(localStorage.getItem('ch_v1'))||{}}catch(e){}SV.lv=SV.lv||{};SV.end=SV.end||0;
+let LW=600,LH=900,bubs=[],rings=[],parts=[],cur=0,L=null,taps=0,pops=0,state='menu',maxD=0,gid=0,endless=false,round=0,eScore=0,doneT=0,ringId=0,floats=[];
+function spawn(R,n,mix,rn){const out=[];const types=[];for(const k in mix)for(let i=0;i<mix[k];i++)types.push(k);while(types.length<n)types.push('n');
+ for(const t of types){const r=t==='big'?15:t==='arm'?13:11,sp=(t==='fast'?110:55)*(.7+R()*.6),a=R()*Math.PI*2;out.push({x:r+R()*(LW-2*r),y:r+R()*(LH-2*r),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r,t,hp:t==='arm'?2:1,hit:-1,ph:R()*7,dead:false})}return out}
+function setWorld(){const port=innerHeight>=innerWidth;LW=port?600:1000;LH=port?900:620}
+function load(i,seed){gid++;endless=false;cur=i;L=LV[i];setWorld();const R=mul(seed==null?(Math.random()*1e9)|0:seed);bubs=spawn(R,L.n,L.mix);rings=[];parts=[];floats=[];taps=L.taps;pops=0;maxD=0;state='play';doneT=0;
+ $('ovMenu').classList.remove('on');$('ovEnd').classList.remove('on');resize();hud()}
+function loadEndless(r,seed){gid++;endless=true;round=r;if(r===1)eScore=0;setWorld();const n=12+r*6,need=Math.min(n-2,Math.round(n*(.25+r*.05)));
+ L={n,need,taps:1,mix:{big:r>2?2:0,fast:r>1?Math.floor(r*1.5):0,arm:r>3?r:0,split:r>4?2:0}};const R=mul(seed==null?(Math.random()*1e9)|0:seed);bubs=spawn(R,n,L.mix);rings=[];parts=[];floats=[];taps=1;pops=0;maxD=0;state='play';doneT=0;
+ $('ovMenu').classList.remove('on');$('ovEnd').classList.remove('on');resize();hud()}
+function addRing(x,y,max,d){rings.push({x,y,r:0,max,t:0,d,id:ringId++})}
+function tap(x,y){if(state!=='play'||taps<=0)return false;taps--;addRing(x,y,RR,0);tone(220,.25,'triangle',.12);hud();return true}
+function popB(b,d){b.dead=true;pops++;maxD=Math.max(maxD,d);addRing(b.x,b.y,b.t==='big'?RR*1.75:b.t==='split'?RR*.8:RR,d);popSnd(d);
+ if(!window.__chFast){for(let k=0;k<8;k++){const a=Math.random()*7;parts.push({x:b.x,y:b.y,vx:Math.cos(a)*90,vy:Math.sin(a)*90,l:.5,c:COL[b.t]})}if(d>=3)floats.push({x:b.x,y:b.y,t:.8,s:'+'+d})}
+ if(b.t==='split'){for(let k=0;k<3;k++){const a=k*2.09+Math.random();bubs.push({x:b.x+Math.cos(a)*8,y:b.y+Math.sin(a)*8,vx:Math.cos(a)*120,vy:Math.sin(a)*120,r:8,t:'n',hp:1,hit:-1,ph:0,dead:false,mini:1})}}}
+let RR=85;const COL={n:'#9ee7ff',big:'#ffd86b',fast:'#7fffd0',arm:'#5a8dff',split:'#d58bff'};
+function step(dt){for(const b of bubs){if(b.dead)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;b.ph+=dt*2;if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)}if(b.x>LW-b.r){b.x=LW-b.r;b.vx=-Math.abs(b.vx)}if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy)}if(b.y>LH-b.r){b.y=LH-b.r;b.vy=-Math.abs(b.vy)}}
+ for(const g of rings){g.t+=dt;const grow=.45,hold=1.2,shr=.3;g.r=g.t<grow?g.max*(1-Math.pow(1-g.t/grow,2)):g.t<grow+hold?g.max:g.max*Math.max(0,1-(g.t-grow-hold)/shr);g.done=g.t>grow+hold+shr}
+ for(const g of rings){if(g.done)continue;for(const b of bubs){if(b.dead||b.hit===g.id)continue;const d=Math.hypot(b.x-g.x,b.y-g.y);if(d<g.r+b.r){if(b.hp>1){b.hp--;b.hit=g.id;tone(880,.05,'square',.04)}else popB(b,g.d+1)}}}
+ rings=rings.filter(g=>!g.done);
+ if(state==='play'&&taps===0&&rings.length===0){doneT+=dt;if(doneT>.4)finish()}}
+function thr(){const tot=L.n+3*(L.mix.split||0),s2=Math.min(Math.ceil(L.need*1.3),L.need+Math.ceil((tot-L.need)*.5)),s3=Math.max(s2+1,Math.min(Math.ceil(L.need*1.7),tot));return[s2,Math.min(s3,tot)]}
+function stars(){const [s2,s3]=thr();return pops>=L.need?(pops>=s3?3:pops>=s2?2:1):0}
+function finish(){state='end';const ok=pops>=L.need;const g=gid;
+ if(endless){if(ok){eScore+=pops;tone(784,.2,'triangle',.12);tone(1047,.25,'triangle',.12,.12);setTimeout(()=>{if(g===gid)loadEndless(round+1)},1100);floats.push({x:LW/2,y:LH/2,t:1.2,s:`${round}라운드 통과!`,big:1});return}
+  eScore+=pops;const nb=eScore>SV.end;if(nb)SV.end=eScore;localStorage.setItem('ch_v1',JSON.stringify(SV));tone(330,.3,'triangle',.12);
+  setTimeout(()=>{if(g!==gid)return;$('eT').textContent='끝없는 바다 끝!';$('eS').textContent='🫧';$('eM').textContent=`${round}라운드까지 · 모두 ${eScore}개 터뜨림${nb?' · 새 최고 기록!':' · 최고 '+SV.end+'개'}`;$('bNext').style.display='none';$('ovEnd').classList.add('on')},900);return}
+ const st=stars();if(ok){const r=SV.lv[cur]||0;if(st>r)SV.lv[cur]=st;localStorage.setItem('ch_v1',JSON.stringify(SV));[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.1))}else{tone(330,.3,'triangle',.12);tone(247,.35,'triangle',.12,.2)}
+ setTimeout(()=>{if(g!==gid)return;$('eT').textContent=ok?`${cur+1}단계 통과!`:'조금 모자라요';$('eS').textContent=ok?'⭐'.repeat(st)+'☆'.repeat(3-st):'🫧';
+  $('eM').textContent=`${pops}개 터뜨림 (목표 ${L.need}) · 가장 긴 연쇄 ${maxD}단계`+(ok&&st<3?` · ${thr()[st-1]}개면 별 하나 더!`:'');$('bNext').style.display=ok&&cur<LV.length-1?'':'none';$('ovEnd').classList.add('on')},900)}
+function hud(){$('pLv').textContent=endless?`끝없는 바다 ${round}라운드`:`${cur+1}단계`;$('pCnt').textContent=`🫧 ${pops} / ${L.need}`;$('pCnt').style.color=pops>=L.need?'#7fe0a0':'#ffe39a';$('pTap').textContent=`👆 ${taps}`}
+// render
+let W=0,H=0,DPR=1,SC=1,OX=0,OY=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;const top=48;SC=Math.min(W/LW,(H-top-4)/LH);OX=(W-LW*SC)/2;OY=top+(H-top-4-LH*SC)/2}
+let T=0,last=0;function frame(now){const dt=Math.min(.05,(now-(last||now))/1000);last=now;T+=dt;if(state!=='menu'&&!window.__chPause){step(dt);hud()}
+ cx.setTransform(DPR,0,0,DPR,0,0);const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a3a63');g.addColorStop(1,'#020f1f');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ if(L){cx.save();cx.translate(OX,OY);cx.scale(SC,SC);cx.fillStyle='#ffffff06';cx.fillRect(0,0,LW,LH);cx.strokeStyle='#7fd3ff22';cx.lineWidth=2;cx.strokeRect(0,0,LW,LH);
+  for(const r of rings){const a=Math.max(0,1-r.t/1.65);const gr=cx.createRadialGradient(r.x,r.y,r.r*.6,r.x,r.y,r.r);gr.addColorStop(0,'#bff0ff00');gr.addColorStop(1,`rgba(191,240,255,${.35*a+.1})`);cx.fillStyle=gr;cx.beginPath();cx.arc(r.x,r.y,r.r,0,7);cx.fill();
+   cx.strokeStyle=`rgba(230,250,255,${.8*a+.2})`;cx.lineWidth=2.5;cx.stroke()}
+  for(const b of bubs){if(b.dead)continue;const wob=1+Math.sin(b.ph*3)*.05,c=COL[b.t];cx.save();cx.translate(b.x,b.y);cx.scale(wob,2-wob);
+   const gr=cx.createRadialGradient(-b.r*.35,-b.r*.35,1,0,0,b.r);gr.addColorStop(0,'#ffffff');gr.addColorStop(.35,c+'cc');gr.addColorStop(1,c+'55');cx.fillStyle=gr;cx.beginPath();cx.arc(0,0,b.r,0,7);cx.fill();
+   cx.strokeStyle=c;cx.lineWidth=b.t==='arm'&&b.hp>1?3.5:1.2;cx.stroke();if(b.t==='split'){cx.fillStyle='#ffffffaa';for(let k=0;k<3;k++){const a=k*2.09+T;cx.beginPath();cx.arc(Math.cos(a)*b.r*.45,Math.sin(a)*b.r*.45,2,0,7);cx.fill()}}cx.restore()}
+  parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;cx.globalAlpha=p.l*2;cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,2.5,0,7);cx.fill()}cx.globalAlpha=1;
+  floats=floats.filter(f=>(f.t-=dt)>0);cx.textAlign='center';for(const f of floats){cx.globalAlpha=Math.min(1,f.t*2);cx.font=f.big?'44px Jua':'22px Jua';cx.fillStyle='#ffe39a';cx.fillText(f.s,f.x,f.y-(1-f.t)*30);cx.globalAlpha=1}
+  if(state==='play'&&taps>0&&rings.length===0){cx.fillStyle='#ffffffaa';cx.font='26px Jua';cx.fillText('아무 곳이나 톡!',LW/2,LH-30)}
+  cx.restore()}
+ requestAnimationFrame(frame)}
+cv.addEventListener('pointerdown',e=>{ac();if(state!=='play')return;const x=(e.clientX-OX)/SC,y=(e.clientY-OY)/SC;if(x<0||y<0||x>LW||y>LH)return;tap(x,y)});
+function menu(){gid++;state='menu';$('ovEnd').classList.remove('on');const gd=$('grid');gd.innerHTML='';let tot=0;LV.forEach((l,i)=>{const r=SV.lv[i]||0;tot+=r;const lock=i>0&&!SV.lv[i-1];const b=document.createElement('button');b.innerHTML=(i+1)+'<small>'+(lock?'🔒':r?'⭐'.repeat(r):`목표 ${l.need}`)+'</small>';if(lock)b.className='lock';else b.onclick=()=>{ac();load(i)};gd.appendChild(b)});
+ const e=document.createElement('button');e.className='end';e.innerHTML=`♾️ 끝없는 바다 <small>${SV.end?'최고 '+SV.end+'개':'라운드마다 방울이 늘어나요'}</small>`;e.onclick=()=>{ac();loadEndless(1)};gd.appendChild(e);
+ $('sum').textContent=`모은 별 ${tot} / ${LV.length*3}`;$('ovMenu').classList.add('on')}
+$('bMenu').onclick=()=>{ac();menu()};$('bM2').onclick=menu;$('bRetry').onclick=()=>endless?loadEndless(1):load(cur);$('bNext').onclick=()=>load(cur+1);
+addEventListener('resize',resize);resize();menu();requestAnimationFrame(frame);
+window.__ch={set RR(v){RR=v},load,loadEndless,tap,step,get pops(){return pops},get state(){return state},get bubs(){return bubs},get rings(){return rings},LV,get L(){return L},stars,get W(){return[LW,LH]}};
+</script></body></html>

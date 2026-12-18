@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>섬과 섬 다리 놓기</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0b4a6e;color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;overflow:hidden;touch-action:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;top:10px;left:0;right:0;text-align:center;font-family:'Jua';font-size:17px;pointer-events:none}
+#hud span{background:#0b2233cc;border:1px solid #2a5570;border-radius:12px;padding:5px 12px;margin:0 3px}
+#bar{position:fixed;bottom:12px;left:0;right:0;display:flex;gap:8px;justify-content:center;z-index:5}
+.sb{font-family:'Jua';font-size:15px;padding:8px 14px;border-radius:12px;border:1px solid #3a6f92;background:#0b2233dd;color:#e8f4ff;cursor:pointer}
+#menuB{position:fixed;left:10px;top:8px;z-index:5;padding:6px 12px}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#010509bb;z-index:10;padding:16px}
+.box{background:linear-gradient(#123049,#0a1c2c);border:1px solid #2f5f7f;border-radius:22px;padding:22px 20px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 40px #000a;max-height:94vh;overflow:auto}
+.box h1{font-family:'Jua';font-size:29px;color:#ffd58a;margin-bottom:6px}
+.box h2{font-family:'Jua';font-size:27px;color:#ffd58a;margin-bottom:6px}
+.box p{font-size:14px;color:#a9c6dc;line-height:1.6;margin-bottom:12px}
+.btn{display:block;width:100%;font-family:'Jua';font-size:18px;padding:11px;margin:7px 0;border-radius:14px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+.btn.main{background:linear-gradient(#ffc27a,#ff9a4a);color:#3a1d00;border:none}
+#lvs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+#lvs button{font-family:'Jua';font-size:15px;padding:8px 0;border-radius:10px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+#lvs button.done{background:#2f7a5a;border-color:#4fb88a}
+#lvs button:disabled{opacity:.3}
+.small{font-size:12px;color:#7d9bb3}
+.hide{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="hL">1단계</span><span id="hP">다리 0/0</span></div>
+<button class="sb" id="menuB">☰ 처음으로</button>
+<div id="bar"><button class="sb" id="bUndo">↶ 무르기</button><button class="sb" id="bCheck">🔍 틀린 곳</button><button class="sb" id="bReset">↺ 지우기</button></div>
+<div class="ov" id="menu"><div class="box">
+ <h1>🌉 섬과 섬 다리 놓기</h1>
+ <p>섬에 적힌 숫자만큼 다리를 이어요. 한 섬에서 다른 섬까지 다리는 한 줄이나 두 줄까지 놓을 수 있어요.<br>다리는 가로세로로만, 서로 엇갈리면 안 되고, 모든 섬이 하나로 이어져야 해요.<br><b>섬에서 이웃 섬 쪽으로 밀면</b> 다리가 0 → 1 → 2 → 0줄로 바뀌어요. 다리를 톡 눌러도 바뀌어요.</p>
+ <button class="btn main" id="bGo">이어서 하기</button>
+ <div id="lvs"></div>
+ <button class="btn" id="bRand">무작위 바다 (끝없이)</button>
+ <p class="small" id="rec"></p>
+</div></div>
+<div class="ov hide" id="end"><div class="box">
+ <h2>모든 섬이 이어졌어요!</h2><p id="eP"></p>
+ <button class="btn main" id="eNext">다음 단계</button><button class="btn" id="eMenu">단계 고르기</button>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,t='sine',v=.1,sl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=t;o.frequency.value=f;if(sl)o.frequency.exponentialRampToValueAtTime(sl,a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}
+function mul(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const NLV=30;
+function spec(lv){const n=Math.min(13,7+Math.floor(lv/5));return {N:n,isl:Math.min(Math.floor(n*n*.2),6+Math.floor(lv*.9))}}
+function gen(seed,N,target){const R=mul(seed);
+ for(let att=0;att<300;att++){
+  const grid=[];for(let y=0;y<N;y++)grid.push(Array(N).fill(-1)); // -1 empty, >=0 island id, -2 horizontal bridge, -3 vertical bridge
+  const isl=[];const br=[];
+  const add=(x,y)=>{grid[y][x]=isl.length;isl.push({x,y,n:0});return isl.length-1};
+  add(Math.floor(R()*N),Math.floor(R()*N));
+  let tries=0;
+  while(isl.length<target&&tries++<4000){const a=isl[Math.floor(R()*isl.length)];const d=Math.floor(R()*4);const dx=[1,-1,0,0][d],dy=[0,0,1,-1][d];
+   const len=2+Math.floor(R()*Math.min(4,N/2));let ok=true;let x=a.x,y=a.y;
+   for(let k=1;k<=len;k++){x+=dx;y+=dy;if(x<0||y<0||x>=N||y>=N){ok=false;break}if(grid[y][x]!==-1){ok=false;break}}
+   if(!ok)continue;
+   // new island not adjacent to other islands
+   const nx=a.x+dx*len,ny=a.y+dy*len;let adj=false;for(const [ex,ey] of [[1,0],[-1,0],[0,1],[0,-1]]){const qx=nx+ex,qy=ny+ey;if(qx>=0&&qy>=0&&qx<N&&qy<N&&grid[qy][qx]>=0&&!(qx===nx-dx&&qy===ny-dy))adj=true}
+   if(adj)continue;
+   for(let k=1;k<len;k++)grid[a.y+dy*k][a.x+dx*k]=dx?-2:-3;
+   const b=add(nx,ny);const m=R()<.45?2:1;br.push({a:isl.indexOf(a),b,m});a.n+=m;isl[b].n+=m}
+  if(isl.length<target)continue;
+  // extra bridges between existing islands (loops)
+  for(let i=0;i<isl.length;i++){for(const [dx,dy] of [[1,0],[0,1]]){let x=isl[i].x+dx,y=isl[i].y+dy;let clear=true;while(x<N&&y<N&&grid[y][x]===-1){x+=dx;y+=dy}if(x>=N||y>=N)continue;const j=grid[y][x];if(j<0)continue;if(br.some(e=>(e.a===i&&e.b===j)||(e.a===j&&e.b===i)))continue;if(Math.abs(x-isl[i].x)+Math.abs(y-isl[i].y)<2)continue;if(R()<.3){for(let px=isl[i].x+dx,py=isl[i].y+dy;!(px===x&&py===y);px+=dx,py+=dy)grid[py][px]=dx?-2:-3;const m=R()<.35?2:1;br.push({a:i,b:j,m});isl[i].n+=m;isl[j].n+=m}}}
+  return {N,isl:isl.map(o=>({x:o.x,y:o.y,n:o.n})),sol:br}}
+ return null}
+let save={done:{},cur:1};try{Object.assign(save,JSON.parse(localStorage.getItem('hs_save')||'{}'))}catch(e){}
+function wsave(){try{localStorage.setItem('hs_save',JSON.stringify(save))}catch(e){}}
+const cv=$('c'),x=cv.getContext('2d');let W,H,DPR,CS,OX,OY;let G=null,gid=0;
+function rs(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';if(G){CS=Math.min((W-20)/G.N,(H-130)/G.N);OX=(W-CS*G.N)/2;OY=56+(H-120-CS*G.N)/2}}
+addEventListener('resize',rs);
+function start(lv,rand){gid++;let g;if(rand){const n=9+Math.floor(Math.random()*4);g=gen(Math.floor(Math.random()*1e9),n,Math.floor(n*n*.17))}else{const s=spec(lv);g=gen(lv*7717+3,s.N,s.isl)}
+ G={lv,rand,N:g.N,isl:g.isl,sol:g.sol,br:new Map(),hist:[],over:false,drag:null,bad:0,moves:0};if(!rand){save.cur=lv;wsave()}hide('menu');hide('end');rs();hud()}
+const key=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+function neighbor(i,d){const o=G.isl[i];const dx=[1,-1,0,0][d],dy=[0,0,1,-1][d];let x2=o.x+dx,y2=o.y+dy;while(x2>=0&&y2>=0&&x2<G.N&&y2<G.N){const j=G.isl.findIndex(q=>q.x===x2&&q.y===y2);if(j>=0)return j;x2+=dx;y2+=dy}return -1}
+function crosses(a,b){const A=G.isl[a],B=G.isl[b];for(const [k,m] of G.br){if(!m)continue;const [p,q]=k.split('-').map(Number);if(p===a||p===b||q===a||q===b)continue;const P=G.isl[p],Q=G.isl[q];
+ if(A.y===B.y&&P.x===Q.x){const x0=Math.min(A.x,B.x),x1=Math.max(A.x,B.x),y0=Math.min(P.y,Q.y),y1=Math.max(P.y,Q.y);if(P.x>x0&&P.x<x1&&A.y>y0&&A.y<y1)return true}
+ if(A.x===B.x&&P.y===Q.y){const y0=Math.min(A.y,B.y),y1=Math.max(A.y,B.y),x0=Math.min(P.x,Q.x),x1=Math.max(P.x,Q.x);if(P.y>y0&&P.y<y1&&A.x>x0&&A.x<x1)return true}}return false}
+function cycle(a,b){const k=key(a,b);const m=G.br.get(k)||0;const nm=(m+1)%3;if(m===0&&crosses(a,b)){tone(150,.12,'square',.05);flashX=[a,b,performance.now()];return}
+ G.hist.push([k,m]);G.br.set(k,nm);G.moves++;tone(nm===0?300:nm===1?520:660,.07,'triangle',.08);hud();check()}
+let flashX=null;
+function deg(i){let s=0;for(const [k,m] of G.br){const [p,q]=k.split('-').map(Number);if(p===i||q===i)s+=m}return s}
+function hud(){let tot=0;for(const o of G.isl)tot+=o.n;let cur=0;for(const m of G.br.values())cur+=m;$('hL').textContent=G.rand?'무작위 바다':G.lv+'단계';$('hP').textContent=`다리 ${cur}/${tot/2}`}
+function check(){if(G.isl.some((o,i)=>deg(i)!==o.n))return;// connectivity
+ const adj=G.isl.map(()=>[]);for(const [k,m] of G.br){if(!m)continue;const [p,q]=k.split('-').map(Number);adj[p].push(q);adj[q].push(p)}const seen=new Set([0]);const st=[0];while(st.length){const v=st.pop();for(const w of adj[v])if(!seen.has(w)){seen.add(w);st.push(w)}}
+ if(seen.size!==G.isl.length){G.notConn=performance.now();tone(200,.2,'sine',.05);return}
+ G.over=true;G.win=performance.now();if(!G.rand){save.done[G.lv]=1;if(G.lv<NLV)save.cur=G.lv+1;wsave()}else{save.rand=(save.rand||0)+1;wsave()}const my=gid;
+ [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.09),i*90));
+ setTimeout(()=>{if(gid!==my)return;$('eP').textContent=(G.rand?'무작위 바다':`${G.lv}단계`)+` · 섬 ${G.isl.length}개 · 손놀림 ${G.moves}번`;$('eNext').textContent=G.rand?'새 무작위 바다':G.lv>=NLV?'무작위 바다로':'다음 단계';show('end')},1200)}
+const sx=i=>OX+(G.isl[i].x+.5)*CS,sy=i=>OY+(G.isl[i].y+.5)*CS;
+function islAt(px,py){for(let i=0;i<G.isl.length;i++)if(Math.hypot(px-sx(i),py-sy(i))<CS*.48)return i;return -1}
+function bridgeAt(px,py){let best=null,bd=CS*.3;for(const [k,m] of G.br){if(!m)continue;const [p,q]=k.split('-').map(Number);const x1=sx(p),y1=sy(p),x2=sx(q),y2=sy(q);let d;if(Math.abs(y1-y2)<1){if(px<Math.min(x1,x2)||px>Math.max(x1,x2))continue;d=Math.abs(py-y1)}else{if(py<Math.min(y1,y2)||py>Math.max(y1,y2))continue;d=Math.abs(px-x1)}if(d<bd){bd=d;best=[p,q]}}return best}
+cv.addEventListener('pointerdown',e=>{ac();if(!G||G.over)return;const i=islAt(e.clientX,e.clientY);if(i>=0){G.drag={i,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};cv.setPointerCapture(e.pointerId);return}
+ const b=bridgeAt(e.clientX,e.clientY);if(b)cycle(b[0],b[1])});
+cv.addEventListener('pointermove',e=>{if(G&&G.drag){G.drag.x=e.clientX;G.drag.y=e.clientY}});
+cv.addEventListener('pointerup',e=>{if(!G||!G.drag)return;const d=G.drag;G.drag=null;const dx=e.clientX-d.sx,dy=e.clientY-d.sy;
+ if(Math.hypot(dx,dy)<CS*.35){G.sel=G.sel===d.i?null:(G.sel!=null&&G.sel!==d.i?tapPair(G.sel,d.i):d.i);return}
+ const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?0:1):(dy>0?2:3);const j=neighbor(d.i,dir);if(j<0){tone(150,.06,'square',.04);return}G.sel=null;cycle(d.i,j)});
+function tapPair(a,b){for(let d=0;d<4;d++)if(neighbor(a,d)===b){cycle(a,b);return null}tone(150,.06,'square',.04);return b}
+$('bUndo').onclick=()=>{if(!G||G.over||!G.hist.length)return;const [k,m]=G.hist.pop();G.br.set(k,m);tone(350,.06);hud()};
+$('bReset').onclick=()=>{if(!G||G.over)return;G.hist.push(...[...G.br].filter(([k,m])=>m));G.br=new Map();hud();tone(250,.1)};
+$('bCheck').onclick=()=>{if(!G||G.over)return;G.showBad=performance.now();tone(500,.08)};
+function frame(now){requestAnimationFrame(frame);x.setTransform(DPR,0,0,DPR,0,0);const t=now/1000;
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1784b0');g.addColorStop(1,'#0b4a6e');x.fillStyle=g;x.fillRect(0,0,W,H);
+ for(let i=0;i<14;i++){x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=2;const yy=(i*67+t*8)%H;x.beginPath();for(let xx=0;xx<W;xx+=20)x.lineTo(xx,yy+Math.sin(xx*.03+t+i)*4);x.stroke()}
+ if(!G)return;
+ // grid dots
+ x.fillStyle='rgba(255,255,255,.12)';for(let y=0;y<G.N;y++)for(let X=0;X<G.N;X++){x.beginPath();x.arc(OX+(X+.5)*CS,OY+(y+.5)*CS,1.6,0,7);x.fill()}
+ // bridges
+ for(const [k,m] of G.br){if(!m)continue;const [p,q]=k.split('-').map(Number);const x1=sx(p),y1=sy(p),x2=sx(q),y2=sy(q);const hz=Math.abs(y1-y2)<1;const off=m===2?CS*.11:0;
+  const solm=(G.sol.find(e=>key(e.a,e.b)===k)||{m:0}).m;const wrong=G.showBad&&now-G.showBad<1600&&m>solm;
+  for(const o of m===2?[-off,off]:[0]){x.strokeStyle=wrong?'#ff4040':'#8a5a32';x.lineWidth=Math.max(4,CS*.1);x.beginPath();if(hz){x.moveTo(x1,y1+o);x.lineTo(x2,y2+o)}else{x.moveTo(x1+o,y1);x.lineTo(x2+o,y2)}x.stroke();
+   x.strokeStyle='#d8a86a';x.lineWidth=Math.max(2,CS*.05);x.stroke()}}
+ // drag preview
+ if(G.drag){const d=G.drag;const dx=d.x-d.sx,dy=d.y-d.sy;if(Math.hypot(dx,dy)>CS*.35){const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?0:1):(dy>0?2:3);const j=neighbor(d.i,dir);if(j>=0){x.strokeStyle='rgba(255,230,140,.6)';x.lineWidth=CS*.16;x.lineCap='round';x.beginPath();x.moveTo(sx(d.i),sy(d.i));x.lineTo(sx(j),sy(j));x.stroke()}}}
+ if(flashX&&now-flashX[2]<500){x.strokeStyle='rgba(255,80,80,.7)';x.lineWidth=CS*.12;x.setLineDash([6,6]);x.beginPath();x.moveTo(sx(flashX[0]),sy(flashX[0]));x.lineTo(sx(flashX[1]),sy(flashX[1]));x.stroke();x.setLineDash([])}
+ // islands
+ const showBad=G.showBad&&now-G.showBad<1600;
+ G.isl.forEach((o,i)=>{const X=sx(i),Y=sy(i),r=CS*.4;const dg=deg(i);const done=dg===o.n,over=dg>o.n;
+  x.fillStyle='#e9cf94';x.beginPath();x.arc(X,Y+r*.12,r,0,7);x.fill();
+  x.fillStyle=G.win?`hsl(${(i*40+now/5)%360},70%,60%)`:done?'#4fbf7a':over?'#e8705a':'#2b6f9a';x.beginPath();x.arc(X,Y,r*.86,0,7);x.fill();
+  if(G.sel===i){x.strokeStyle='#ffe28a';x.lineWidth=3;x.beginPath();x.arc(X,Y,r*1.05,0,7);x.stroke()}
+  x.fillStyle='#fff';x.font=`${Math.round(r*1.05)}px Jua`;x.textAlign='center';x.textBaseline='middle';x.fillText(o.n,X,Y+1)});
+ if(G.notConn&&now-G.notConn<1800){x.fillStyle='#0b2233dd';x.fillRect(W/2-150,H-110,300,40);x.fillStyle='#ffd58a';x.font='16px Jua';x.textAlign='center';x.fillText('숫자는 맞지만 섬들이 둘로 나뉘었어요',W/2,H-90)}}
+requestAnimationFrame(frame);
+function show(id){$(id).classList.remove('hide')}function hide(id){$(id).classList.add('hide')}
+$('bGo').onclick=()=>start(save.cur||1);$('bRand').onclick=()=>start(0,true);
+$('eNext').onclick=()=>{if(G.rand||G.lv>=NLV)start(0,true);else start(G.lv+1)};
+function openMenu(){gid++;G=null;const el=$('lvs');el.innerHTML='';const mx=Math.max(save.cur||1,...Object.keys(save.done).map(k=>+k+1));for(let i=1;i<=NLV;i++){const b=document.createElement('button');b.textContent=i;if(save.done[i])b.className='done';b.disabled=i>mx;b.onclick=()=>start(i);el.appendChild(b)}
+ $('rec').textContent=`이은 단계 ${Object.keys(save.done).length}/${NLV} · 무작위 바다 ${save.rand||0}번`;$('bGo').textContent=`${save.cur||1}단계 이어서 하기`;show('menu');hide('end')}
+$('menuB').onclick=openMenu;$('eMenu').onclick=openMenu;
+window.__hs={get G(){return G},gen,start,cycle,neighbor,sx,sy};
+rs();openMenu();
+</script></body></html>

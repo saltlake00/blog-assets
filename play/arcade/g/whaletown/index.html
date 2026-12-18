@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>고래 등 위 마을</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#8fd3ee;font-family:'Gowun Dodum',sans-serif;color:#17435e;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;left:0;right:0;top:0;min-height:48px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 8px;z-index:2}
+.pill{background:rgba(255,255,255,.82);border-radius:16px;padding:4px 9px;font-family:Jua;font-size:15px;white-space:nowrap}
+.btn{border:0;border-radius:13px;background:#f08a3c;color:#fff;font-family:Jua;font-size:15px;padding:7px 11px;box-shadow:0 3px 0 #b75a1d;cursor:pointer;white-space:nowrap}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #b75a1d}
+.sp{flex:1}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cards{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;padding:8px;z-index:2;background:linear-gradient(rgba(10,60,90,0),rgba(10,60,90,.55))}
+.cd{flex:0 0 auto;width:78px;border:3px solid transparent;border-radius:14px;background:#fff8e7;padding:5px 3px;text-align:center;cursor:pointer;font-size:11.5px;line-height:1.3;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.cd .e{font-size:24px;line-height:1.2}.cd .n{font-family:Jua;font-size:14px}
+.cd.sel{border-color:#f08a3c;background:#ffe9cf}.cd.poor{opacity:.5}
+#tip{position:fixed;left:50%;transform:translateX(-50%);bottom:118px;background:rgba(5,40,60,.8);color:#fff;font-family:Jua;font-size:16px;padding:6px 14px;border-radius:14px;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+#sell{position:fixed;z-index:4;background:#fff8e7;border:3px solid #f08a3c;border-radius:14px;padding:8px;text-align:center;font-size:14px}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,45,70,.55);z-index:5;padding:14px}
+.card{background:#fff8e7;border-radius:22px;border:3px solid #f08a3c;padding:18px;max-width:460px;width:100%;text-align:center;max-height:94vh;overflow:auto}
+h1{font-family:Jua;font-size:29px;color:#d9572b;margin-bottom:4px;font-weight:normal}
+h2{font-family:Jua;font-size:24px;color:#d9572b;margin-bottom:6px;font-weight:normal}
+.sub{font-size:14px;margin-bottom:10px;line-height:1.55}
+.chs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.ch{border:0;border-radius:13px;padding:8px 5px;background:#dff1f7;color:#17435e;font-family:Jua;font-size:15px;cursor:pointer;box-shadow:0 3px 0 #9cc7d6}
+.ch small{display:block;font-family:'Gowun Dodum';font-size:11.5px;margin-top:2px}
+.ch.lock{opacity:.5;cursor:default}.ch.done{background:#e3f6dc;box-shadow:0 3px 0 #a6cf98}
+.hidden{display:none!important}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.how{text-align:left;font-size:13px;line-height:1.6;background:#eef7fa;border-radius:12px;padding:8px 12px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="hud"><span class="pill" id="hCh">1장</span><span class="pill">🐚 <b id="hSh">0</b></span><span class="pill">🐟 <b id="hFd">0</b></span><span class="pill">👪 <b id="hRes">0</b></span><span class="pill">😊 <b id="hHp">0</b></span><span class="sp"></span><button class="btn" id="bSpd">▶</button><button class="btn" id="bMenu">☰</button><button class="btn" id="bSnd">🔊</button></div>
+<div id="cards"></div><div id="tip"></div>
+<div id="sell" class="hidden"><div id="sellT" style="margin-bottom:6px"></div><button class="btn" id="sellY">팔기</button> <button class="btn" id="sellN" style="background:#8aa">닫기</button></div>
+<div class="ov" id="menu"><div class="card"><h1>🐋 고래 등 위 마을</h1><div class="sub">커다란 고래 등에 마을을 지어요.<br>한쪽만 무거우면 고래가 기울어서 집이 미끄러져요!</div>
+<div class="chs" id="chs"></div>
+<div class="how">🃏 아래 카드를 고르고 고래 등의 빈 자리를 누르면 지어져요. 지은 건물을 누르면 팔 수 있어요.<br>⚖️ 빈 자리의 점 색이 지으면 얼마나 기울지 알려 줘요 (초록 안전 · 노랑 조심 · 빨강 위험).<br>🐟 주민은 먹이를 먹고, 😊 행복이 넉넉해야 늘어나요.<br>🌦️ 계절마다 폭풍, 갈매기 떼, 플랑크톤 잔치가 찾아와요.</div></div></div>
+<div class="ov hidden" id="over"><div class="card"><h2 id="oT"></h2><div style="font-size:46px" id="oE"></div><div class="sub" id="oS"></div><div class="row" id="oRow"></div></div></div>
+<div class="ov hidden" id="pause"><div class="card"><h2>잠깐 쉬어요</h2><div class="row"><button class="btn" id="bRes">계속하기</button><button class="btn" id="bRestart">처음부터</button><button class="btn" id="bQuit">장 고르기</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');let W=300,H=300,DPR=1;
+const B={
+ house:{n:'조개집',e:'🏠',cost:10,w:3,d:'주민 +5'},
+ market:{n:'어시장',e:'🐟',cost:14,w:4,d:'먹이 +1.2 · 🐚+0.4 · 집 옆 🐚+0.3'},
+ garden:{n:'해초 정원',e:'🌿',cost:8,w:1,d:'먹이 +0.5 · 😊+1 · 집 옆 😊+1'},
+ buoy:{n:'부표 풍선',e:'🎈',cost:6,w:-2.5,d:'위로 띄워요 (무게 -2.5)'},
+ well:{n:'빗물 우물',e:'⛲',cost:12,w:2,d:'😊+2 · 옆 정원 먹이 ×1.6'},
+ mill:{n:'바람개비',e:'🌬️',cost:20,w:3,d:'🐚+0.8 · 옆 어시장 ×1.5'},
+ light:{n:'등대',e:'🗼',cost:30,w:5,d:'😊+4 · 폭풍·갈매기 막기'}};
+const CH=[
+ {n:'아기 고래',S:8,goal:12,b:['house','market','garden'],ev:0},
+ {n:'풍선 띄우기',S:10,goal:20,b:['house','market','garden','buoy'],ev:1},
+ {n:'우물 파기',S:10,goal:24,b:['house','market','garden','buoy','well'],ev:1},
+ {n:'바람 부는 바다',S:12,goal:30,b:['house','market','garden','buoy','well','mill'],ev:2},
+ {n:'등대 마을',S:14,goal:38,b:['house','market','garden','buoy','well','mill','light'],ev:2},
+ {n:'큰 고래 도시',S:16,goal:48,b:['house','market','garden','buoy','well','mill','light'],ev:3},
+ {n:'끝없는 바다',S:18,goal:0,b:['house','market','garden','buoy','well','mill','light'],ev:3,free:1}];
+const SEAS=['🌸 봄','☀️ 여름','🍂 가을','❄️ 겨울'];
+const LIM=10,FALL=15;
+let save={done:[],best:0};try{save=Object.assign(save,JSON.parse(localStorage.getItem('wt_save'))||{})}catch(e){}
+function saveIt(){try{localStorage.setItem('wt_save',JSON.stringify(save))}catch(e){}}
+// sound
+let AC=null,sndOn=localStorage.getItem('wt_snd')!=='0';
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,v,delay){if(!sndOn||window.__wtSilent)return;const a=ac();if(!a)return;const t=a.currentTime+(delay||0);const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.12,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
+const SFX={build:()=>{tone(392,.1,'triangle',.1);tone(523,.14,'triangle',.1,.08)},sell:()=>tone(330,.15,'triangle',.08),bad:()=>tone(170,.14,'square',.05),
+ warn:()=>tone(440,.12,'square',.04),fall:()=>{tone(300,.5,'sawtooth',.08);tone(120,.5,'sine',.12,.1)},
+ whale:()=>{const a=ac();if(!a||!sndOn||window.__wtSilent)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(420,t+.9);o.frequency.exponentialRampToValueAtTime(220,t+1.8);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.3);g.gain.linearRampToValueAtTime(0,t+1.9);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+2)},
+ win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.1,i*.12)),ev:()=>{tone(587,.2,'triangle',.08);tone(440,.3,'triangle',.08,.15)}};
+let G={state:'menu'};
+function start(ci){
+  ac();const c=CH[ci];
+  G={state:'play',ci,c,S:c.S,slots:new Array(c.S).fill(null),sh:30,fd:8,res:2,hp:0,t:0,season:0,st:0,ev:null,evT:0,ang:0,vis:0,danger:0,sel:c.b[0],spd:1,
+    pops:[],fall:[],sway:0,clearT:0,maxRes:2,bot:G.bot||false,botT:0,rates:{}};
+  ['menu','over','pause'].forEach(i=>$(i).classList.add('hidden'));$('sell').classList.add('hidden');
+  buildCards();hud();tip(c.free?'끝없는 바다! 마음껏 지어 봐요':'목표: 주민 '+c.goal+'명');SFX.whale();
+}
+function arm(i){return i-(G.S-1)/2}
+function torque(slots){let T=0;slots.forEach((b,i)=>{if(b){T+=B[b.k].w*arm(i);if(b.k==='house')T+=(b.pop||0)*.15*arm(i)}});return T}
+function angOf(T){return T*4/G.S}
+function nb(i,k){return(G.slots[i-1]&&G.slots[i-1].k===k?1:0)+(G.slots[i+1]&&G.slots[i+1].k===k?1:0)}
+function econ(){
+  let fd=0,sh=0,hp=0,cap=0,light=0;
+  G.slots.forEach((b,i)=>{if(!b)return;const k=b.k;
+    if(k==='house')cap+=5;
+    if(k==='market'){const m=1+(nb(i,'mill')?.5:0);fd+=1.2*m;sh+=.4*m+.3*nb(i,'house')}
+    if(k==='garden'){const m=nb(i,'well')?1.6:1;fd+=.5*m;hp+=1+nb(i,'house')}
+    if(k==='well')hp+=2;if(k==='mill')sh+=.8;if(k==='light'){hp+=4;light++}});
+  if(G.ev&&G.ev.k==='bloom')fd*=2;
+  return{fd,sh,hp,cap,light};
+}
+function update(dt){
+  if(G.state!=='play')return;
+  G.t+=dt;G.st+=dt;const E=econ();G.rates=E;
+  // seasons/events
+  if(G.st>=45){G.st=0;G.season=(G.season+1)%4;banner(SEAS[G.season]+'이 왔어요');if(G.c.ev)startEvent()}
+  if(G.ev){G.ev.t-=dt;if(G.ev.t<=0)G.ev=null}
+  // economy
+  const eat=G.res*.1;G.fd+=(E.fd-eat)*dt;G.sh+=(E.sh+G.res*.15+.3)*dt;
+  const tiltPen=Math.abs(G.ang)>LIM?Math.min(6,(Math.abs(G.ang)-LIM)*1.2):0;
+  G.hp=E.hp+2-tiltPen-(G.fd<=0?3:0)-(G.ev&&G.ev.k==='storm'&&!E.light?2:0);
+  if(G.fd<=0){G.fd=0;G.res=Math.max(0,G.res-.25*dt)}
+  else if(G.res<E.cap&&G.hp>=G.res/8){G.res=Math.min(E.cap,G.res+(.35+G.hp*.02)*dt)}
+  else if(G.res>E.cap)G.res=Math.max(E.cap,G.res-.5*dt);
+  // distribute residents into houses
+  let left=G.res;G.slots.forEach(b=>{if(b&&b.k==='house'){b.pop=Math.max(0,Math.min(5,left));left-=b.pop}});
+  // tilt
+  const target=angOf(torque(G.slots))+(G.ev&&G.ev.k==='storm'?Math.sin(G.t*1.7)*(E.light?1.5:4):0);
+  G.ang+=(target-G.ang)*Math.min(1,dt*1.5);
+  if(Math.abs(G.ang)>FALL){G.danger+=dt;if(G.danger>2){slide();G.danger=0}}else G.danger=Math.max(0,G.danger-dt);
+  if(Math.abs(G.ang)>LIM){G.warnT=(G.warnT||0)-dt;if(G.warnT<=0){SFX.warn();G.warnT=1}}
+  G.maxRes=Math.max(G.maxRes,G.res);
+  for(const p of G.pops)p.t-=dt;G.pops=G.pops.filter(p=>p.t>0);
+  for(const f of G.fall){f.vy+=600*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.r+=f.vr*dt;f.t-=dt}G.fall=G.fall.filter(f=>f.t>0);
+  if(G.bot){G.botT-=dt;if(G.botT<=0){G.botT=.5;botStep()}}
+  if(!G.c.free&&G.res>=G.c.goal-.001){win();return}
+  if(G.c.free&&G.res>save.best){save.best=Math.floor(G.res);saveIt()}
+  hudT=(hudT||0)-dt;if(hudT<=0){hudT=.2;hud()}
+}
+let hudT=0;
+function startEvent(){
+  const ev=G.c.ev,r=Math.random(),E=econ();SFX.ev();
+  if(r<.4&&ev>=1){G.ev={k:'storm',t:14};banner(E.light?'⛈️ 폭풍! 등대 덕분에 덜 흔들려요':'⛈️ 폭풍이 와요! 고래가 흔들려요')}
+  else if(r<.7&&ev>=1){if(E.light){banner('🐦 갈매기 떼! 등대가 쫓아냈어요')}else{const lost=Math.floor(G.fd*.3);G.fd-=lost;banner('🐦 갈매기 떼가 먹이 '+lost+'개를 훔쳐 갔어요')}}
+  else{G.ev={k:'bloom',t:15};banner('✨ 플랑크톤 잔치! 먹이가 두 배')}
+}
+function slide(){
+  const dir=Math.sign(G.ang);let idx=-1;
+  if(dir>0){for(let i=G.S-1;i>=0;i--)if(G.slots[i]&&B[G.slots[i].k].w>0){idx=i;break}}else{for(let i=0;i<G.S;i++)if(G.slots[i]&&B[G.slots[i].k].w>0){idx=i;break}}
+  if(idx<0)return;const b=G.slots[idx],p=slotPos(idx);G.slots[idx]=null;G.fall.push({e:B[b.k].e,x:p[0],y:p[1],vx:dir*120,vy:-120,r:0,vr:dir*4,t:2});
+  if(b.k==='house')G.res=Math.max(0,G.res-(b.pop||0));G.res=Math.max(0,G.res-1);SFX.fall();banner('😱 '+B[b.k].n+'이(가) 미끄러져 바다에 빠졌어요!');G.lost=(G.lost||0)+1;
+}
+function canBuild(i,k){return G.state==='play'&&!G.slots[i]&&G.sh>=B[k].cost}
+function build(i,k,quiet){if(!canBuild(i,k)){if(!quiet)SFX.bad();return false}G.sh-=B[k].cost;G.slots[i]={k,pop:0,t:G.t};if(!quiet){SFX.build();const p=slotPos(i);G.pops.push({x:p[0],y:p[1]-30,txt:B[k].e+' 완성!',t:1})}hud();return true}
+function sell(i){const b=G.slots[i];if(!b)return false;G.sh+=Math.floor(B[b.k].cost/2);if(b.k==='house')G.res=Math.max(0,G.res-(b.pop||0));G.slots[i]=null;SFX.sell();hud();return true}
+function predAng(i,k){const s=G.slots.slice();s[i]={k,pop:0};return angOf(torque(s))}
+function win(){
+  G.state='won';SFX.win();if(!save.done.includes(G.ci))save.done.push(G.ci);saveIt();
+  const stars=1+(G.t<G.c.goal*9?1:0)+(!G.lost?1:0);G.stars=stars;
+  setTimeout(()=>{showOver('🎉 '+G.c.n+' 완성!','🐋','주민 '+G.c.goal+'명이 고래 등에서 행복하게 살아요<br>'+'⭐'.repeat(stars)+'☆'.repeat(3-stars)+' · '+fmtT(G.t)+(G.lost?' · 빠진 건물 '+G.lost+'개':' · 하나도 안 빠뜨렸어요'),true)},400);
+}
+function fmtT(t){t=Math.floor(t);return(t/60|0)+'분 '+t%60+'초'}
+function showOver(t,e,s,won){$('oT').textContent=t;$('oE').textContent=e;$('oS').innerHTML=s;const r=$('oRow');r.innerHTML='';
+  const add=(txt,f)=>{const b=document.createElement('button');b.className='btn';b.textContent=txt;b.onclick=f;r.appendChild(b)};
+  if(won&&G.ci<CH.length-1)add('다음 장 ▶',()=>start(G.ci+1));add('다시 하기',()=>start(G.ci));add('장 고르기',toMenu);$('over').classList.remove('hidden')}
+// bot
+function botStep(){
+  const E=econ(),k=G.c.b,cnt=x=>G.slots.filter(b=>b&&b.k===x).length,empty=G.slots.filter(b=>!b).length;
+  const fdNet=E.fd-G.res*.1;let want;
+  if(Math.abs(G.ang)>LIM*.6&&k.includes('buoy'))want='buoy';
+  else if(fdNet<.4||G.fd<4)want=k.includes('mill')&&cnt('mill')<1&&cnt('market')>=2?'mill':'market';
+  else if(G.hp<G.res/8+1.5)want=k.includes('light')&&cnt('light')<1?'light':k.includes('well')&&cnt('well')<1?'well':'garden';
+  else if(G.res>=E.cap-1)want='house';
+  else want=empty>2?'house':'garden';
+  if(!k.includes(want))want='market';
+  if(G.sh<B[want].cost)return;
+  if(!empty){
+    let si=-1;
+    if(want!=='garden'){for(let i=0;i<G.S;i++){const b=G.slots[i];if(b&&b.k==='garden'&&G.hp-1-nb(i,'house')>G.res/8+2){si=i;break}}
+      if(si<0)for(let i=0;i<G.S;i++){const b=G.slots[i];if(b&&b.k==='buoy'&&Math.abs(G.ang)<3){si=i;break}}}
+    if(si<0)return;sell(si);
+  }
+  let bi=-1,bs=1e9;
+  for(let i=0;i<G.S;i++){if(G.slots[i])continue;let sc=Math.abs(predAng(i,want));
+    if(want==='market'&&(nb(i,'house')||nb(i,'mill')))sc-=.5;if(want==='mill'&&nb(i,'market'))sc-=1;if(want==='garden'&&(nb(i,'house')||nb(i,'well')))sc-=.5;
+    if(sc<bs){bs=sc;bi=i}}
+  if(bi<0)return;
+  if(want!=='buoy'&&Math.abs(predAng(bi,want))>LIM*.85)return;
+  build(bi,want,true);
+}
+// layout & render
+let WL={};
+function layout(){const port=H>W;WL.cx=W/2;WL.len=Math.min(W*.92,port?W*.95:(H-170)*1.75);WL.h=WL.len*.27;WL.cy=port?H*.45:Math.max(70+WL.h*.75,(H-150)*.52)}
+function slotPos(i){const u=(i+.5)/G.S-.5,ang=G.ang*Math.PI/180,x0=u*WL.len*.78,y0=-WL.h*.48*(1-Math.pow(u*1.5,2)*.55)-4;const ca=Math.cos(ang),sa=Math.sin(ang);return[WL.cx+x0*ca-y0*sa,WL.cy+x0*sa+y0*ca+Math.sin(G.t*.8)*3]}
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=W*DPR|0;cv.height=H*DPR|0;layout()}
+let tt=0;
+function render(){
+  cx.setTransform(DPR,0,0,DPR,0,0);const sky=cx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#bfe9f8');sky.addColorStop(.5,'#8fd3ee');sky.addColorStop(.52,'#3aa3cf');sky.addColorStop(1,'#145d86');cx.fillStyle=sky;cx.fillRect(0,0,W,H);
+  cx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<4;i++){const x=((i*260+tt*8)%(W+200))-100,y=70+i*25;cx.beginPath();cx.ellipse(x,y,50,14,0,0,7);cx.ellipse(x+30,y-8,32,14,0,0,7);cx.fill()}
+  if(G.ev&&G.ev.k==='storm'){cx.fillStyle='rgba(40,50,70,.35)';cx.fillRect(0,0,W,H)}
+  if(!G.slots){drawWhale(0,8);return}
+  drawWhale(G.ang,G.S);
+  // slots
+  const card=B[G.sel];
+  for(let i=0;i<G.S;i++){const p=slotPos(i),b=G.slots[i],sz=Math.min(46,WL.len*.78/G.S*.95);
+    cx.save();cx.translate(p[0],p[1]);cx.rotate(G.ang*Math.PI/180);
+    cx.fillStyle='#c79a5b';cx.beginPath();cx.roundRect(-sz/2,-3,sz,8,3);cx.fill();
+    if(b){cx.font=`${sz*1.05}px sans-serif`;cx.textAlign='center';cx.textBaseline='bottom';cx.fillText(B[b.k].e,0,0);
+      if(b.k==='house'&&b.pop>0){cx.font=`${Math.max(10,sz*.28)}px Jua`;cx.fillStyle='#fff';cx.strokeStyle='#17435e';cx.lineWidth=3;const t='👪'+Math.floor(b.pop);cx.strokeText(t,0,-sz*.85);cx.fillText(t,0,-sz*.85)}}
+    else if(G.state==='play'){const a=Math.abs(predAng(i,G.sel));cx.fillStyle=a<LIM*.7?'#3dbb6a':a<LIM?'#f2b81f':'#e8503a';cx.globalAlpha=.85;cx.beginPath();cx.arc(0,-sz*.35,Math.max(5,sz*.17),0,7);cx.fill();cx.globalAlpha=1;cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke()}
+    cx.restore()}
+  for(const f of G.fall){cx.save();cx.translate(f.x,f.y);cx.rotate(f.r);cx.font='32px sans-serif';cx.textAlign='center';cx.fillText(f.e,0,0);cx.restore()}
+  // tilt gauge
+  const gw=Math.min(220,W*.5),gx=W/2-gw/2,gy=Math.min(WL.cy+WL.h*.6+10,H-205);
+  cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.roundRect(gx,gy,gw,22,11);cx.fill();
+  const z=v=>gw/2+v/(FALL+3)*gw/2;cx.fillStyle='rgba(61,187,106,.35)';cx.fillRect(gx+z(-LIM),gy+3,z(LIM)-z(-LIM),16);
+  cx.fillStyle='rgba(232,80,58,.3)';cx.fillRect(gx+4,gy+3,z(-FALL)-4,16);cx.fillRect(gx+z(FALL),gy+3,gw-4-z(FALL),16);
+  const bx=gx+Math.max(10,Math.min(gw-10,z(G.ang)));cx.fillStyle=Math.abs(G.ang)>LIM?'#e8503a':'#2a87b5';cx.beginPath();cx.arc(bx,gy+11,8,0,7);cx.fill();
+  cx.font='13px Jua';cx.textAlign='center';cx.fillStyle='#fff';cx.fillText('⚖️ 기울기 '+G.ang.toFixed(1)+'°',W/2,gy+40);
+  // goal bar
+  const info=G.c.free?'최고 주민 '+Math.floor(G.maxRes)+'명':'목표 주민 '+Math.floor(G.res)+' / '+G.c.goal;
+  cx.fillText(SEAS[G.season]+' · '+info+' · 🐚 +'+(G.rates.sh+G.res*.15+.3||0).toFixed(1)+'/초 · 🐟 '+((G.rates.fd||0)-G.res*.1>=0?'+':'')+((G.rates.fd||0)-G.res*.1).toFixed(1)+'/초',W/2,gy+60);
+  cx.font='20px Jua';for(const p of G.pops){cx.globalAlpha=Math.min(1,p.t*2);cx.fillStyle='#fff';cx.strokeStyle='#d9572b';cx.lineWidth=4;const y=p.y-(1-p.t)*30;cx.strokeText(p.txt,p.x,y);cx.fillText(p.txt,p.x,y)}cx.globalAlpha=1;
+}
+function drawWhale(angDeg,S){
+  const L=WL.len,h=WL.h,bob=Math.sin((G.t||tt)*.8)*3;cx.save();cx.translate(WL.cx,WL.cy+bob);cx.rotate(angDeg*Math.PI/180);
+  // tail
+  const tw=Math.sin(tt*2)*.15;cx.save();cx.translate(-L*.47,-h*.05);cx.rotate(tw);cx.fillStyle='#3e6f9e';cx.beginPath();cx.moveTo(0,0);cx.quadraticCurveTo(-L*.08,-h*.1,-L*.14,-h*.45);cx.quadraticCurveTo(-L*.09,-h*.05,-L*.15,h*.25);cx.quadraticCurveTo(-L*.06,h*.08,0,h*.12);cx.fill();cx.restore();
+  cx.fillStyle='#4a82b5';cx.beginPath();cx.ellipse(0,0,L*.48,h*.5,0,0,7);cx.fill();
+  cx.fillStyle='#dbe9f2';cx.beginPath();cx.ellipse(L*.05,h*.22,L*.4,h*.25,0,0,Math.PI);cx.fill();
+  cx.strokeStyle='rgba(60,100,140,.5)';cx.lineWidth=2;for(let i=0;i<5;i++){cx.beginPath();cx.moveTo(L*(-.15+i*.08),h*.26);cx.lineTo(L*(-.12+i*.08),h*.46);cx.stroke()}
+  cx.fillStyle='#17435e';cx.beginPath();cx.arc(L*.33,-h*.02,Math.max(3,h*.05),0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(L*.335,-h*.04,Math.max(1,h*.016),0,7);cx.fill();
+  cx.fillStyle='#ff9aa2';cx.globalAlpha=.5;cx.beginPath();cx.ellipse(L*.36,h*.1,h*.07,h*.035,0,0,7);cx.fill();cx.globalAlpha=1;
+  cx.strokeStyle='#17435e';cx.lineWidth=2;cx.beginPath();cx.arc(L*.4,h*.12,h*.06,.3,1.6);cx.stroke();
+  cx.fillStyle='#3e6f9e';cx.beginPath();cx.ellipse(L*.05,h*.4,L*.07,h*.12,.5,0,7);cx.fill();
+  // spout
+  if(Math.sin(tt*.7)>.6){cx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<5;i++){cx.beginPath();cx.arc(L*.3+(i-2)*8,-h*.62-Math.abs(i-2)*-4-((tt*40)%20),5,0,7);cx.fill()}}
+  cx.restore();
+  // water line over whale bottom
+  const wy=WL.cy+h*.18;cx.fillStyle='rgba(30,120,170,.55)';cx.beginPath();cx.moveTo(0,H);cx.lineTo(0,wy);for(let x=0;x<=W;x+=20)cx.lineTo(x,wy+Math.sin(x*.03+tt*2)*4);cx.lineTo(W,H);cx.fill();
+}
+// UI
+function buildCards(){const el=$('cards');el.innerHTML='';for(const k of G.c.b){const b=B[k],d=document.createElement('div');d.className='cd'+(k===G.sel?' sel':'');d.dataset.k=k;
+  d.innerHTML=`<div class="e">${b.e}</div><div class="n">${b.n}</div>🐚${b.cost} · ⚖️${b.w}<br>${b.d}`;d.onclick=()=>{G.sel=k;buildCards();tone(600,.05,'triangle',.06)};el.appendChild(d)}}
+function hud(){if(!G.slots)return;$('hCh').textContent=(G.ci+1<7?G.ci+1+'장 ':'')+G.c.n;$('hSh').textContent=Math.floor(G.sh);$('hFd').textContent=Math.floor(G.fd);
+  $('hRes').textContent=Math.floor(G.res)+'/'+econ().cap;$('hHp').textContent=Math.round(G.hp);$('bSnd').textContent=sndOn?'🔊':'🔇';$('bSpd').textContent=G.spd>1?'▶▶':'▶';
+  document.querySelectorAll('.cd').forEach(d=>d.classList.toggle('poor',G.sh<B[d.dataset.k].cost))}
+let tipT=0;function tip(t){const e=$('tip');e.textContent=t;e.style.opacity=1;clearTimeout(tipT);tipT=setTimeout(()=>e.style.opacity=0,2600)}
+const banner=tip;
+let sellI=-1;
+cv.addEventListener('pointerdown',e=>{
+  if(G.state!=='play')return;ac();$('sell').classList.add('hidden');let bi=-1,bd=1e9;
+  for(let i=0;i<G.S;i++){const p=slotPos(i),d=Math.hypot(e.clientX-p[0],e.clientY-(p[1]-14));if(d<bd){bd=d;bi=i}}
+  const sz=Math.min(46,WL.len*.78/G.S*.95);if(bi<0||bd>Math.max(30,sz*.9))return;
+  if(G.slots[bi]){sellI=bi;const b=B[G.slots[bi].k],s=$('sell');$('sellT').innerHTML=b.e+' '+b.n+'<br>팔면 🐚'+Math.floor(b.cost/2);s.classList.remove('hidden');
+    s.style.left=Math.max(6,Math.min(W-150,e.clientX-70))+'px';s.style.top=Math.max(56,e.clientY-120)+'px';return}
+  if(G.sh<B[G.sel].cost){tip('🐚 조개가 '+(B[G.sel].cost-Math.floor(G.sh))+'개 모자라요');SFX.bad();return}
+  build(bi,G.sel);
+});
+$('sellY').onclick=()=>{if(sellI>=0)sell(sellI);$('sell').classList.add('hidden')};$('sellN').onclick=()=>$('sell').classList.add('hidden');
+function buildMenu(){const el=$('chs');el.innerHTML='';CH.forEach((c,i)=>{const un=i===0||save.done.includes(i-1)||localStorage.getItem('wt_all')==='1',d=save.done.includes(i);const b=document.createElement('button');
+  b.className='ch'+(un?'':' lock')+(d?' done':'');b.innerHTML=(un?'':'🔒 ')+(c.free?'∞ ':i+1+'장 ')+c.n+'<small>'+(c.free?'최고 주민 '+save.best+'명':'주민 '+c.goal+'명 · 자리 '+c.S+'칸'+(d?' ✅':''))+'</small>';
+  b.onclick=()=>{if(un)start(i);else SFX.bad()};el.appendChild(b)})}
+function toMenu(){G={state:'menu'};['over','pause'].forEach(i=>$(i).classList.add('hidden'));$('cards').innerHTML='';buildMenu();$('menu').classList.remove('hidden')}
+$('bMenu').onclick=()=>{if(G.state==='play'){G.state='pause';$('pause').classList.remove('hidden')}};
+$('bRes').onclick=()=>{$('pause').classList.add('hidden');G.state='play'};$('bRestart').onclick=()=>start(G.ci);$('bQuit').onclick=toMenu;
+$('bSpd').onclick=()=>{if(!G.slots)return;G.spd=G.spd>1?1:2.5;hud()};
+$('bSnd').onclick=()=>{sndOn=!sndOn;localStorage.setItem('wt_snd',sndOn?'1':'0');$('bSnd').textContent=sndOn?'🔊':'🔇'};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state==='play')$('bMenu').onclick()});
+addEventListener('resize',resize);
+let lt=performance.now();function loop(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;tt+=dt;if(!window.__wtHold)update(dt*(G.spd||1));render();requestAnimationFrame(loop)}
+resize();buildMenu();requestAnimationFrame(loop);
+window.__wt={B,CH,get G(){return G},start,build,sell,update,econ,torque,predAng,botStep,setBot(v){G.bot=v},
+  fast(sec){window.__wtHold=1;for(let i=0;i<sec*10&&G.state==='play';i++)update(.1);window.__wtHold=0;return G.state},unlockAll(){localStorage.setItem('wt_all','1');buildMenu()}};
+</script>
+</body></html>

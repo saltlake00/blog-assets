@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>디오라마 전시관</title>
+<meta name="description" content="직접 돌려 볼 수 있는 3D 미니어처 디오라마 열두 점을 한곳에 모은 전시관. 골목 동네, 실제 지형, 항구 마을, 지하철역 단면, 도시 실제 건물, 산사, 놀이공원, 논마을, 전통시장, 스키장, 공항, 대학 캠퍼스를 고르면 큰 화면에서 바로 움직인다. 틸트시프트 미니어처, 3D 모형 갤러리.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe6,#12161f);--ink:light-dark(#1d1c1a,#f1ede4);--sub:light-dark(#5d5a54,#a9b0bd);--card:light-dark(#fffdf8,#1b2130);--line:light-dark(#e2dccf,#283044);--acc:#e8873a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1{font:400 clamp(32px,5vw,50px)/1.05 "Do Hyeon",sans-serif;margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin-bottom:14px}
+.top p{margin:4px 0 0;color:var(--sub);max-width:40em}
+#stage{height:min(66vh,640px);border-radius:16px;overflow:hidden;background:#1b2130}
+#stage a{display:flex;align-items:center;justify-content:center;height:100%;color:#f1ede4;font:400 22px "Do Hyeon",sans-serif;text-decoration:none}
+.now{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline;margin:12px 2px 22px}
+.now h2{font:400 28px/1.1 "Do Hyeon",sans-serif;margin:0}
+.now p{margin:0;color:var(--sub);flex:1 1 360px}
+.now a{color:var(--acc);font-weight:700;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;list-style:none;margin:0;padding:0}
+.grid button{all:unset;display:block;cursor:pointer;background:var(--card);border-radius:14px;overflow:hidden;border:2px solid transparent;width:100%;box-sizing:border-box}
+.grid button:hover{border-color:var(--line)}
+.grid button[aria-current=true]{border-color:var(--acc)}
+.grid button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+.grid b{display:block;font:400 21px "Do Hyeon",sans-serif;padding:10px 12px 0}
+.grid span{display:block;padding:2px 12px 12px;color:var(--sub);font-size:14px;line-height:1.45}
+.tag{display:inline-block;font-size:13px;background:var(--acc);color:#1d1c1a;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:2px}
+footer{margin-top:26px;color:var(--sub);font-size:13px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>디오라마 전시관</h1><p>손바닥만 한 세상 열두 점. 고르면 아래 큰 화면에서 바로 움직입니다. 끌어서 돌리고, 시간을 밤으로 돌려 불빛을 켜 보세요.</p></div>
+  </div>
+  <div id="stage" title="디오라마"><a id="fallback" href="golmok/">골목 동네 디오라마 열기</a></div>
+  <div class="now"><h2 id="nowT">골목 동네 디오라마</h2><p id="nowP"></p><a id="nowA" href="golmok/">크게 열기</a></div>
+  <ul class="grid" id="grid"></ul>
+  <footer>실제 건물 자료로 쌓은 흰 건축 모형 <a href="bukchon/">북촌 콘타 모형</a>도 있습니다. 실제 지형은 AWS Terrain Tiles(SRTM 외), 서울 도심 건물·길·물은 <a href="https://overturemaps.org/">Overture Maps</a>(© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자, ODbL) 자료로 만들었습니다. 나머지 장면은 지어낸 동네입니다.</footer>
+</main>
+<script type="module">
+{
+const D = [
+  { k: 'golmok', t: '골목 동네', u: 'golmok/', d: '빌라 옥상의 초록 방수 페인트와 물탱크, 한옥 감나무, 편의점 파라솔, 놀이터. 차와 배달 오토바이, 고양이가 움직입니다.' },
+  { k: 'jihyeong', t: '실제 지형', tag: '실제 자료', u: 'jihyeong/', d: '한라산과 제주 바다 밑, 설악산, 지리산, 북한산, 울릉도, 백두산 천지. 계절, 높이 과장, 등고선을 바꿀 수 있어요.' },
+  { k: 'hanggu', t: '바닷가 항구 마을', u: 'hanggu/', d: '빨간·하얀 등대와 테트라포드, 출렁이는 바다의 고깃배와 갈매기. 밤이면 등대 빛이 돌고 집어등이 켜집니다.' },
+  { k: 'jihacheol', t: '지하철역 단면', u: 'jihacheol/', d: '거리, 대합실, 승강장을 잘라 본 모형. 열차가 들어오면 스크린도어와 열차 문이 함께 열립니다.' },
+  { k: 'dosi', t: '도시 실제 건물', tag: '실제 자료', u: 'dosi/', d: '여의도, 잠실, 광화문, 부산 해운대의 건물 1만여 동을 실제 높이로. 밤에는 창문 불빛이 켜지고 큰길에 차가 다닙니다.' },
+  { k: 'sansa', t: '산사의 사계절', u: 'sansa/', d: '일주문, 범종각, 석탑, 대웅전. 봄 연등, 여름 연꽃, 가을 단풍, 겨울 눈. 범종이 12초마다 울립니다.' },
+  { k: 'nori', t: '놀이공원', u: 'nori/', d: '관람차, 회전목마, 롤러코스터, 바이킹, 자이로드롭, 회전그네. 해가 지면 전구가 켜지고 불꽃놀이가 터집니다.' },
+  { k: 'nonmaeul', t: '논마을의 사계절', u: 'nonmaeul/', d: '계단식 논의 물논, 초록 벼와 백로, 황금 들판과 허수아비, 흰 곤포와 굴뚝 연기. 여름 밤엔 반딧불.' },
+  { k: 'sijang', t: '전통시장', u: 'sijang/', d: '아케이드 지붕 아래 과일, 생선, 떡, 분식 가게. 떡볶이 김이 오르고 밤엔 줄 전구가 켜집니다.' },
+  { k: 'ski', t: '겨울 스키장', u: 'ski/', d: '슬로프 세 줄과 체어리프트, 곤돌라, 스키어들. 밤이 되면 조명탑이 켜지고 야간 스키가 시작됩니다.' },
+  { k: 'gonghang', t: '공항', u: 'gonghang/', d: '여객기가 내려앉아 탑승교에 붙었다가 다시 날아오릅니다. 밤에는 활주로 등과 관제탑이 빛나요.' },
+  { k: 'campus', t: '대학 캠퍼스', u: 'campus/', d: '시계탑 본관 앞 벚꽃길에 꽃잎이 날리고, 운동장에선 공을 차고, 연못엔 오리가 떠 있어요.' },
+];
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+$('grid').innerHTML = D.map(x => `<li><button data-k="${x.k}" aria-current="false"><img src="img/${x.k}.jpg" alt="${esc(x.t)} 디오라마 미리보기" loading="lazy" width="640" height="400"><b>${esc(x.t)}${x.tag ? `<em class="tag">${x.tag}</em>` : ''}</b><span>${esc(x.d)}</span></button></li>`).join('');
+let view = null;
+async function show(k, scroll) {
+  const x = D.find(v => v.k === k) || D[0];
+  $('nowT').textContent = x.t; $('nowP').textContent = x.d; $('nowA').href = x.u;
+  if ($('fallback')) { $('fallback').href = x.u; $('fallback').textContent = x.t + ' 열기'; }
+  document.querySelectorAll('#grid button').forEach(b => b.setAttribute('aria-current', b.dataset.k === x.k ? 'true' : 'false'));
+  let f = $('stage').querySelector('iframe');
+  if (!f) { $('stage').textContent = ''; f = document.createElement('iframe'); f.title = '디오라마'; f.allow = 'fullscreen'; f.style.cssText = 'width:100%;height:100%;border:0;display:block'; $('stage').appendChild(f); }
+  if (f.getAttribute('src') !== x.u) f.src = x.u;
+  if (location.hash.slice(1) !== x.k) history.replaceState(null, '', '#' + x.k);
+  if (scroll) $('stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+$('grid').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) show(b.dataset.k, true); });
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+show(location.hash.slice(1) || 'golmok');
+}
+</script>
+</body>
+</html>

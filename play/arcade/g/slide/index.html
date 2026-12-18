@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>잠수함 빼내기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#041a26;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#021018b8;backdrop-filter:blur(3px);z-index:5;overflow:auto}
+#ov.off{display:none}
+.panel{background:linear-gradient(#173f55,#08202e);border:1px solid #ffffff22;border-radius:22px;padding:20px;max-width:480px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(36px,10vw,54px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff2a8,#ffc24d);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9c8d8;margin:8px 0;line-height:1.5}
+.btn{min-height:48px;padding:8px 20px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer}
+.btn.go{background:linear-gradient(#ffe08a,#ffb84d);color:#3a2000;border:none;box-shadow:0 4px 0 #b8801a}
+.lv{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
+.lv button{aspect-ratio:1;border-radius:11px;border:1px solid #fff3;background:#ffffff14;color:#fff;font:400 16px 'Jua';cursor:pointer;padding:0;line-height:1.05}
+.lv button small{display:block;font-size:10px;color:#ffd66b}
+.lv button:disabled{opacity:.3}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;justify-content:center;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));z-index:3}
+#bar button{height:48px;padding:0 16px;border-radius:14px;border:1px solid #fff3;background:#ffffff14;color:#fff;font:400 17px 'Jua';cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar"><button id="bUndo">↶ 되돌리기</button><button id="bReset">처음부터</button><button id="bHint">힌트</button><button id="bMenu">☰</button></div>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const LEVELS=[{"d":3,"p":[[2,2,2,1],[1,2,2,1],[2,4,2,0],[2,1,3,0],[5,1,2,1],[1,0,2,0],[4,2,2,1],[1,5,2,0],[3,2,2,1]]},{"d":3,"p":[[2,0,2,1],[5,1,2,1],[4,3,2,0],[1,3,2,0],[5,4,2,1],[2,2,2,0],[3,3,3,1],[3,0,3,0],[0,0,2,0]]},{"d":4,"p":[[2,0,2,1],[0,3,2,1],[1,3,3,1],[4,0,2,0],[4,5,2,0],[3,3,2,1],[5,2,3,1],[0,2,3,0],[3,0,2,1]]},{"d":4,"p":[[2,1,2,1],[0,2,3,1],[1,3,2,0],[4,4,2,1],[5,3,2,1],[5,1,2,1],[3,0,3,0],[0,5,3,0],[1,0,2,0]]},{"d":5,"p":[[2,2,2,1],[0,4,2,0],[3,2,2,1],[0,5,3,0],[5,3,3,1],[0,3,2,0],[5,1,2,1],[0,0,2,0],[4,0,2,0]]},{"d":5,"p":[[2,1,2,1],[0,3,2,0],[3,2,2,0],[1,5,3,0],[5,1,3,1],[4,4,2,1],[0,0,2,1],[3,3,2,1],[0,4,2,0],[5,4,2,1]]},{"d":6,"p":[[2,2,2,1],[4,2,2,0],[1,0,3,1],[3,0,2,1],[0,3,2,0],[1,5,3,0],[1,4,2,0],[4,3,3,1]]},{"d":6,"p":[[2,1,2,1],[1,0,2,1],[0,2,2,0],[1,4,2,0],[0,3,2,1],[4,4,2,0],[2,5,3,0],[5,2,2,1],[3,0,2,0]]},{"d":6,"p":[[2,1,2,1],[1,5,3,0],[3,0,2,0],[5,3,3,1],[3,1,2,0],[3,3,2,1],[3,2,3,0],[4,3,3,1]]},{"d":7,"p":[[2,0,2,1],[3,3,2,0],[0,1,3,1],[5,0,2,1],[1,2,2,0],[5,2,2,1],[4,4,2,0],[1,3,2,0],[0,0,2,0],[3,1,2,1]]},{"d":7,"p":[[2,0,2,1],[4,3,3,1],[3,2,2,0],[1,4,3,0],[3,1,2,0],[5,1,2,1],[3,0,2,0],[2,3,2,0]]},{"d":7,"p":[[2,0,2,1],[0,2,3,1],[3,2,2,1],[4,4,2,0],[1,5,3,0],[4,1,2,1],[2,4,2,0],[1,0,2,1],[1,2,2,0],[5,0,2,1]]},{"d":8,"p":[[2,1,2,1],[0,2,2,1],[4,3,2,1],[1,4,3,0],[3,0,2,0],[5,2,3,1],[2,3,2,0],[4,1,2,1],[0,0,2,1]]},{"d":8,"p":[[2,0,2,1],[4,0,2,0],[1,5,2,0],[0,0,2,1],[4,4,2,1],[2,3,3,0],[4,2,2,0],[1,4,3,0],[5,4,2,1]]},{"d":8,"p":[[2,0,2,1],[0,4,2,1],[5,0,3,1],[0,2,2,0],[3,5,2,0],[1,5,2,0],[4,0,2,1],[4,2,2,1],[1,4,3,0],[0,3,2,0],[3,0,3,1]]},{"d":9,"p":[[2,2,2,1],[0,4,2,1],[0,0,2,1],[1,1,2,1],[2,4,2,0],[3,1,3,0],[5,2,2,1],[3,5,2,0],[4,2,3,1],[0,3,2,0]]},{"d":9,"p":[[2,1,2,1],[4,4,2,0],[0,5,3,0],[3,0,2,0],[2,4,2,0],[0,3,2,1],[5,2,2,1],[2,3,3,0],[3,2,2,0],[0,1,2,0],[1,2,3,1],[1,0,2,0]]},{"d":9,"p":[[2,2,2,1],[4,1,2,0],[1,4,3,0],[4,3,3,1],[1,1,2,0],[1,5,2,0],[3,2,2,0],[0,0,2,0],[5,2,2,1]]},{"d":11,"p":[[2,0,2,1],[5,0,3,1],[0,2,2,1],[1,2,3,0],[1,3,2,1],[3,4,2,1],[0,1,2,0],[2,3,2,0],[4,1,2,1],[0,5,3,0]]},{"d":11,"p":[[2,0,2,1],[1,3,2,1],[3,1,2,0],[0,5,3,0],[5,2,2,1],[1,1,2,1],[3,4,2,1],[4,4,2,1],[0,1,2,1],[3,0,2,0],[0,0,2,0],[2,3,2,0]]},{"d":11,"p":[[2,0,2,1],[0,2,2,1],[1,0,3,1],[3,0,3,0],[3,2,2,0],[5,1,2,1],[3,4,2,1],[0,4,2,0],[5,3,2,1],[3,3,2,0],[3,1,2,0],[0,0,2,1],[1,3,2,0]]},{"d":11,"p":[[2,0,2,1],[3,3,2,1],[4,2,3,1],[0,1,3,1],[5,2,3,1],[1,3,2,1],[0,4,2,1],[1,5,2,0],[3,0,3,0],[3,1,2,0],[3,5,2,0],[1,0,2,1],[1,2,2,0]]},{"d":11,"p":[[2,0,2,1],[1,0,2,1],[4,2,2,1],[1,4,2,0],[3,1,2,0],[1,3,2,0],[4,4,2,1],[5,0,3,1],[0,5,2,0],[0,3,2,1],[3,0,2,0],[0,1,2,1]]},{"d":11,"p":[[2,0,2,1],[4,1,2,1],[2,3,2,0],[2,5,3,0],[4,3,2,1],[0,4,2,1],[1,2,2,1],[3,0,2,1],[0,0,2,0],[0,1,3,1],[5,3,3,1],[1,4,2,1],[2,4,2,0]]},{"d":12,"p":[[2,1,2,1],[3,0,2,1],[0,0,2,0],[4,0,2,0],[3,5,2,0],[0,3,3,0],[3,2,2,0],[3,3,2,1],[1,4,2,1],[5,3,2,1],[5,1,2,1],[0,4,2,1]]},{"d":12,"p":[[2,1,2,1],[3,2,3,1],[4,2,2,0],[1,1,2,1],[1,3,2,0],[4,5,2,0],[0,4,3,0],[2,0,2,0],[4,3,2,1],[5,0,2,1],[0,0,2,1],[0,2,2,1]]},{"d":12,"p":[[2,0,2,1],[4,4,2,0],[5,1,3,1],[1,2,3,0],[3,3,3,1],[0,1,3,1],[4,1,3,1],[1,3,2,0]]},{"d":12,"p":[[2,0,2,1],[4,4,2,1],[3,1,2,1],[0,5,3,0],[1,3,2,1],[3,3,2,0],[5,0,3,1],[1,0,3,1],[0,1,3,1],[5,4,2,1],[4,1,2,1],[2,4,2,0],[3,0,2,0]]},{"d":13,"p":[[2,1,2,1],[1,4,2,1],[4,2,2,0],[2,3,2,0],[5,4,2,1],[3,1,2,1],[2,5,3,0],[4,3,2,1],[0,0,2,0],[0,1,2,1],[2,0,2,0],[0,3,2,0]]},{"d":13,"p":[[2,0,2,1],[2,3,3,0],[4,1,2,1],[0,2,3,0],[3,4,2,0],[0,5,2,0],[0,4,2,0],[0,1,2,0],[3,0,2,0]]},{"d":14,"p":[[2,0,2,1],[0,2,2,0],[4,1,2,0],[1,5,3,0],[1,3,3,0],[4,3,2,1],[4,2,2,0],[3,0,2,0],[1,4,3,0]]},{"d":14,"p":[[2,2,2,1],[4,4,2,1],[4,0,2,1],[0,2,2,1],[2,1,2,0],[4,3,2,0],[2,0,2,0],[0,5,3,0],[1,4,3,0],[1,0,2,1],[4,2,2,0]]},{"d":15,"p":[[2,0,2,1],[4,2,2,0],[2,2,2,0],[1,4,2,1],[4,5,2,0],[4,0,2,0],[0,2,2,1],[0,1,2,0],[3,3,2,1],[4,3,2,0],[1,3,2,0],[2,5,2,0]]},{"d":16,"p":[[2,0,2,1],[1,2,2,0],[0,5,3,0],[4,2,2,1],[1,3,2,0],[5,4,2,1],[4,4,2,1],[3,3,2,1],[4,0,2,0],[0,0,3,1]]},{"d":16,"p":[[2,0,2,1],[1,5,3,0],[3,1,2,0],[3,2,2,0],[5,4,2,1],[1,3,2,0],[0,1,3,1],[3,0,2,0],[5,0,3,1],[4,3,2,1],[1,2,2,0]]},{"d":16,"p":[[2,1,2,1],[1,4,3,0],[5,4,2,1],[1,0,3,0],[0,3,2,0],[0,0,2,1],[4,0,2,1],[3,1,3,1],[0,5,2,0],[0,2,2,0],[4,3,2,0]]},{"d":17,"p":[[2,2,2,1],[3,4,2,0],[2,0,2,0],[4,1,2,0],[0,5,2,0],[3,2,3,0],[0,0,3,1],[0,4,2,0],[1,1,2,0],[3,3,3,0],[5,4,2,1],[2,5,3,0],[1,2,2,1]]},{"d":17,"p":[[2,0,2,1],[1,4,2,1],[1,2,2,0],[5,2,2,1],[1,3,3,0],[4,3,2,1],[3,0,3,0],[3,2,2,0],[3,5,2,0],[0,2,2,1],[0,1,2,0],[2,4,2,0]]},{"d":17,"p":[[2,1,2,1],[2,3,2,0],[3,2,2,0],[5,1,2,1],[5,4,2,1],[1,1,2,1],[2,5,2,0],[3,0,2,0],[0,1,3,1],[0,0,2,0],[4,4,2,1],[1,4,3,0],[3,1,2,0]]},{"d":18,"p":[[2,0,2,1],[1,2,2,0],[4,3,2,0],[4,1,2,1],[2,3,2,0],[3,4,3,0],[0,1,3,1],[0,5,2,0],[0,4,2,0],[3,1,2,1],[2,5,2,0],[5,0,2,1],[3,0,2,0]]},{"d":20,"p":[[2,0,2,1],[2,4,2,0],[0,3,2,0],[0,4,2,1],[1,2,3,0],[1,5,2,0],[4,1,2,1],[4,0,2,0],[5,1,3,1],[4,4,2,0],[2,3,2,0],[3,5,2,0]]},{"d":21,"p":[[2,0,2,1],[1,5,3,0],[4,3,2,0],[2,2,2,0],[1,0,3,1],[0,4,2,0],[0,3,2,0],[4,4,2,1],[2,4,2,0],[3,0,2,0],[5,4,2,1]]},{"d":21,"p":[[2,1,2,1],[0,2,2,0],[0,5,3,0],[4,1,2,0],[5,2,2,1],[4,0,2,0],[3,2,2,1],[4,3,3,1],[3,0,2,1],[0,0,2,0],[1,4,3,0],[0,3,2,1]]},{"d":21,"p":[[2,0,2,1],[0,5,2,0],[4,5,2,0],[4,0,2,0],[0,1,2,0],[4,1,3,1],[0,3,2,1],[0,2,2,0],[3,0,2,1],[1,4,2,0],[4,4,2,0]]},{"d":21,"p":[[2,0,2,1],[1,4,3,0],[4,1,2,1],[0,3,2,1],[4,0,2,0],[1,0,2,1],[1,2,2,0],[3,3,2,0],[3,5,2,0],[5,3,3,1],[0,0,3,1],[1,5,2,0]]},{"d":22,"p":[[2,1,2,1],[1,0,2,0],[3,3,2,1],[0,3,3,0],[1,4,2,0],[3,2,3,0],[4,3,2,1],[0,0,2,1],[0,5,3,0]]},{"d":26,"p":[[2,0,2,1],[1,2,2,0],[0,1,2,0],[4,2,2,1],[3,4,3,0],[3,1,2,1],[5,0,3,1],[0,4,2,1],[3,0,2,0],[4,5,2,0],[1,3,2,1],[1,5,2,0],[0,2,2,1]]}];
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;const rnd=(a,b)=>a+Math.random()*(b-a);
+const SK='sub_escape_v1';let save;try{save=Object.assign({stars:{},muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={stars:{},muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+let W,H,DPR,cell,ox,oy;function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;const top=90,bot=76;cell=Math.floor(Math.min((W-60)/6,(H-top-bot)/6,90));ox=Math.floor((W-cell*6)/2);oy=Math.floor(top+(H-top-bot-cell*6)/2)}
+addEventListener('resize',resize);resize();
+let state='menu',li=0,ps=[],hist=[],moves=0,drag=null,T=0,exitT=0,parts=[],hintP=null;
+function load(i){li=i;ps=LEVELS[i].p.map(p=>({r:p[0],c:p[1],len:p[2],h:p[3],vr:p[0],vc:p[1],seed:Math.random()*99}));hist=[];moves=0;state='play';exitT=0;hintP=null;closeOv()}
+function occ(skip){const g=new Int8Array(36).fill(-1);ps.forEach((p,i)=>{if(i===skip)return;for(let k=0;k<p.len;k++){const r=p.r+(p.h?0:k),c=p.c+(p.h?k:0);g[r*6+c]=i}});return g}
+function range(i){const p=ps[i],g=occ(i);let lo=0,hi=0;if(p.h){while(p.c-lo-1>=0&&g[p.r*6+p.c-lo-1]===-1)lo++;while(p.c+p.len+hi<6&&g[p.r*6+p.c+p.len+hi]===-1)hi++;if(i===0&&p.c+p.len+hi===6)hi+=3}else{while(p.r-lo-1>=0&&g[(p.r-lo-1)*6+p.c]===-1)lo++;while(p.r+p.len+hi<6&&g[(p.r+p.len+hi)*6+p.c]===-1)hi++}return [-lo,hi]}
+function toG(e){return [(e.clientX-ox)/cell,(e.clientY-oy)/cell]}
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play')return;const [x,y]=toG(e);for(let i=ps.length-1;i>=0;i--){const p=ps[i];const w=p.h?p.len:1,h=p.h?1:p.len;if(x>=p.c&&x<p.c+w&&y>=p.r&&y<p.r+h){const [lo,hi]=range(i);drag={i,sx:x,sy:y,lo,hi,r0:p.r,c0:p.c};tone(400,.04,'triangle',.03);return}}});
+addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=toG(e);const p=ps[drag.i];const d=p.h?x-drag.sx:y-drag.sy;const cd=Math.max(drag.lo,Math.min(drag.hi,d));if(p.h)p.vc=drag.c0+cd;else p.vr=drag.r0+cd});
+addEventListener('pointerup',()=>{if(!drag)return;const p=ps[drag.i];let d=Math.round(p.h?p.vc-drag.c0:p.vr-drag.r0);d=Math.max(drag.lo,Math.min(drag.hi,d));
+ if(drag.i===0&&p.c+d+p.len>6){// exit!
+  hist.push(ps.map(q=>[q.r,q.c]));moves++;p.c=6-p.len;state='exit';exitT=0;tone(523,.2,'triangle',.06);tone(784,.3,'triangle',.06,1,.12);drag=null;return}
+ if(d!==0){hist.push(ps.map(q=>[q.r,q.c]));if(p.h)p.c+=d;else p.r+=d;moves++;tone(300+Math.random()*80,.07,'sine',.05,.8);hintP=null}drag=null});
+$('bUndo').onclick=()=>{if(state!=='play'||!hist.length)return;const h=hist.pop();ps.forEach((q,i)=>{q.r=h[i][0];q.c=h[i][1]});moves--;tone(500,.05,'triangle',.03);hintP=null};
+$('bReset').onclick=()=>{if(state==='play')load(li)};
+$('bMenu').onclick=menu;
+$('bHint').onclick=()=>{if(state!=='play')return;const mv=solveNext();if(mv){hintP=mv;tone(880,.15,'sine',.04)}};
+function solveNext(){// BFS from current, return first move {i,d}
+ const start=ps.map(p=>[p.r,p.c]);const key=s=>s.map(x=>x[0]*6+x[1]).join(',');const seen=new Map();seen.set(key(start),null);let q=[start];
+ while(q.length){const nq=[];for(const s of q){if(s[0][1]+ps[0].len===6){// backtrack
+     let k=key(s),path=[];while(seen.get(k)){const pr=seen.get(k);path.unshift(pr.mv);k=pr.k}return path[0]||{i:0,d:1}}
+   const g=new Int8Array(36).fill(-1);s.forEach((x,i)=>{for(let k=0;k<ps[i].len;k++){g[(x[0]+(ps[i].h?0:k))*6+x[1]+(ps[i].h?k:0)]=i}});
+   for(let i=0;i<s.length;i++){const p=ps[i];for(const dd of[-1,1]){let st=1;while(true){const nr=s[i][0]+(p.h?0:dd*st),nc=s[i][1]+(p.h?dd*st:0);const er=p.h?nr:(dd>0?nr+p.len-1:nr),ec=p.h?(dd>0?nc+p.len-1:nc):nc;if(er<0||ec<0||er>5||ec>5||g[er*6+ec]!==-1)break;const ns=s.slice();ns[i]=[nr,nc];const k=key(ns);if(!seen.has(k)){seen.set(k,{k:key(s),mv:{i,d:dd*st}});nq.push(ns)}st++}}}}q=nq;if(seen.size>300000)return null}return null}
+function win(){state='won';const opt=LEVELS[li].d;const st=moves<=opt?3:moves<=opt+Math.ceil(opt*.5)?2:1;save.stars[li]=Math.max(save.stars[li]|0,st);persist();[0,4,7,12,16].forEach((n,i)=>tone(523*Math.pow(2,n/12),.22,'triangle',.06,1,i*.08));
+ ov(`<h2>잠수함이 빠져나갔어요!</h2><div style="font-size:42px;color:#ffd66b;letter-spacing:8px">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><p>${moves}번 움직임 · 가장 짧은 풀이 ${opt}번</p>${li<LEVELS.length-1?'<button class="btn go" id="n">다음 단계</button>':'<p>마지막 단계까지 모두 풀었어요!</p>'}<button class="btn" id="m">단계 목록</button>`,()=>{if($('n'))$('n').onclick=()=>load(li+1);$('m').onclick=menu})}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function closeOv(){$('ov').className='off'}
+function menu(){state='menu';let html='';const total=Object.values(save.stars).reduce((a,b)=>a+b,0);for(let i=0;i<LEVELS.length;i++){const open=i<6||save.stars[i-1]||save.stars[i-2]||save.stars[i-3];const s=save.stars[i]|0;html+=`<button data-l="${i}" ${open?'':'disabled'}>${i+1}<small>${s?'★'.repeat(s):open?'':'🔒'}</small></button>`}
+ ov(`<h1>잠수함 빼내기</h1><p>노란 잠수함을 오른쪽 출구로 내보내요. 바위와 통나무는 놓인 방향으로만 밀 수 있어요. 적게 움직일수록 별이 많아요.</p><p>별 ${total} / ${LEVELS.length*3}</p><div class="lv">${html}</div><button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ai();load(+b.dataset.l)});$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+// ===== draw =====
+function piece(p,i){const x=ox+p.vc*cell,y=oy+p.vr*cell,w=(p.h?p.len:1)*cell,h=(p.h?1:p.len)*cell;const pad=cell*.07;ctx.save();
+ if(i===0){// submarine
+  const cx=x+w/2,cy=y+h/2;ctx.fillStyle='#ffc93d';ctx.beginPath();ctx.ellipse(cx,cy+h*.04,w/2-pad,h*.34,0,0,TAU);ctx.fill();ctx.fillStyle='#e8a820';ctx.fillRect(cx-w*.08,y+pad+h*.05,w*.2,h*.22);ctx.fillStyle='#ffc93d';ctx.fillRect(cx-w*.1,y+pad+h*.12,w*.24,h*.14);ctx.fillStyle='#8a6a10';ctx.fillRect(cx+w*.04,y+pad,w*.03,h*.14);
+  for(const k of[-.22,0,.22]){ctx.fillStyle='#2a6a8a';ctx.beginPath();ctx.arc(cx+k*w,cy+h*.04,h*.1,0,TAU);ctx.fill();ctx.fillStyle='#9fe0ff';ctx.beginPath();ctx.arc(cx+k*w-h*.03,cy+h*.01,h*.04,0,TAU);ctx.fill()}
+  ctx.fillStyle='#c08a10';ctx.beginPath();ctx.moveTo(x+pad,cy+h*.04);ctx.lineTo(x+pad-cell*.08,cy-h*.18);ctx.lineTo(x+pad-cell*.08,cy+h*.26);ctx.fill();
+  const pr=T*20;ctx.strokeStyle='#8a6a10';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+pad-cell*.1,cy+h*.04+Math.sin(pr)*h*.15);ctx.lineTo(x+pad-cell*.1,cy+h*.04-Math.sin(pr)*h*.15);ctx.stroke()}
+ else if(p.len===3||!p.h&&p.len===2&&(p.seed|0)%2){// kelp log / stone pillar
+  const g=ctx.createLinearGradient(x,y,x+(p.h?0:w),y+(p.h?h:0));g.addColorStop(0,'#8a6a4a');g.addColorStop(1,'#5a4028');ctx.fillStyle=g;ctx.beginPath();ctx.roundRect?ctx.roundRect(x+pad,y+pad,w-pad*2,h-pad*2,cell*.2):ctx.rect(x+pad,y+pad,w-pad*2,h-pad*2);ctx.fill();
+  ctx.strokeStyle='rgba(40,25,10,.4)';ctx.lineWidth=2;for(let k=1;k<4;k++){ctx.beginPath();if(p.h){ctx.moveTo(x+pad+4,y+h*k/4);ctx.lineTo(x+w-pad-4,y+h*k/4+Math.sin(k+p.seed)*3)}else{ctx.moveTo(x+w*k/4,y+pad+4);ctx.lineTo(x+w*k/4+Math.sin(k+p.seed)*3,y+h-pad-4)}ctx.stroke()}
+  ctx.strokeStyle='#4a9a5a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+w*.3,y+h*.3);ctx.quadraticCurveTo(x+w*.35+Math.sin(T*2+p.seed)*4,y+h*.1,x+w*.4,y+pad);ctx.stroke()}
+ else{// stone
+  const g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,'#8a96a2');g.addColorStop(1,'#56626e');ctx.fillStyle=g;ctx.beginPath();ctx.roundRect?ctx.roundRect(x+pad,y+pad,w-pad*2,h-pad*2,cell*.28):ctx.rect(x+pad,y+pad,w-pad*2,h-pad*2);ctx.fill();ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.ellipse(x+w*.35,y+h*.3,w*.18,h*.08,-.3,0,TAU);ctx.fill();
+  ctx.fillStyle=['#ff9ad5','#ffb36b','#4ff0d0','#c79bff'][(p.seed|0)%4];ctx.beginPath();ctx.arc(x+w*.72,y+h*.72,cell*.07,0,TAU);ctx.fill()}
+ // direction hint arrows
+ ctx.fillStyle='rgba(255,255,255,.25)';if(i!==0){if(p.h){for(const s of[-1,1]){const ax=s<0?x+pad*2.5:x+w-pad*2.5,ay=y+h/2;ctx.beginPath();ctx.moveTo(ax+s*5,ay);ctx.lineTo(ax-s*2,ay-5);ctx.lineTo(ax-s*2,ay+5);ctx.fill()}}else{for(const s of[-1,1]){const ax=x+w/2,ay=s<0?y+pad*2.5:y+h-pad*2.5;ctx.beginPath();ctx.moveTo(ax,ay+s*5);ctx.lineTo(ax-5,ay-s*2);ctx.lineTo(ax+5,ay-s*2);ctx.fill()}}}
+ ctx.restore()}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e4a62');g.addColorStop(1,'#031620');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<20;i++){const x=(i*131)%W,y=H-((T*16+i*211)%(H+40));ctx.strokeStyle='rgba(255,255,255,.08)';ctx.beginPath();ctx.arc(x+Math.sin(T+i)*6,y,2+i%4,0,TAU);ctx.stroke()}
+ if(state==='menu'&&!ps.length)return;
+ // board
+ ctx.fillStyle='#0a2c3c';ctx.beginPath();ctx.roundRect?ctx.roundRect(ox-12,oy-12,cell*6+24,cell*6+24,18):ctx.rect(ox-12,oy-12,cell*6+24,cell*6+24);ctx.fill();
+ ctx.fillStyle='#c8b080';ctx.fillRect(ox,oy,cell*6,cell*6);for(let r=0;r<6;r++)for(let c=0;c<6;c++){ctx.fillStyle=(r+c)%2?'rgba(0,0,0,.05)':'rgba(255,255,255,.04)';ctx.fillRect(ox+c*cell,oy+r*cell,cell,cell)}
+ // exit gap
+ ctx.fillStyle='#0e4a62';ctx.fillRect(ox+cell*6,oy+cell*2+4,16,cell-8);ctx.fillStyle=`rgba(255,214,107,${.6+.4*Math.sin(T*4)})`;const ex=ox+cell*6+3,ey=oy+cell*2.5;ctx.beginPath();ctx.moveTo(ex,ey-8);ctx.lineTo(ex+11,ey);ctx.lineTo(ex,ey+8);ctx.fill();
+ // hint highlight
+ if(hintP){const p=ps[hintP.i];const tc=p.h?p.c+hintP.d:p.c,tr=p.h?p.r:p.r+hintP.d;ctx.strokeStyle=`rgba(255,214,107,${.5+.4*Math.sin(T*6)})`;ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.strokeRect(ox+tc*cell+3,oy+tr*cell+3,(p.h?p.len:1)*cell-6,(p.h?1:p.len)*cell-6);ctx.setLineDash([])}
+ ps.forEach((p,i)=>{if(!drag||drag.i!==i){p.vr+=(p.r-p.vr)*Math.min(1,dt*18);p.vc+=(p.c-p.vc)*Math.min(1,dt*18)}});
+ if(state==='exit'){exitT+=dt;ps[0].vc+=dt*cell*.12*Math.min(1,exitT*3)*2;if(Math.random()<.5)parts.push({x:ox+ps[0].vc*cell,y:oy+(ps[0].vr+.5)*cell+rnd(-6,6),vx:rnd(-40,-10),vy:rnd(-20,20),t:0,life:.6});if(exitT>1.1)win()}
+ ctx.save();ctx.beginPath();ctx.rect(ox-12,oy-12,cell*6+24+(state==='exit'?W:0),cell*6+24);ctx.clip();ps.forEach((p,i)=>piece(p,i));ctx.restore();
+ for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.strokeStyle=`rgba(255,255,255,${.6*(1-p.t/p.life)})`;ctx.beginPath();ctx.arc(p.x,p.y,3,0,TAU);ctx.stroke()}parts=parts.filter(p=>p.t<p.life);
+ ctx.font="400 22px Jua, sans-serif";ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#cfe';ctx.fillText((li+1)+'단계',ox,oy-40);ctx.textAlign='right';ctx.fillStyle='#ffd66b';ctx.fillText(moves+'번 · 최소 '+LEVELS[li].d+'번',ox+cell*6,oy-40)}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;draw(dt);requestAnimationFrame(frame)}
+window.__sl={get state(){return state},get ps(){return ps},get moves(){return moves},LEVELS,load,solveNext,apply:(m)=>{const p=ps[m.i];hist.push(ps.map(q=>[q.r,q.c]));if(m.i===0&&p.c+m.d+p.len>=6&&p.r===2&&p.c+m.d+p.len===6){p.c+=m.d;moves++;state='exit';return}if(p.h)p.c+=m.d;else p.r+=m.d;moves++}};
+menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

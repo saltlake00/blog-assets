@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>심해 신호 해독</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#050f24;color:#e6f2ff;font-family:'Gowun Dodum',sans-serif;touch-action:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#top{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;z-index:2;pointer-events:none}
+.pill{font-family:Jua;background:#12224acc;border-radius:14px;padding:5px 10px;font-size:15px}.sp{flex:1}
+button{font-family:Jua;border:0;border-radius:12px;background:#3a5bb0;color:#fff;font-size:15px;padding:7px 11px;cursor:pointer;box-shadow:0 3px 0 #24397a;pointer-events:auto}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #24397a}button:disabled{opacity:.45}
+button.on{background:#ffd76a;color:#2a2200;box-shadow:0 3px 0 #b8952a}
+#bot{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px;justify-content:center;flex-wrap:wrap;z-index:2;pointer-events:none}
+#msg{position:absolute;left:10px;right:10px;text-align:center;font-size:14px;z-index:2;pointer-events:none;color:#cfe6ff;min-height:20px}
+.ov{position:absolute;inset:0;background:#020818cc;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}.ov.on{display:flex}
+.card{background:linear-gradient(#1b2f66,#0d1a3d);border:2px solid #7f9cff;border-radius:18px;padding:18px;max-width:460px;width:100%;text-align:center;box-shadow:0 10px 30px #0008;max-height:100%;overflow:auto}
+.card h1,.card h2{font-family:Jua;font-weight:normal;margin:0 0 8px;color:#ffe9a8}.card h1{font-size:26px}.card h2{font-size:24px}
+.card p{margin:6px 0;line-height:1.5;font-size:14px}.small{font-size:13px;opacity:.85}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
+#grid button{padding:7px 2px;font-size:16px;line-height:1.1}#grid button small{display:block;font-size:10px;font-family:'Gowun Dodum';margin-top:2px}
+#grid button.lock{background:#3a3f5c;opacity:.6}#grid .wide{grid-column:span 6;background:#2e9a8a;box-shadow:0 3px 0 #1d6b60}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="top"><span class="pill" id="pLv">-</span><span class="pill" id="pRule">-</span><span class="pill" id="pT">-</span><span class="sp"></span><button id="bMenu">단계</button><button id="bSnd">🔊</button></div>
+<div id="msg"></div>
+<div id="bot"><button id="mStar" class="on">🪼 켜기</button><button id="mX">✖ 끄기 표시</button><button id="bAuto">자동 ✖ 끔</button><button id="bUndo">↩️</button><button id="bChk">🔍 검사</button><button id="bHint">💡 힌트</button></div>
+<div class="ov on" id="ovMenu"><div class="card"><h1>🪼 심해 신호 해독</h1>
+<p>깊은 바다 해파리들이 빛으로 신호를 보내요! 규칙에 맞게 빛나는 해파리 자리를 찾아 주세요.</p>
+<p class="small">① 모든 가로줄과 세로줄에 빛나는 해파리가 정해진 수(1개 또는 2개)만큼 있어요.<br>② 색깔 구역마다도 똑같은 수만큼 있어요.<br>③ 빛나는 해파리끼리는 대각선으로도 서로 닿지 않아요.<br>답은 꼭 하나뿐이니 추리로 풀 수 있어요!</p>
+<div id="grid"></div><div class="small" id="sum"></div></div></div>
+<div class="ov" id="ovWin"><div class="card"><h2>신호를 해독했어요!</h2><p id="wS" style="font-size:30px;margin:4px"></p><p id="wM"></p>
+<div class="row"><button id="bNext">다음 신호</button><button id="bM2">단계 고르기</button></div></div></div>
+<script>
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function combos(n,k){const out=[];const rec=(s,a)=>{if(a.length===k){out.push(a.slice());return}for(let i=s;i<n;i++){if(a.length&&i-a[a.length-1]<2)continue;a.push(i);rec(i+1,a);a.pop()}};rec(0,[]);return out}
+const CC={};
+// solve: reg[r][c] region ids, k stars; fixed: optional array n*n with 1 star,0 X,-1 unknown. returns count up to lim and first solution
+function solve(n,k,reg,lim,fixed){const cs=CC[n+'_'+k]||(CC[n+'_'+k]=combos(n,k));const col=new Array(n).fill(0),rc=new Array(n).fill(0);
+ const regRows=[];for(let g=0;g<n;g++){regRows.push(new Array(n+1).fill(0))}// cells of region g in rows >= r
+ for(let r=n-1;r>=0;r--){for(let g=0;g<n;g++)regRows[g][r]=regRows[g][r+1];for(let c=0;c<n;c++)regRows[reg[r][c]][r]++}
+ let cnt=0,sol=null,prev=null;const pick=[];
+ function rec(r){if(cnt>=lim)return;if(r===n){cnt++;if(!sol)sol=pick.map(a=>a.slice());return}
+  for(const cmb of cs){let ok=true;
+   for(const c of cmb){if(col[c]>=k||(prev&&(prev.includes(c)||prev.includes(c-1)||prev.includes(c+1)))){ok=false;break}if(fixed&&fixed[r*n+c]===0){ok=false;break}}
+   if(!ok)continue;if(fixed){for(let c=0;c<n;c++)if(fixed[r*n+c]===1&&!cmb.includes(c)){ok=false;break}if(!ok)continue}
+   for(const c of cmb)rc[reg[r][c]]++;for(const c of cmb)col[c]++;
+   for(const c of cmb)if(rc[reg[r][c]]>k)ok=false;
+   if(ok)for(let g=0;g<n;g++){if(k-rc[g]>Math.ceil(regRows[g][r+1]/1)||(k-rc[g])>0&&regRows[g][r+1]===0){ok=false;break}}
+   if(ok){const rem=n-r-1;for(let c=0;c<n;c++){const need=k-col[c];if(need>0&&rem<2*need-1){ok=false;break}}}
+   if(ok){const pv=prev;prev=cmb;pick.push(cmb);rec(r+1);pick.pop();prev=pv}
+   for(const c of cmb){rc[reg[r][c]]--;col[c]--}if(cnt>=lim)return}}
+ rec(0);return{cnt,sol}}
+function randSol(n,k,r){const cs=combos(n,k);for(let tries=0;tries<500;tries++){const col=new Array(n).fill(0);let prev=null;const rows=[];let ok=true;
+  for(let y=0;y<n;y++){const opts=cs.filter(cmb=>cmb.every(c=>col[c]<k&&!(prev&&(prev.includes(c)||prev.includes(c-1)||prev.includes(c+1)))));if(!opts.length){ok=false;break}
+   // prefer columns needing more
+   const rem=n-y;const vi=opts.filter(cmb=>{const cc=col.slice();for(const c of cmb)cc[c]++;return cc.every(v=>k-v<=Math.ceil((rem-1)/2)+0)});const pool=vi.length?vi:opts;const cmb=pool[r()*pool.length|0];rows.push(cmb);for(const c of cmb)col[c]++;prev=cmb}
+  if(ok&&col.every(v=>v===k))return rows}return null}
+function growRegions(n,seeds,r){const reg=[...Array(n)].map(()=>new Array(n).fill(-1));const fr=[];seeds.forEach(([y,x],i)=>{reg[y][x]=i;fr.push([y,x])});let left=n*n-seeds.length;
+ while(left>0){const i=r()*fr.length|0;const[y,x]=fr[i];const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[y+a,x+b]).filter(([a,b])=>a>=0&&b>=0&&a<n&&b<n&&reg[a][b]<0);if(!nb.length){fr.splice(i,1);continue}const[a,b]=nb[r()*nb.length|0];reg[a][b]=reg[y][x];fr.push([a,b]);left--}return reg}
+function gen(n,k,seed){const r=mul(seed);for(let att=0;att<4000;att++){const rows=randSol(n,k,r);if(!rows)continue;const stars=[];rows.forEach((cmb,y)=>cmb.forEach(x=>stars.push([y,x])));
+  let reg=growRegions(n,stars,r);
+  if(k===2){// pair adjacent regions
+   const m=stars.length,adj=[...Array(m)].map(()=>new Set());for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=reg[y][x];if(x+1<n&&reg[y][x+1]!==a){adj[a].add(reg[y][x+1]);adj[reg[y][x+1]].add(a)}if(y+1<n&&reg[y+1][x]!==a){adj[a].add(reg[y+1][x]);adj[reg[y+1][x]].add(a)}}
+   let mate=null;for(let t=0;t<60&&!mate;t++){const mt=new Array(m).fill(-1);const ord=[...Array(m).keys()].sort(()=>r()-.5);let ok=true;for(const a of ord){if(mt[a]>=0)continue;const cand=[...adj[a]].filter(b=>mt[b]<0);if(!cand.length){ok=false;break}cand.sort((p,q)=>[...adj[p]].filter(z=>mt[z]<0).length-[...adj[q]].filter(z=>mt[z]<0).length);const b=cand[0];mt[a]=b;mt[b]=a}if(ok)mate=mt}
+   if(!mate)continue;const id=new Array(m).fill(-1);let nid=0;for(let a=0;a<m;a++)if(id[a]<0){id[a]=nid;id[mate[a]]=nid;nid++}reg=reg.map(row=>row.map(v=>id[v]))}
+  const res=solve(n,k,reg,2);if(res.cnt===1){const sol=new Array(n*n).fill(0);stars.forEach(([y,x])=>sol[y*n+x]=1);return{n,k,reg,sol,att}}}
+ return null}
+
+
+const LV=[{"n":5,"k":1,"r":"22220/22130/23333/24433/24433","s":"0000100100100000001001000"},{"n":5,"k":1,"r":"10002/11002/11222/44423/44444","s":"0001010000001000000101000"},{"n":5,"k":1,"r":"01111/33111/33112/33144/44444","s":"1000000100000010100000010"},{"n":5,"k":1,"r":"01111/11111/31122/33342/33344","s":"1000000100000010100000010"},{"n":5,"k":1,"r":"11000/11000/11222/13222/33324","s":"0010010000000100100000001"},{"n":5,"k":1,"r":"00442/00142/33442/33442/44444","s":"1000000100000010100000010"},{"n":6,"k":1,"r":"003333/011333/013332/333333/444333/444353","s":"100000001000000001000100010000000010"},{"n":6,"k":1,"r":"300011/322111/322411/334441/334444/554444","s":"000100000001001000100000000010010000"},{"n":6,"k":1,"r":"311120/311222/332222/332222/334422/354422","s":"000001001000000010100000000100010000"},{"n":6,"k":1,"r":"022111/222211/222211/222334/225544/225444","s":"100000000010010000000100000001001000"},{"n":6,"k":1,"r":"000011/000113/022133/044435/444455/444455","s":"100000000100010000000010001000000001"},{"n":6,"k":1,"r":"000001/220011/222331/222331/422333/222353","s":"001000000001010000000100100000000010"},{"n":8,"k":1,"r":"00011111/00011111/00221111/02221113/42223333/22253333/27776663/77777663","s":"0100000000000100001000000000000110000000000100000000001000001000"},{"n":8,"k":1,"r":"00331111/03331111/33333122/33333332/33335542/66555555/76655555/77555555","s":"0100000000000100000000010001000000000010000010000010000010000000"},{"n":8,"k":1,"r":"00022222/00122222/03322222/33322222/33322465/33666665/66666777/66666777","s":"1000000000100000000010000100000000000100000000010001000000000010"},{"n":8,"k":1,"r":"71104222/71144223/77744223/77744223/77744555/77766655/77667755/77777777","s":"0001000001000000000001000000000100001000000000100010000010000000"},{"n":8,"k":1,"r":"33330000/33330110/33231110/33331777/33347777/55557777/55666777/57777777","s":"0000000100000100001000001000000000010000010000000000100000000010"},{"n":8,"k":1,"r":"11100222/31122222/33222222/33222222/33222445/33344455/37776775/37777755","s":"0001000001000000000000101000000000000100000000010000100000100000"},{"n":10,"k":2,"r":"0111112222/0111411622/0331414622/3331444622/3333666662/3335566662/3735556666/7777999688/7779998888/7779999888","s":"1001000000000001001010100000000000101000010000000100010001000100010000000000010100101000000000001010"},{"n":10,"k":2,"r":"1111122000/4411122000/4111122233/4441122333/4445562633/4455566666/4455555666/7775588666/7799986666/7799988666","s":"0000000101001010000000000001010100010000000100001001000100000001000010100000100000101000001000001000"},{"n":10,"k":2,"r":"0001112222/0031322222/3031322422/3333344444/3556664444/5556666644/5555668647/5555568847/9999588887/9999988887","s":"0100010000000100001001000010000001000010100000100000101000001000000001000001010000100000010000100100"},{"n":10,"k":2,"r":"0000221111/0002221331/2222222331/5222444433/5222222663/5222226666/5777786666/5555788866/9955778888/9999777888","s":"0010000010100000100000100000100000101000100000000100001001000100000001000101000001000001000001010000"},{"n":10,"k":2,"r":"1100002222/1132222222/1132222222/1132742442/3333744444/5577776646/5557776666/5555778866/7757788996/7777888999","s":"0010100000100000100000100000101000010000000100001001000010000000100001010000010000010100000000000101"},{"n":10,"k":2,"r":"0000111222/0001115222/1111155332/4444553332/4445555532/4444465532/7444466332/7774666632/8888669633/8888889993","s":"0001001000010000000100010001000100010000000000010100100100001000000010001010000010000010000000100010"}];
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+let AC=null,mute=localStorage.getItem('sg_mute')==='1';
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function tone(f,d=.12,ty='sine',v=.1,dl=0){if(mute||!AC||window.__sgSilent)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+$('bSnd').onclick=()=>{mute=!mute;localStorage.setItem('sg_mute',mute?'1':'0');$('bSnd').textContent=mute?'🔇':'🔊';ac()};$('bSnd').textContent=mute?'🔇':'🔊';
+let SV={};try{SV=JSON.parse(localStorage.getItem('sg_v1'))||{}}catch(e){}SV.lv=SV.lv||{};SV.daily=SV.daily||{};SV.auto=SV.auto||false;
+let P=null,cell=[],mode='star',cur=0,isDaily=false,hist=[],t0=0,state='menu',hints=0,checks=0,flash={},T=0,hl=null,gid=0;
+const COLS=['#1f4e8c','#6b3fa0','#1f7a6e','#8c3f5e','#2f6fb0','#4f6b2a','#9a5a2a','#3a3a8c','#1f8a9a','#7a2f8c','#5a6a8a','#2a5a4a'];
+function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function parse(l){const reg=l.r.split('/').map(r=>[...r].map(c=>parseInt(c,36)));return{n:l.n,k:l.k,reg,sol:[...l.s].map(Number)}}
+function start(i,daily){gid++;isDaily=!!daily;cur=i||0;if(daily){const g=gen(8,1,today());P={n:8,k:1,reg:g.reg,sol:g.sol}}else P=parse(LV[cur]);cell=new Array(P.n*P.n).fill(0);hist=[];t0=performance.now();state='play';hints=0;checks=0;flash={};hl=null;
+ $('ovMenu').classList.remove('on');$('ovWin').classList.remove('on');$('pLv').textContent=daily?'오늘의 신호':`${cur+1}단계`;$('pRule').textContent=`줄·구역마다 🪼${P.k}`;resize();msg(P.k===2?'이번엔 줄과 구역마다 해파리가 2마리씩이에요!':'');tone(392,.15,'triangle');tone(587,.2,'triangle',.1,.12)}
+function msg(s){$('msg').textContent=s}
+function lines(){const n=P.n,L=[];for(let r=0;r<n;r++)L.push({kind:'가로줄',cells:[...Array(n)].map((_,c)=>r*n+c)});for(let c=0;c<n;c++)L.push({kind:'세로줄',cells:[...Array(n)].map((_,r)=>r*n+c)});
+ for(let g=0;g<n;g++){const cs=[];for(let i=0;i<n*n;i++)if(P.reg[i/n|0][i%n]===g)cs.push(i);L.push({kind:'구역',cells:cs})}return L}
+function nbrs(i){const n=P.n,r=i/n|0,c=i%n,o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const y=r+a,x=c+b;if(y>=0&&x>=0&&y<n&&x<n)o.push(y*n+x)}return o}
+function bad(){const B=new Set();cell.forEach((v,i)=>{if(v===2)for(const j of nbrs(i))if(cell[j]===2){B.add(i);B.add(j)}});for(const L of lines()){const s=L.cells.filter(i=>cell[i]===2);if(s.length>P.k)s.forEach(i=>B.add(i))}return B}
+function set(i,v,rec=true){if(cell[i]===v)return;if(rec)hist.push([i,cell[i]]);cell[i]=v}
+function act(i,v){if(state!=='play')return;const grp=hist.length;set(i,cell[i]===v?0:v);hist.push(['grp',grp]);
+ if(v===2&&cell[i]===2){tone(660+(i%P.n)*40,.25,'sine',.09);tone(990+(i%P.n)*60,.2,'sine',.04,.05);if(SV.auto)autoX(i)}else tone(v===1?300:220,.06,'triangle',.05);
+ hl=null;const B=bad();if(B.size)msg('규칙에 어긋난 해파리가 있어요 (빨간색)');else msg('');check()}
+function autoX(i){for(const j of nbrs(i))if(cell[j]===0)set(j,1);for(const L of lines()){if(!L.cells.includes(i))continue;if(L.cells.filter(j=>cell[j]===2).length>=P.k)for(const j of L.cells)if(cell[j]===0)set(j,1)}}
+function undo(){if(!hist.length||state!=='play')return;let top0=hist.pop();if(top0[0]==='grp'){const g=top0[1];while(hist.length>g){const[i,v]=hist.pop();cell[i]=v}}else cell[top0[0]]=top0[1];tone(400,.06);msg('')}
+function check(){if(cell.every((v,i)=>(v===2)===(P.sol[i]===1)))win()}
+function win(){state='won';const sec=Math.round((performance.now()-t0)/1000),st=hints===0&&checks===0?3:hints<=2?2:1;
+ if(isDaily)SV.daily[today()]=Math.max(SV.daily[today()]||0,st);else if(st>(SV.lv[cur]||0))SV.lv[cur]=st;localStorage.setItem('sg_v1',JSON.stringify(SV));
+ [523,659,784,1047,1319].forEach((f,i)=>tone(f,.4,'sine',.08,i*.08));const g=gid;
+ setTimeout(()=>{if(g!==gid)return;$('wS').textContent='⭐'.repeat(st)+'☆'.repeat(3-st);$('wM').textContent=`${Math.floor(sec/60)}분 ${sec%60}초 · 힌트 ${hints}번 · 검사 ${checks}번`+(st<3?' · 힌트와 검사 없이 풀면 별 셋':'');$('bNext').style.display=!isDaily&&cur<LV.length-1?'':'none';$('ovWin').classList.add('on')},1200)}
+function mistakes(){if(state!=='play')return;checks++;const W=[];cell.forEach((v,i)=>{if((v===2&&!P.sol[i])||(v===1&&P.sol[i]))W.push(i)});flash={};W.forEach(i=>flash[i]=2);
+ msg(W.length?`틀린 표시가 ${W.length}개 있어요 (깜빡이는 칸)`:'지금까지 표시한 건 모두 맞아요!');tone(W.length?250:880,.2,'triangle',.08)}
+function hint(){if(state!=='play')return;const n=P.n,k=P.k;
+ const wrong=cell.findIndex((v,i)=>(v===2&&!P.sol[i])||(v===1&&P.sol[i]));if(wrong>=0){hints++;flash={};flash[wrong]=2.5;msg('이 칸 표시가 틀렸어요. 먼저 고쳐 보세요');return}
+ // rule 1: neighbors of a star
+ for(let i=0;i<n*n;i++)if(cell[i]===2)for(const j of nbrs(i))if(cell[j]===0)return giveHint(j,1,'빛나는 해파리 바로 옆(대각선 포함) 칸은 꺼져 있어야 해요');
+ for(const L of lines()){const s=L.cells.filter(i=>cell[i]===2).length,e=L.cells.filter(i=>cell[i]===0);if(!e.length)continue;
+  if(s===k)return giveHint(e[0],1,`이 ${L.kind}에는 이미 해파리가 ${k}마리 있어서 나머지는 꺼져요`);
+  if(e.length===k-s)return giveHint(e[0],2,`이 ${L.kind}에 남은 빈칸이 꼭 필요한 수만큼이라 모두 켜야 해요`)}
+ // rule: cell whose star would empty some line
+ for(let i=0;i<n*n;i++){if(cell[i]!==0||P.sol[i])continue;const blocked=new Set(nbrs(i));blocked.add(i);for(const L of lines()){if(L.cells.includes(i))continue;const s=L.cells.filter(j=>cell[j]===2).length,av=L.cells.filter(j=>cell[j]===0&&!blocked.has(j)).length;if(s+av<k&&s<k)return giveHint(i,1,`여기를 켜면 옆 ${L.kind}에 해파리를 놓을 자리가 모자라요`)}}
+ // fallback: reveal a star
+ const j=P.sol.findIndex((v,i)=>v&&cell[i]!==2);if(j>=0)giveHint(j,2,'깊은 추리가 필요한 곳이라 해파리 하나를 알려 줄게요')}
+function giveHint(i,v,s){hints++;hl={i,v};msg('💡 '+s);flash={};tone(880,.1);tone(1320,.15,'sine',.08,.08)}
+// ---------- render
+let W=0,H=0,DPR=1,CS=40,OX=0,OY=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;const tp=$('top').offsetHeight+30,bt=$('bot').offsetHeight+8;const n=P?P.n:8;CS=Math.floor(Math.min((W-20)/n,(H-tp-bt)/n,64));OX=(W-CS*n)/2;OY=tp+(H-tp-bt-CS*n)/2;$('msg').style.top=(tp-26)+'px'}
+function frame(now){const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;T+=dt;for(const k in flash)if((flash[k]-=dt)<=0)delete flash[k];
+ cx.setTransform(DPR,0,0,DPR,0,0);const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1a3d');g.addColorStop(1,'#02060f');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='#7fb0ff22';for(let i=0;i<50;i++){const x=(i*157)%W,y=(i*97+T*8*(1+i%3))%H;cx.beginPath();cx.arc(x,H-y,1+(i%3),0,7);cx.fill()}
+ if(P&&state!=='menu'){const n=P.n,B=bad();if(state==='play'&&!$('ovWin').classList.contains('on'))$('pT').textContent=`⏱ ${Math.floor((performance.now()-t0)/1000)}초`;
+  const won=state==='won';
+  for(let i=0;i<n*n;i++){const r=i/n|0,c=i%n,X=OX+c*CS,Y=OY+r*CS;{const gg=P.reg[r][c],ord=(gg*7)%n;cx.fillStyle=`hsl(${ord*360/n+190},48%,${30+(gg%2)*9}%)`}cx.fillRect(X,Y,CS,CS);cx.fillStyle='#00000033';cx.fillRect(X,Y,CS,CS);
+   if(cell[i]===1){cx.strokeStyle='#ffffff88';cx.lineWidth=2;const m=CS*.36;cx.beginPath();cx.moveTo(X+m,Y+m);cx.lineTo(X+CS-m,Y+CS-m);cx.moveTo(X+CS-m,Y+m);cx.lineTo(X+m,Y+CS-m);cx.stroke()}
+   if(cell[i]===2)jelly(X+CS/2,Y+CS/2,CS*.32,B.has(i)?'#ff6b6b':won?'#fff3a8':'#a8f0ff',i);
+   if(flash[i]&&Math.floor(T*6)%2){cx.strokeStyle='#ff6b6b';cx.lineWidth=3;cx.strokeRect(X+2,Y+2,CS-4,CS-4)}
+   if(hl&&hl.i===i){cx.strokeStyle=`rgba(255,215,106,${.6+.4*Math.sin(T*6)})`;cx.lineWidth=4;cx.strokeRect(X+3,Y+3,CS-6,CS-6)}}
+  cx.strokeStyle='#ffffff22';cx.lineWidth=1;for(let i=0;i<=n;i++){cx.beginPath();cx.moveTo(OX+i*CS,OY);cx.lineTo(OX+i*CS,OY+n*CS);cx.moveTo(OX,OY+i*CS);cx.lineTo(OX+n*CS,OY+i*CS);cx.stroke()}
+  cx.strokeStyle='#e6f2ff';cx.lineWidth=3;cx.lineCap='round';for(let r=0;r<n;r++)for(let c=0;c<n;c++){if(c+1<n&&P.reg[r][c]!==P.reg[r][c+1]){cx.beginPath();cx.moveTo(OX+(c+1)*CS,OY+r*CS);cx.lineTo(OX+(c+1)*CS,OY+(r+1)*CS);cx.stroke()}if(r+1<n&&P.reg[r][c]!==P.reg[r+1][c]){cx.beginPath();cx.moveTo(OX+c*CS,OY+(r+1)*CS);cx.lineTo(OX+(c+1)*CS,OY+(r+1)*CS);cx.stroke()}}
+  cx.strokeRect(OX,OY,n*CS,n*CS);
+  // line counts
+  cx.font=`${Math.max(10,CS*.22)}px Jua`;cx.textAlign='center';for(let r=0;r<n;r++){const s=[...Array(n)].filter((_,c)=>cell[r*n+c]===2).length;if(OX>14){cx.fillStyle=s===P.k?'#7fe0a0':s>P.k?'#ff6b6b':'#ffffff66';cx.fillText(s+'/'+P.k,OX-12,OY+r*CS+CS/2+4)}}}
+ requestAnimationFrame(frame)}
+function jelly(x,y,s,col,i){const b=Math.sin(T*3+i)*s*.08;const gr=cx.createRadialGradient(x,y,0,x,y,s*2);gr.addColorStop(0,col+'aa');gr.addColorStop(1,col+'00');cx.fillStyle=gr;cx.beginPath();cx.arc(x,y,s*2,0,7);cx.fill();
+ cx.fillStyle=col;cx.beginPath();cx.arc(x,y-s*.1+b,s*.8,Math.PI,0);cx.quadraticCurveTo(x+s*.8,y+s*.25+b,x,y+s*.2+b);cx.quadraticCurveTo(x-s*.8,y+s*.25+b,x-s*.8,y-s*.1+b);cx.fill();
+ cx.strokeStyle=col;cx.lineWidth=1.5;for(let k=-1;k<=1;k++){cx.beginPath();cx.moveTo(x+k*s*.35,y+s*.2+b);cx.quadraticCurveTo(x+k*s*.35+Math.sin(T*4+k)*s*.2,y+s*.6,x+k*s*.3,y+s*.9);cx.stroke()}
+ cx.fillStyle='#0a1a3d';cx.beginPath();cx.arc(x-s*.25,y-s*.25+b,s*.08,0,7);cx.arc(x+s*.25,y-s*.25+b,s*.08,0,7);cx.fill()}
+// ---------- input
+let drag=null;function at(e){const c=Math.floor((e.clientX-OX)/CS),r=Math.floor((e.clientY-OY)/CS);if(!P||c<0||r<0||c>=P.n||r>=P.n)return -1;return r*P.n+c}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{ac();if(state!=='play')return;const i=at(e);if(i<0)return;const v=e.button===2?1:mode==='star'?2:1;if(v===1){drag={v:cell[i]===1?0:1,seen:new Set([i])};const g=hist.length;set(i,drag.v);hist.push(['grp',g]);drag.g=hist.length-1;tone(300,.05,'triangle',.04);hl=null;check()}else act(i,2)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const i=at(e);if(i<0||drag.seen.has(i))return;drag.seen.add(i);if(cell[i]===2)return;const g=hist.pop();set(i,drag.v);hist.push(g);tone(320,.03,'triangle',.03)});
+addEventListener('pointerup',()=>{drag=null});
+$('mStar').onclick=()=>{mode='star';$('mStar').classList.add('on');$('mX').classList.remove('on')};$('mX').onclick=()=>{mode='x';$('mX').classList.add('on');$('mStar').classList.remove('on')};
+function autoLbl(){$('bAuto').textContent=SV.auto?'자동 ✖ 켬':'자동 ✖ 끔';$('bAuto').classList.toggle('on',SV.auto)}$('bAuto').onclick=()=>{SV.auto=!SV.auto;localStorage.setItem('sg_v1',JSON.stringify(SV));autoLbl()};autoLbl();
+$('bUndo').onclick=undo;$('bChk').onclick=()=>{ac();mistakes()};$('bHint').onclick=()=>{ac();hint()};
+addEventListener('keydown',e=>{if(e.key==='z'&&(e.ctrlKey||e.metaKey))undo();if(e.key==='x'){$('mX').onclick()}if(e.key==='s'){$('mStar').onclick()}});
+function menu(){gid++;state='menu';$('ovWin').classList.remove('on');const gd=$('grid');gd.innerHTML='';let tot=0;LV.forEach((l,i)=>{const r=SV.lv[i]||0;tot+=r;const lock=i>0&&!SV.lv[i-1]&&!SV.lv[i];const b=document.createElement('button');b.innerHTML=(i+1)+'<small>'+(lock?'🔒':r?'⭐'.repeat(r):l.n+'×'+l.n+(l.k>1?' ·2':''))+'</small>';if(lock)b.className='lock';else b.onclick=()=>{ac();start(i)};gd.appendChild(b)});
+ const d=document.createElement('button');d.className='wide';const dd=SV.daily[today()];d.innerHTML=`📅 오늘의 신호 <small>${dd?'⭐'.repeat(dd)+' 오늘 해독 완료':'매일 새로운 8×8 신호'}</small>`;d.onclick=()=>{ac();start(0,true)};gd.appendChild(d);$('sum').textContent=`모은 별 ${tot} / ${LV.length*3}`;$('ovMenu').classList.add('on')}
+$('bMenu').onclick=()=>{ac();menu()};$('bM2').onclick=menu;$('bNext').onclick=()=>start(cur+1);
+addEventListener('resize',resize);resize();menu();requestAnimationFrame(frame);
+window.__sg={start,LV,parse,solve,gen,get P(){return P},get cell(){return cell},set cell(v){cell=v},check,hint,act,get state(){return state},get hl(){return hl},bad};
+</script></body></html>

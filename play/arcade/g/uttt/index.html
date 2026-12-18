@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>아홉 섬 삼목</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:radial-gradient(ellipse at top,#1d6f8f,#071b2b 75%);color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;overflow:hidden;user-select:none;touch-action:manipulation}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;gap:8px}
+h1{font-family:'Jua';font-weight:normal;font-size:22px;color:#ffe2a6}
+#st{font-family:'Jua';font-size:17px;background:#0b2233cc;border:1px solid #2a5570;border-radius:14px;padding:6px 16px;text-align:center;min-height:36px}
+#bd{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;padding:8px;background:#0a2a3c;border-radius:18px;box-shadow:0 10px 30px #0008}
+.sb{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);min-height:0;gap:3px;padding:5px;border-radius:12px;background:#e9d6a8;transition:box-shadow .2s,opacity .2s}
+.sb.act{box-shadow:0 0 0 4px #ffd84a,0 0 18px #ffd84a88}
+.sb.dim{opacity:.55}
+.c{min-height:0;overflow:hidden;line-height:1;background:#f6ead0;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:var(--f)}
+.c.ok:hover{background:#fff6dd}
+.c.last{box-shadow:inset 0 0 0 3px #ff9a4a}
+.c .x{color:#e0563f}.c .o{color:#2c7fb8}
+.big{position:absolute;inset:0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:var(--F);pointer-events:none}
+.big.x{background:#f2b6a8dd}.big.o{background:#a8d2f0dd}.big.d{background:#cfc6b0dd;font-size:calc(var(--F)*.5);font-family:Jua;color:#6b5d40}
+#ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+button{font-family:'Jua';font-size:16px;border:none;border-radius:12px;padding:8px 13px;background:#ffcf6e;color:#3a2410;box-shadow:0 3px 0 #b07a22;cursor:pointer}
+button.s{background:#2f6d8e;color:#e8f4ff;box-shadow:0 3px 0 #173d52}
+button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.4}
+.ov{position:fixed;inset:0;background:#031019cc;display:none;align-items:center;justify-content:center;z-index:9;padding:14px}
+.ov.on{display:flex}
+.card{background:linear-gradient(#123d57,#0b2536);border:2px solid #3b7ea3;border-radius:18px;padding:18px;max-width:440px;width:100%;max-height:94vh;overflow:auto;text-align:center}
+.card h2{font-family:'Jua';font-weight:normal;color:#ffe2a6;font-size:24px;margin-bottom:8px}
+.card p{line-height:1.55;margin:6px 0;font-size:15px}
+.opts{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
+.opts button{font-size:15px;padding:7px 11px}
+.opts button.sel{background:#7fd6a2;color:#123;box-shadow:0 3px 0 #3c8f5e}
+</style></head><body>
+<div id="app"><h1>🏝️ 아홉 섬 삼목</h1><div id="st"></div><div id="bd"></div>
+<div id="ctl"><button class="s" id="bUndo">↶ 무르기</button><button class="s" id="bNew">새 게임</button><button class="s" id="bHelp">규칙</button><button class="s" id="bSnd">🔊</button></div></div>
+<div class="ov on" id="ovStart"><div class="card"><h2>🏝️ 아홉 섬 삼목</h2>
+<p>작은 삼목판 아홉 개가 모인 큰 판이에요. 작은 판에서 세 칸을 이으면 그 섬을 차지하고, 섬 세 개를 한 줄로 차지하면 이겨요.</p>
+<p><b>상대</b></p><div class="opts" id="oMode"><button class="sel" data-v="ai">갈매기 선생</button><button data-v="2p">둘이서</button></div>
+<div id="aiBox"><div class="opts" id="oLv"><button data-v="0">느긋</button><button class="sel" data-v="1">보통</button><button data-v="2">노련</button></div>
+<div class="opts" id="oFirst"><button class="sel" data-v="0">내가 먼저 🐚</button><button data-v="1">갈매기 먼저</button></div></div>
+<p id="rec" style="font-size:13px;color:#9cc"></p><button id="bGo">시작하기</button></div></div>
+<div class="ov" id="ovHelp"><div class="card"><h2>규칙</h2>
+<p>내가 작은 판의 <b>몇 번째 칸</b>에 두었는지에 따라, 상대는 큰 판에서 <b>같은 자리의 섬</b>에 두어야 해요. 예를 들어 작은 판의 오른쪽 위 칸에 두면 상대는 오른쪽 위 섬에서 둬요.</p>
+<p>보내진 섬이 이미 주인이 있거나 꽉 찼으면 아무 섬에나 둘 수 있어요. 둘 수 있는 섬은 노랗게 빛나요.</p>
+<p>섬 세 개를 가로, 세로, 대각선으로 이으면 이겨요. 더 둘 곳이 없으면 비겨요.</p><button id="bHC">알겠어요</button></div></div>
+<div class="ov" id="ovEnd"><div class="card"><h2 id="eT"></h2><p id="eS"></p><button id="bAgain">한 판 더</button> <button class="s" id="bLook">판 보기</button></div></div>
+<script>
+let AC=null,SND=true;function ac(){if(!SND)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,t='sine',v=.1,sl=0,dl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+dl;o.type=t;o.frequency.setValueAtTime(f,t0);if(sl)o.frequency.exponentialRampToValueAtTime(sl,t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}
+const $=id=>document.getElementById(id);
+const SV=JSON.parse(localStorage.getItem('uttt_v1')||'{"w":[0,0,0],"l":[0,0,0],"d":[0,0,0],"snd":true}');SND=SV.snd!==false;function save(){localStorage.setItem('uttt_v1',JSON.stringify(SV))}
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+// state: c[81] (0,1,2), b[9] (0 open,1,2 won,3 draw), nxt (-1 any), turn
+function newState(){return{c:new Int8Array(81),b:new Int8Array(9),nxt:-1,turn:1,win:0,last:-1}}
+function clone(s){return{c:new Int8Array(s.c),b:new Int8Array(s.b),nxt:s.nxt,turn:s.turn,win:s.win,last:s.last}}
+function line3(a,off,p){for(const L of LINES)if(a[off+L[0]]===p&&a[off+L[1]]===p&&a[off+L[2]]===p)return true;return false}
+function moves(s){const r=[];if(s.win)return r;const bs=s.nxt>=0&&s.b[s.nxt]===0?[s.nxt]:[0,1,2,3,4,5,6,7,8].filter(i=>s.b[i]===0);for(const B of bs)for(let k=0;k<9;k++)if(!s.c[B*9+k])r.push(B*9+k);return r}
+function play(s,m){const B=(m/9)|0,k=m%9,p=s.turn;s.c[m]=p;s.last=m;
+ if(line3(s.c,B*9,p))s.b[B]=p;else{let full=true;for(let i=0;i<9;i++)if(!s.c[B*9+i]){full=false;break}if(full)s.b[B]=3}
+ if(s.b[B]===p){for(const L of LINES)if(s.b[L[0]]===p&&s.b[L[1]]===p&&s.b[L[2]]===p){s.win=p;break}}
+ if(!s.win){if([...s.b].every(v=>v!==0)){// no moves: decide by count of boards (draw if equal)
+   s.win=3}}
+ s.nxt=s.b[k]===0?k:-1;s.turn=3-p}
+// MCTS
+function mcts(root,iters){const me=root.turn;const N=[],W=[],C=[],M=[],Pm=[];// arrays per node
+ let n=0;const add=(par,mv)=>{N.push(0);W.push(0);C.push(null);M.push(mv);Pm.push(par);return n++};add(-1,-1);
+ for(let it=0;it<iters;it++){let s=clone(root),node=0;const path=[0];
+  // select
+  while(C[node]&&C[node].length&&!s.win){let best=-1,bv=-1e9;const ln=Math.log(N[node]+1);for(const ch of C[node]){const v=N[ch]?W[ch]/N[ch]+1.2*Math.sqrt(ln/N[ch]):1e9+Math.random();if(v>bv){bv=v;best=ch}}play(s,M[best]);node=best;path.push(node)}
+  // expand
+  if(!s.win&&!C[node]){const ms=moves(s);C[node]=ms.map(m=>add(node,m));if(ms.length){const ch=C[node][(Math.random()*ms.length)|0];play(s,M[ch]);node=ch;path.push(node)}}
+  // rollout (with immediate small-board win preference)
+  let guard=0;while(!s.win&&guard++<90){const ms=moves(s);if(!ms.length)break;let m=ms[(Math.random()*ms.length)|0];play(s,m)}
+  const res=s.win===3||!s.win?.5:s.win;
+  for(let d=0;d<path.length;d++){const nd=path[d];N[nd]++;if(d===0)continue;const mover=d%2===1?me:3-me;W[nd]+=res===.5?.5:(res===mover?1:0)}}
+ let best=null,bn=-1;for(const ch of C[0]||[]){if(N[ch]>bn){bn=N[ch];best=ch}}return best===null?moves(root)[0]:M[best]}
+// depth cache to speed mover computation
+// game
+let S=null,G={mode:'ai',lv:1,ai:2,hist:[],think:false,over:false},gid=0;
+function start(){gid++;S=newState();G.hist=[];G.over=false;G.think=false;$('ovEnd').classList.remove('on');render();if(G.mode==='ai'&&S.turn===G.ai)aiMove()}
+function doMove(m){if(G.over)return;G.hist.push(clone(S));const p=S.turn;const B=(m/9)|0;const before=S.b[B];play(S,m);tone(p===1?620:460,.08,'triangle',.07);
+ if(S.b[B]!==before&&S.b[B]<3){[523,659,784].forEach((f,i)=>tone(f*(p===1?1:.84),.12,'sine',.06,0,i*.06))}
+ render();if(S.win){G.over=true;const g=gid;setTimeout(()=>{if(g===gid)end()},700);return}
+ if(G.mode==='ai'&&S.turn===G.ai)aiMove()}
+function aiMove(){G.think=true;render();const g=gid;setTimeout(()=>{if(g!==gid)return;const it=[250,3000,14000][G.lv];let m;
+ if(G.lv===0&&Math.random()<.35){const ms=moves(S);m=ms[(Math.random()*ms.length)|0]}else m=mcts(S,it);G.think=false;doMove(m)},300)}
+function end(){const w=S.win;let t,s='';if(G.mode==='ai'){const me=3-G.ai;if(w===me){SV.w[G.lv]++;t='이겼어요! 🎉'}else if(w===3){SV.d[G.lv]++;t='비겼어요'}else{SV.l[G.lv]++;t='갈매기 선생이 이겼어요'}save();s=`${['느긋','보통','노련'][G.lv]} 상대 ${SV.w[G.lv]}승 ${SV.l[G.lv]}패 ${SV.d[G.lv]}무`}
+ else t=w===3?'비겼어요':(w===1?'조개':'불가사리')+'가 이겼어요!';
+ 
+ $('eT').textContent=t;$('eS').textContent=s;$('ovEnd').classList.add('on');(w===3-G.ai||G.mode==='2p'?[523,659,784,1047]:[523,415,349]).forEach((f,i)=>tone(f,.25,'triangle',.07,0,i*.11))}
+const SYM={1:'🐚',2:'⭐'};
+function render(){const bd=$('bd');const sz=Math.min(innerWidth-30,innerHeight-210,560);bd.style.width=sz+'px';bd.style.height=sz+'px';const cs=(sz-16-16-30)/9;
+ bd.style.setProperty('--f',cs*.62+'px');bd.style.setProperty('--F',(sz/3)*.6+'px');
+ const ms=new Set(G.over||G.think||(G.mode==='ai'&&S.turn===G.ai)?[]:moves(S));const act=new Set();for(const m of moves(S))act.add((m/9)|0);
+ let h='';for(let B=0;B<9;B++){h+=`<div class="sb ${!S.win&&act.has(B)?'act':S.b[B]?'':'dim'}">`;for(let k=0;k<9;k++){const i=B*9+k,v=S.c[i];h+=`<div class="c ${ms.has(i)?'ok':''} ${S.last===i?'last':''}" data-i="${i}">${v?`<span class="${v===1?'x':'o'}">${SYM[v]}</span>`:''}</div>`}
+  if(S.b[B])h+=`<div class="big ${S.b[B]===1?'x':S.b[B]===2?'o':'d'}">${S.b[B]===3?'무승부':SYM[S.b[B]]}</div>`;h+='</div>'}
+ bd.innerHTML=h;bd.querySelectorAll('.c.ok').forEach(e=>e.onclick=()=>{ac();doMove(+e.dataset.i)});
+ const who=G.mode==='ai'?(S.turn===G.ai?'갈매기 선생':'나'):(S.turn===1?'조개':'불가사리');
+ $('st').innerHTML=S.win?'게임 끝':`${SYM[S.turn]} ${who} 차례`+(G.think?' (생각 중…)':'')+(S.nxt>=0&&S.b[S.nxt]===0?' · 빛나는 섬에 둬요':' · 아무 섬에나 둘 수 있어요');
+ $('bUndo').disabled=!G.hist.length||G.think;$('bSnd').textContent=SND?'🔊':'🔇'}
+function undo(){if(G.think||!G.hist.length)return;gid++;G.over=false;$('ovEnd').classList.remove('on');let k=G.mode==='ai'?(S.turn===G.ai?1:2):1;
+ for(let j=0;j<k&&G.hist.length;j++)S=G.hist.pop();if(G.mode==='ai'&&S.turn===G.ai)k=0;render();if(G.mode==='ai'&&S.turn===G.ai)aiMove()}
+let sel={mode:'ai',lv:1,first:0};function opts(id,k){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel[k]=k==='mode'?b.dataset.v:+b.dataset.v;$('aiBox').style.display=sel.mode==='ai'?'':'none'})}
+opts('oMode','mode');opts('oLv','lv');opts('oFirst','first');
+function rec(){$('rec').textContent=['느긋','보통','노련'].map((n,i)=>`${n} ${SV.w[i]}승 ${SV.l[i]}패`).join(' · ')}rec();
+$('bGo').onclick=()=>{ac();$('ovStart').classList.remove('on');G.mode=sel.mode;G.lv=sel.lv;G.ai=sel.first===0?2:1;start()};
+$('bNew').onclick=$('bAgain').onclick=()=>{$('ovEnd').classList.remove('on');rec();$('ovStart').classList.add('on')};$('bLook').onclick=()=>$('ovEnd').classList.remove('on');
+$('bUndo').onclick=undo;$('bHelp').onclick=()=>$('ovHelp').classList.add('on');$('bHC').onclick=()=>$('ovHelp').classList.remove('on');
+$('bSnd').onclick=()=>{SND=!SND;SV.snd=SND;save();render()};addEventListener('resize',()=>S&&render());
+S=newState();render();
+window.__ut={get S(){return S},G,mcts,moves,play,newState,clone,start,doMove};
+</script></body></html>

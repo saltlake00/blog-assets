@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>등대 스도쿠</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0a2236;--cell:#12324a;--line:#2a5a7a;--fix:#e8f4ff;--usr:#ffd66b;--sel:#2a6a8a;--same:#1d4d6a;--bad:#ff6b81}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% 0%,#1a4a6a,#06141f 70%);color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#app{max-width:520px;margin:0 auto;padding:12px;padding-top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:10px;min-height:100vh}
+header{display:flex;align-items:center;gap:8px}
+h1{font:400 28px 'Jua',sans-serif;margin:0;flex:1;color:#ffe9a8}
+.pill{background:#0006;border:1px solid #fff2;border-radius:999px;padding:4px 12px;font:400 16px 'Jua'}
+.ib{height:38px;padding:0 12px;border-radius:12px;border:1px solid #fff3;background:#ffffff12;font:400 16px 'Jua';color:inherit;cursor:pointer}
+#board{display:grid;grid-template-columns:repeat(9,1fr);aspect-ratio:1;border:3px solid #7ab8d8;border-radius:10px;overflow:hidden;background:var(--line);gap:1px;touch-action:manipulation}
+.c{background:var(--cell);display:flex;align-items:center;justify-content:center;font:400 clamp(20px,6vw,32px) 'Jua';color:var(--usr);cursor:pointer;position:relative;transition:background .12s}
+.c.f{color:var(--fix)}
+.c.br{border-right:2px solid #7ab8d8}.c.bb{border-bottom:2px solid #7ab8d8}
+.c.peer{background:#163a54}.c.same{background:var(--same)}.c.sel{background:var(--sel)}
+.c.bad{color:var(--bad)}
+.c.pop{animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.2)}}
+.c .n{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);font:400 clamp(9px,2.4vw,12px) 'Gowun Dodum';color:#9cc;line-height:1;text-align:center;align-items:center}
+.c.done{animation:wave .8s}
+@keyframes wave{40%{background:#4a8aaa}}
+#pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+#pad button{aspect-ratio:1/1.15;border-radius:12px;border:1px solid #fff3;background:#ffffff14;color:#fff;font:400 clamp(20px,6vw,28px) 'Jua';cursor:pointer;position:relative;padding:0}
+#pad button small{position:absolute;bottom:2px;right:5px;font-size:10px;color:#9cc}
+#pad button.gone{opacity:.25}
+#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#tools button{height:52px;border-radius:14px;border:1px solid #fff3;background:#ffffff10;color:#fff;font:400 15px 'Jua';cursor:pointer}
+#tools button.on{background:#ffd66b;color:#3a2800}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#021018b8;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px #000a}
+.panel h2{font:400 30px 'Jua';margin:0 0 6px;color:#ffe9a8}
+.panel p{color:#a9cbe0;line-height:1.5;margin:8px 0}
+.btn{min-height:48px;padding:8px 20px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(50% - 12px)}
+.btn.go{background:linear-gradient(#ffe08a,#ffb84d);color:#3a2000;border:none}
+.btn small{display:block;font-size:12px;opacity:.75}
+canvas#lh{width:100%;height:120px;display:block}
+</style>
+</head>
+<body>
+<div id="app">
+ <header><h1>등대 스도쿠</h1><span class="pill" id="tm">0:00</span><span class="pill" id="mi">♥ 3</span><button class="ib" id="menuB">☰</button></header>
+ <canvas id="lh"></canvas>
+ <div id="board"></div>
+ <div id="tools"><button id="undo">되돌리기</button><button id="erase">지우기</button><button id="note">메모</button><button id="hint">힌트 <span id="hc">3</span></button></div>
+ <div id="pad"></div>
+</div>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const SK='lighthouse_sudoku_v1';let save;try{save=Object.assign({wins:{},best:{},cur:null,muted:false,daily:{}},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={wins:{},best:{},cur:null,muted:false,daily:{}}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.06,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+const NOTE=[0,2,4,5,7,9,11,12,14];
+// ===== generator =====
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+const PEERS=[];for(let i=0;i<81;i++){const r=Math.floor(i/9),c=i%9,set=new Set();for(let k=0;k<9;k++){set.add(r*9+k);set.add(k*9+c)}const br=r-r%3,bc=c-c%3;for(let a=0;a<3;a++)for(let b=0;b<3;b++)set.add((br+a)*9+bc+b);set.delete(i);PEERS.push([...set])}
+function candidates(g,i){const used=new Set();for(const p of PEERS[i])if(g[p])used.add(g[p]);const out=[];for(let v=1;v<=9;v++)if(!used.has(v))out.push(v);return out}
+function solveCount(g,limit){// returns number of solutions up to limit
+ let best=-1,bc=null;for(let i=0;i<81;i++)if(!g[i]){const c=candidates(g,i);if(!c.length)return 0;if(!bc||c.length<bc.length){bc=c;best=i;if(c.length===1)break}}
+ if(best<0)return 1;let n=0;for(const v of bc){g[best]=v;n+=solveCount(g,limit-n);if(n>=limit)break}g[best]=0;return n}
+function fillFull(R){const g=new Array(81).fill(0);const go=()=>{let i=g.indexOf(0);if(i<0)return true;const c=candidates(g,i).sort(()=>R()-.5);for(const v of c){g[i]=v;if(go())return true}g[i]=0;return false};go();return g}
+// logical difficulty: count how many cells solvable with singles only
+function singlesSolvable(g0){const g=g0.slice();let prog=true;while(prog){prog=false;for(let i=0;i<81;i++)if(!g[i]){const c=candidates(g,i);if(c.length===1){g[i]=c[0];prog=true}}
+  if(!prog){// hidden singles
+   const units=[];for(let r=0;r<9;r++)units.push([...Array(9)].map((_,k)=>r*9+k));for(let c=0;c<9;c++)units.push([...Array(9)].map((_,k)=>k*9+c));for(let b=0;b<9;b++){const br=Math.floor(b/3)*3,bc=b%3*3;const u=[];for(let a=0;a<3;a++)for(let d=0;d<3;d++)u.push((br+a)*9+bc+d);units.push(u)}
+   for(const u of units)for(let v=1;v<=9;v++){if(u.some(i=>g[i]===v))continue;const spots=u.filter(i=>!g[i]&&candidates(g,i).includes(v));if(spots.length===1){g[spots[0]]=v;prog=true}}}}
+ return g.every(v=>v)}
+const LEVELS=[{n:'잔잔',holes:38,logic:true},{n:'물결',holes:46,logic:true},{n:'파도',holes:52,logic:false},{n:'폭풍',holes:58,logic:false}];
+function generate(lv,seed){const R=rng(seed);const sol=fillFull(R);const g=sol.slice();const order=[...Array(81).keys()].sort(()=>R()-.5);let holes=0;const L=LEVELS[lv];
+ for(const i of order){if(holes>=L.holes)break;const j=80-i;if(!g[i])continue;const bak=g[i],bak2=g[j];g[i]=0;g[j]=0;const t=g.slice();if(solveCount(t,2)!==1||(L.logic&&!singlesSolvable(g))){g[i]=bak;g[j]=bak2;continue}holes=g.filter(v=>!v).length}
+ for(const i of order){if(holes>=L.holes)break;if(!g[i])continue;const bak=g[i];g[i]=0;if(solveCount(g.slice(),2)!==1||(L.logic&&!singlesSolvable(g))){g[i]=bak;continue}holes++}
+ return {puz:g,sol}}
+// ===== state =====
+let S=null,sel=-1,noteMode=false,timer=0,lastT=0,running=false;
+function newGame(lv,seed,daily){ai();const {puz,sol}=generate(lv,seed);S={lv,seed,daily:daily||null,puz,sol,cur:puz.slice(),notes:[...Array(81)].map(()=>[]),hist:[],miss:0,hints:3,time:0,done:false};sel=-1;persist2();closeOv();render();running=true}
+function persist2(){save.cur=S;persist()}
+// ===== UI =====
+const board=$('board'),pad=$('pad');const cells=[];
+for(let i=0;i<81;i++){const d=document.createElement('div');d.className='c'+((i%9===2||i%9===5)?' br':'')+((Math.floor(i/9)===2||Math.floor(i/9)===5)?' bb':'');d.onclick=()=>{ai();sel=i;render()};board.appendChild(d);cells.push(d)}
+for(let v=1;v<=9;v++){const b=document.createElement('button');b.innerHTML=v+'<small></small>';b.onclick=()=>input(v);pad.appendChild(b)}
+$('undo').onclick=()=>{if(!S||!S.hist.length)return;const h=S.hist.pop();S.cur[h.i]=h.v;S.notes[h.i]=h.n;render();persist2()};
+$('erase').onclick=()=>{if(!S||sel<0||S.puz[sel])return;push(sel);S.cur[sel]=0;S.notes[sel]=[];render();persist2()};
+$('note').onclick=()=>{noteMode=!noteMode;render()};
+$('hint').onclick=()=>{if(!S||S.done||S.hints<=0)return;let i=sel>=0&&!S.cur[sel]?sel:-1;if(i<0){// best cell: fewest candidates
+  let bc=10;for(let k=0;k<81;k++)if(!S.cur[k]||S.cur[k]!==S.sol[k]&&!S.puz[k]){const c=candidates(S.cur,k).length;if(c<bc){bc=c;i=k}}}
+ if(i<0)return;S.hints--;push(i);S.cur[i]=S.sol[i];S.notes[i]=[];sel=i;cells[i].classList.add('pop');setTimeout(()=>cells[i].classList.remove('pop'),400);tone(880,.2,'sine',.05);check(i);render();persist2()};
+$('menuB').onclick=menu;
+addEventListener('keydown',e=>{if(!S)return;const k=e.key;if(k>='1'&&k<='9')input(+k);else if(k==='Backspace'||k==='Delete'||k==='0')$('erase').click();else if(k==='n'||k==='N')$('note').click();else if(k==='z'&&(e.ctrlKey||e.metaKey))$('undo').click();else if(k.startsWith('Arrow')){e.preventDefault();if(sel<0)sel=0;const r=Math.floor(sel/9),c=sel%9;if(k==='ArrowUp')sel=((r+8)%9)*9+c;if(k==='ArrowDown')sel=((r+1)%9)*9+c;if(k==='ArrowLeft')sel=r*9+(c+8)%9;if(k==='ArrowRight')sel=r*9+(c+1)%9;render()}});
+function push(i){S.hist.push({i,v:S.cur[i],n:S.notes[i].slice()});if(S.hist.length>200)S.hist.shift()}
+function input(v){if(!S||S.done||sel<0||S.puz[sel])return;ai();
+ if(noteMode){if(S.cur[sel])return;push(sel);const n=S.notes[sel];const k=n.indexOf(v);if(k>=0)n.splice(k,1);else n.push(v);tone(1200,.04,'triangle',.02);render();persist2();return}
+ push(sel);S.cur[sel]=v;S.notes[sel]=[];
+ if(v!==S.sol[sel]){S.miss++;tone(180,.25,'square',.04);cells[sel].animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:200});if(S.miss>=3){render();persist2();setTimeout(lose,400);return}}
+ else{tone(392*Math.pow(2,NOTE[v-1]/12),.18,'triangle',.05);for(const p of PEERS[sel]){const k=S.notes[p].indexOf(v);if(k>=0)S.notes[p].splice(k,1)}check(sel)}
+ render();persist2()}
+function check(i){// unit completion waves
+ const r=Math.floor(i/9),c=i%9;const units=[[...Array(9)].map((_,k)=>r*9+k),[...Array(9)].map((_,k)=>k*9+c)];const br=r-r%3,bc=c-c%3;const b=[];for(let a=0;a<3;a++)for(let d=0;d<3;d++)b.push((br+a)*9+bc+d);units.push(b);
+ let n=0;for(const u of units)if(u.every(k=>S.cur[k]===S.sol[k])){n++;u.forEach((k,j)=>setTimeout(()=>{cells[k].classList.remove('done');void cells[k].offsetWidth;cells[k].classList.add('done')},j*40))}
+ if(n)[0,4,7].forEach((x,j)=>tone(523*Math.pow(2,x/12),.2,'sine',.04,j*.07));
+ if(S.cur.every((v,k)=>v===S.sol[k]))setTimeout(win,700)}
+function fmt(t){t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function render(){if(!S)return;const sv=sel>=0?S.cur[sel]:0;const counts=new Array(10).fill(0);S.cur.forEach((v,k)=>{if(v&&v===S.sol[k])counts[v]++});
+ for(let i=0;i<81;i++){const d=cells[i];const v=S.cur[i];d.classList.toggle('f',!!S.puz[i]);d.classList.toggle('sel',i===sel);d.classList.toggle('peer',sel>=0&&PEERS[sel].includes(i));d.classList.toggle('same',!!sv&&v===sv&&i!==sel);d.classList.toggle('bad',!!v&&v!==S.sol[i]);
+  if(v)d.textContent=v;else if(S.notes[i].length){d.innerHTML='<div class="n">'+[1,2,3,4,5,6,7,8,9].map(k=>`<span>${S.notes[i].includes(k)?k:''}</span>`).join('')+'</div>'}else d.textContent=''}
+ [...pad.children].forEach((b,k)=>{b.classList.toggle('gone',counts[k+1]>=9);b.querySelector('small').textContent=9-counts[k+1]||''});
+ $('note').classList.toggle('on',noteMode);$('hc').textContent=S.hints;$('mi').textContent='♥ '+(3-S.miss);$('tm').textContent=fmt(S.time)}
+// lighthouse canvas: beam sweeps; light grows with progress
+const lh=$('lh'),lx=lh.getContext('2d');
+function drawLH(t){const r=lh.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(lh.width!==Math.round(r.width*d)){lh.width=r.width*d;lh.height=r.height*d}lx.setTransform(d,0,0,d,0,0);const w=r.width,h=r.height;
+ const prog=S?S.cur.filter((v,k)=>v&&v===S.sol[k]).length/81:0;
+ const g=lx.createLinearGradient(0,0,0,h);g.addColorStop(0,`hsl(220,50%,${8+prog*30}%)`);g.addColorStop(1,`hsl(210,60%,${14+prog*25}%)`);lx.fillStyle=g;lx.fillRect(0,0,w,h);
+ for(let i=0;i<30;i++){lx.fillStyle=`rgba(255,255,255,${(1-prog)*.5*(.5+.5*Math.sin(t*2+i))})`;lx.fillRect((i*73)%w,(i*29)%(h*.6),1.5,1.5)}
+ const bx=w*.78,by=h*.3;const a=Math.sin(t*.8)*1.2+Math.PI;lx.save();lx.globalCompositeOperation='lighter';const bg=lx.createRadialGradient(bx,by,0,bx,by,w*.7);bg.addColorStop(0,`rgba(255,230,150,${.15+prog*.5})`);bg.addColorStop(1,'rgba(255,230,150,0)');lx.fillStyle=bg;lx.beginPath();lx.moveTo(bx,by);lx.arc(bx,by,w*.8,a-.15,a+.15);lx.fill();lx.restore();
+ lx.fillStyle='#1a3a4a';lx.beginPath();lx.moveTo(w*.7,h);lx.quadraticCurveTo(w*.78,h*.75,w*.9,h*.8);lx.lineTo(w,h);lx.fill();
+ lx.fillStyle='#e8e8e8';lx.beginPath();lx.moveTo(bx-9,h*.8);lx.lineTo(bx-6,by+6);lx.lineTo(bx+6,by+6);lx.lineTo(bx+9,h*.8);lx.fill();lx.fillStyle='#d04040';lx.fillRect(bx-8,h*.5,16,7);lx.fillRect(bx-7.4,h*.65,15,7);
+ lx.fillStyle=`rgba(255,230,150,${.5+prog*.5})`;lx.beginPath();lx.arc(bx,by,6,0,Math.PI*2);lx.fill();lx.fillStyle='#333';lx.beginPath();lx.moveTo(bx-8,by-5);lx.lineTo(bx,by-12);lx.lineTo(bx+8,by-5);lx.fill();
+ lx.fillStyle='#0a2a40';lx.beginPath();lx.moveTo(0,h);for(let x=0;x<=w;x+=10)lx.lineTo(x,h*.86+Math.sin(x*.04+t*1.5)*3);lx.lineTo(w,h);lx.fill();
+ // boat approaching with progress
+ const boatX=w*.05+prog*w*.5;lx.fillStyle='#c08040';lx.beginPath();lx.moveTo(boatX-16,h*.84);lx.lineTo(boatX+16,h*.84);lx.lineTo(boatX+10,h*.92);lx.lineTo(boatX-10,h*.92);lx.fill();lx.fillStyle='#f0f0e0';lx.beginPath();lx.moveTo(boatX,h*.84);lx.lineTo(boatX,h*.6);lx.lineTo(boatX+13,h*.82);lx.fill();
+ lx.fillStyle='#9cc';lx.font="400 13px Jua, sans-serif";lx.fillText(S?LEVELS[S.lv].n+(S.daily?' · 오늘의 퍼즐':''):'',10,18)}
+function loop(now){const t=now/1000;if(S&&running&&!S.done&&$('ov').classList.contains('off')&&!document.hidden){S.time+=Math.min(.1,t-lastT);if(Math.floor(S.time)!==Math.floor(S.time-.1)){$('tm').textContent=fmt(S.time)}if(Math.floor(t)%5===0&&Math.floor(lastT)%5!==0)persist2()}lastT=t;drawLH(t);requestAnimationFrame(loop)}
+function win(){if(S.done)return;S.done=true;const k='l'+S.lv;save.wins[k]=(save.wins[k]|0)+1;const nb=!save.best[k]||S.time<save.best[k];if(nb)save.best[k]=S.time;if(S.daily)save.daily[S.daily]=Math.round(S.time);save.cur=null;persist();
+ [0,4,7,12,16,19].forEach((x,j)=>tone(523*Math.pow(2,x/12),.3,'triangle',.05,j*.1));
+ ov(`<h2>배가 무사히 들어왔어요!</h2><p>${LEVELS[S.lv].n} · ${fmt(S.time)} · 실수 ${S.miss} · 힌트 ${3-S.hints}</p>${nb?'<p style="color:#7affb0">가장 빠른 기록!</p>':`<p>최고 ${fmt(save.best[k])}</p>`}<button class="btn go" id="a">새 퍼즐</button><button class="btn" id="b">닫기</button>`,()=>{$('a').onclick=menu;$('b').onclick=closeOv})}
+function lose(){S.done=true;save.cur=null;persist();tone(220,.6,'sawtooth',.05);ov(`<h2>등불이 꺼졌어요</h2><p>실수가 세 번 나왔어요. 같은 퍼즐을 다시 하거나 새로 시작해요.</p><button class="btn go" id="a">같은 퍼즐 다시</button><button class="btn" id="b">새 퍼즐</button>`,()=>{$('a').onclick=()=>newGame(S.lv,S.seed,S.daily);$('b').onclick=menu})}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function closeOv(){$('ov').className='off'}
+function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function menu(){const dk=dayKey();let h=0;for(const ch of dk)h=(h*31+ch.charCodeAt(0))>>>0;const dd=save.daily[dk];
+ ov(`<h2>등대 스도쿠</h2><p>가로줄, 세로줄, 굵은 3×3 칸마다 1부터 9가 한 번씩 들어가요. 칸을 채울수록 등대 불이 밝아지고 배가 가까워져요. 실수는 세 번까지예요.</p>
+ ${S&&!S.done?'<button class="btn go" id="cont" style="width:calc(100% - 10px)">이어 하기<small>'+LEVELS[S.lv].n+' · '+fmt(S.time)+'</small></button>':''}
+ ${LEVELS.map((L,i)=>`<button class="btn ${i===0&&!(S&&!S.done)?'go':''}" data-l="${i}">${L.n}<small>${save.wins['l'+i]?'깬 횟수 '+save.wins['l'+i]+' · 최고 '+fmt(save.best['l'+i]):'빈칸 '+L.holes+'개 정도'}</small></button>`).join('')}
+ <button class="btn" id="daily" style="width:calc(100% - 10px)">오늘의 퍼즐 (물결)<small>${dd?'✓ '+fmt(dd)+'에 풀었어요':'하루에 하나씩 바뀌어요'}</small></button>
+ <button class="btn" id="snd" style="width:calc(100% - 10px)">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{
+  if($('cont'))$('cont').onclick=()=>{ai();closeOv()};document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{b.textContent='만드는 중…';setTimeout(()=>newGame(+b.dataset.l,(Math.random()*1e9)|0),30)});
+  $('daily').onclick=()=>{$('daily').textContent='만드는 중…';setTimeout(()=>newGame(1,h,dk),30)};$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+window.__sd={get S(){return S},generate,newGame,input,setSel:i=>{sel=i},solveCount,singlesSolvable};
+if(save.cur&&!save.cur.done){S=save.cur;render();running=true}
+menu();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

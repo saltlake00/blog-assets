@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>산호 조각 맞추기</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:radial-gradient(ellipse at top,#1b6a8c,#061a2a 75%);color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;overflow:hidden;touch-action:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;top:10px;left:0;right:0;text-align:center;font-family:'Jua';font-size:17px;pointer-events:none}
+#hud span{background:#0b2233cc;border:1px solid #2a5570;border-radius:12px;padding:5px 12px;margin:0 3px}
+#bar{position:fixed;right:10px;top:8px;display:flex;gap:6px;z-index:5}
+.sb{font-family:'Jua';font-size:14px;padding:6px 10px;border-radius:12px;border:1px solid #3a6f92;background:#0b2233dd;color:#e8f4ff;cursor:pointer}
+#menuB{position:fixed;left:10px;top:8px;z-index:5}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#010509bb;z-index:10;padding:16px}
+.box{background:linear-gradient(#123049,#0a1c2c);border:1px solid #2f5f7f;border-radius:22px;padding:22px 20px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 40px #000a;max-height:94vh;overflow:auto}
+.box h1{font-family:'Jua';font-size:29px;color:#ffd58a;margin-bottom:6px}
+.box h2{font-family:'Jua';font-size:27px;color:#ffd58a;margin-bottom:6px}
+.box p{font-size:14px;color:#a9c6dc;line-height:1.6;margin-bottom:12px}
+.btn{display:block;width:100%;font-family:'Jua';font-size:18px;padding:11px;margin:7px 0;border-radius:14px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+.btn.main{background:linear-gradient(#ffc27a,#ff9a4a);color:#3a1d00;border:none}
+#lvs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+#lvs button{font-family:'Jua';font-size:15px;padding:8px 0;border-radius:10px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+#lvs button.done{background:#2f7a5a;border-color:#4fb88a}
+#lvs button:disabled{opacity:.3}
+.small{font-size:12px;color:#7d9bb3}
+.hide{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="hL">1단계</span><span id="hP">조각 0/0</span></div>
+<button class="sb" id="menuB">☰ 처음으로</button>
+<div id="bar"><button class="sb" id="bHint">💡</button><button class="sb" id="bReset">↺</button></div>
+<div class="ov" id="menu"><div class="box">
+ <h1>🪸 산호 조각 맞추기</h1>
+ <p>아래 산호 조각들을 끌어다 판에 끼워 빈칸을 모두 채워요.<br>조각을 톡 누르면 돌아가요. 판 위 조각도 다시 끌어낼 수 있어요.</p>
+ <button class="btn main" id="bGo">이어서 하기</button>
+ <div id="lvs"></div>
+ <p class="small" id="rec"></p>
+</div></div>
+<div class="ov hide" id="end"><div class="box">
+ <h2 id="eT">다 채웠어요!</h2><p id="eP"></p>
+ <button class="btn main" id="eNext">다음 단계</button><button class="btn" id="eMenu">단계 고르기</button>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,t='sine',v=.1,sl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=t;o.frequency.value=f;if(sl)o.frequency.exponentialRampToValueAtTime(sl,a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}
+function mul(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const NLV=36;
+const COLS=['#ff7a5c','#ffcf3f','#7bdff2','#ff8fab','#c3a6ff','#7dffb2','#ff9f1c','#3aa8d8','#f25f5c','#9be564','#ffd6a5','#a0c4ff','#e0aaff','#caffbf'];
+function lvSpec(lv){const W=Math.min(8,4+Math.floor((lv+1)/5)),H=Math.min(8,4+Math.floor(lv/5));const holes=lv>6?Math.min(6,Math.floor((lv-4)/4)):0;const maxP=lv<5?4:5;return {W,H,holes,maxP}}
+function gen(lv){const R=mul(lv*1009+77);const {W,H,holes,maxP}=lvSpec(lv);
+ for(let attempt=0;attempt<200;attempt++){
+  const mask=[];for(let y=0;y<H;y++){mask.push(Array(W).fill(1))}
+  // carve holes on border-ish symmetric
+  let h=0,g=0;while(h<holes&&g++<99){const x=Math.floor(R()*W),y=Math.floor(R()*H);if(!mask[y][x])continue;if(x!==0&&y!==0&&x!==W-1&&y!==H-1&&R()<.6)continue;mask[y][x]=0;h++}
+  // connectivity
+  const cells=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(mask[y][x])cells.push([x,y]);
+  const own=mask.map(r=>r.map(()=>-1));const pieces=[];let ok=true;
+  const nb=(x,y)=>[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([a,b])=>a>=0&&b>=0&&a<W&&b<H&&mask[b][a]&&own[b][a]<0);
+  while(true){let start=null,bn=9;for(const [x,y] of cells){if(own[y][x]>=0)continue;const n=nb(x,y).length;if(n<bn||(n===bn&&R()<.3)){bn=n;start=[x,y]}}if(!start)break;
+   const id=pieces.length;const target=3+Math.floor(R()*(maxP-2));const pc=[start];own[start[1]][start[0]]=id;
+   while(pc.length<target){const fr=[];for(const [x,y] of pc)for(const q of nb(x,y))fr.push(q);if(!fr.length)break;const q=fr[Math.floor(R()*fr.length)];own[q[1]][q[0]]=id;pc.push(q)}
+   pieces.push(pc)}
+  // merge tiny pieces
+  for(let i=0;i<pieces.length;i++){if(pieces[i].length>=3)continue;let merged=false;for(const [x,y] of pieces[i]){for(const [a,b] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){if(a<0||b<0||a>=W||b>=H||!mask[b][a])continue;const o=own[b][a];if(o!==i&&pieces[o].length&&pieces[o].length+pieces[i].length<=6){for(const c of pieces[i]){own[c[1]][c[0]]=o;pieces[o].push(c)}pieces[i]=[];merged=true;break}}if(merged)break}if(!merged){ok=false;break}}
+  if(!ok)continue;
+  const P=pieces.filter(p=>p.length);if(P.some(p=>p.length<2))continue;
+  // normalize & random rotate
+  const out=P.map((p,i)=>{let cs=p.map(([x,y])=>[x,y]);const sol={x:Math.min(...cs.map(c=>c[0])),y:Math.min(...cs.map(c=>c[1]))};let rel=cs.map(([x,y])=>[x-sol.x,y-sol.y]);const r=Math.floor(R()*4);let cur=rel;for(let k=0;k<r;k++)cur=rot(cur);return {cells:cur,sol:{x:sol.x,y:sol.y,cells:rel},c:COLS[i%COLS.length],gx:null,gy:null}});
+  // shuffle
+  for(let i=out.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+  return {W,H,mask,pieces:out}}
+ return null}
+function rot(cs){const r=cs.map(([x,y])=>[-y,x]);const mx=Math.min(...r.map(c=>c[0])),my=Math.min(...r.map(c=>c[1]));return r.map(([x,y])=>[x-mx,y-my])}
+function dims(cs){return [Math.max(...cs.map(c=>c[0]))+1,Math.max(...cs.map(c=>c[1]))+1]}
+let save={done:{},cur:1};try{Object.assign(save,JSON.parse(localStorage.getItem('po_save')||'{}'))}catch(e){}
+function wsave(){try{localStorage.setItem('po_save',JSON.stringify(save))}catch(e){}}
+const cv=$('c'),x=cv.getContext('2d');let W,H,DPR,L={};
+let G=null,gid=0;
+function rs(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';if(G)layout()}
+addEventListener('resize',rs);
+function layout(){const port=W<H*1.1;const top=56;
+ if(port){const bh=(H-top)*.5;L.cs=Math.floor(Math.min((W-30)/G.W,(bh-10)/G.H));L.bx=(W-L.cs*G.W)/2;L.by=top+(bh-L.cs*G.H)/2;L.tray={x:8,y:top+bh+8,w:W-16,h:H-top-bh-16}}
+ else{const bw=W*.52;L.cs=Math.floor(Math.min((bw-30)/G.W,(H-top-20)/G.H));L.bx=(bw-L.cs*G.W)/2+10;L.by=top+(H-top-L.cs*G.H)/2-6;L.tray={x:bw+10,y:top,w:W-bw-20,h:H-top-12}}
+ L.ts=Math.min(L.cs*.62,36);arrangeTray()}
+function arrangeTray(){const t=L.tray;const free=G.pieces.filter(p=>p.gx===null&&p!==G.drag?.p);
+ // flow layout in tray, choose scale so all fit
+ let ts=Math.min(L.cs*.7,40);for(let k=0;k<30;k++){let cx=t.x+6,cy=t.y+6,rowH=0,ok=true;for(const p of free){const [w,h]=dims(p.cells);const pw=w*ts,ph=h*ts;if(cx+pw>t.x+t.w-6){cx=t.x+6;cy+=rowH+ts*.5;rowH=0}p.tx=cx;p.ty=cy;cx+=pw+ts*.5;rowH=Math.max(rowH,ph)}if(cy+rowH<=t.y+t.h-4)break;ts*=.9}
+ L.ts=ts}
+function start(lv){gid++;const g=gen(lv);G={lv,W:g.W,H:g.H,mask:g.mask,pieces:g.pieces,drag:null,over:false,moves:0,hints:0};save.cur=lv;wsave();hide('menu');hide('end');layout();hud()}
+function hud(){const n=G.pieces.filter(p=>p.gx!==null).length;$('hL').textContent=G.lv+'단계';$('hP').textContent=`조각 ${n}/${G.pieces.length}`}
+function occ(except){const o=G.mask.map(r=>r.map(()=>null));for(const p of G.pieces){if(p===except||p.gx===null)continue;for(const [cx,cy] of p.cells)o[p.gy+cy][p.gx+cx]=p}return o}
+function fits(p,gx,gy,cells){const o=occ(p);for(const [cx,cy] of cells){const X=gx+cx,Y=gy+cy;if(X<0||Y<0||X>=G.W||Y>=G.H||!G.mask[Y][X]||o[Y][X])return false}return true}
+function pieceScreen(p){if(G.drag&&G.drag.p===p)return {x:G.drag.x-G.drag.ox,y:G.drag.y-G.drag.oy,s:G.drag.s};if(p.gx!==null)return {x:L.bx+p.gx*L.cs,y:L.by+p.gy*L.cs,s:L.cs};return {x:p.tx,y:p.ty,s:L.ts}}
+function hit(px,py){for(let i=G.pieces.length-1;i>=0;i--){const p=G.pieces[i];const sc=pieceScreen(p);for(const [cx,cy] of p.cells){const X=sc.x+cx*sc.s,Y=sc.y+cy*sc.s;if(px>=X-2&&px<=X+sc.s+2&&py>=Y-2&&py<=Y+sc.s+2)return {p,sc}}}return null}
+cv.addEventListener('pointerdown',e=>{ac();if(!G||G.over)return;const h=hit(e.clientX,e.clientY);if(!h)return;const p=h.p;
+ // bring to front
+ G.pieces.splice(G.pieces.indexOf(p),1);G.pieces.push(p);
+ const k=L.cs/h.sc.s;G.drag={p,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,ox:(e.clientX-h.sc.x)*k,oy:(e.clientY-h.sc.y)*k,s:L.cs,moved:false,from:{gx:p.gx,gy:p.gy}};
+ // lift visually: offset upward on touch so finger doesn't hide
+ if(e.pointerType==='touch')G.drag.lift=L.cs*.9;else G.drag.lift=0;
+ cv.setPointerCapture(e.pointerId);tone(420,.04,'triangle',.05)});
+cv.addEventListener('pointermove',e=>{if(!G||!G.drag)return;const d=G.drag;d.x=e.clientX;d.y=e.clientY-(d.moved?d.lift:0);if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>8&&!d.moved){d.moved=true;d.p.gx=null}});
+cv.addEventListener('pointerup',e=>{if(!G||!G.drag)return;const d=G.drag,p=d.p;G.drag=null;
+ if(!d.moved){// rotate
+  const nc=rot(p.cells);if(p.gx!==null){if(fits(p,p.gx,p.gy,nc)){p.cells=nc}else{p.cells=nc;p.gx=null}}else p.cells=nc;tone(560,.05,'triangle',.06);G.moves++;arrangeTray();hud();return}
+ const sx=d.x-d.ox,sy=d.y-d.oy;const gx=Math.round((sx-L.bx)/L.cs),gy=Math.round((sy-L.by)/L.cs);
+ if(fits(p,gx,gy,p.cells)){p.gx=gx;p.gy=gy;tone(700,.07,'triangle',.08);G.moves++;check()}else{p.gx=null;tone(200,.06,'square',.04)}
+ arrangeTray();hud()});
+function check(){const o=occ(null);for(let y=0;y<G.H;y++)for(let X=0;X<G.W;X++)if(G.mask[y][X]&&!o[y][X])return;G.over=true;save.done[G.lv]=Math.max(save.done[G.lv]||0,G.hints?1:2);if(G.lv<NLV)save.cur=G.lv+1;wsave();const my=gid;
+ [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.09),i*90));G.win=performance.now();
+ setTimeout(()=>{if(gid!==my)return;$('eT').textContent=G.lv>=NLV?'마지막 단계까지 다 채웠어요!':'다 채웠어요!';$('eP').textContent=`${G.lv}단계 · 조각 ${G.pieces.length}개 · 손놀림 ${G.moves}번`+(G.hints?` · 힌트 ${G.hints}번`:'');$('eNext').classList.toggle('hide',G.lv>=NLV);show('end')},1100)}
+$('bHint').onclick=()=>{if(!G||G.over)return;// place one unplaced piece in its solution spot (clearing conflicts)
+ const p=G.pieces.find(q=>!(q.gx===q.sol.x&&q.gy===q.sol.y&&same(q.cells,q.sol.cells)));if(!p)return;
+ for(const q of G.pieces){if(q===p||q.gx===null)continue;const qs=q.cells.map(([a,b])=>(q.gx+a)+','+(q.gy+b));const ps=p.sol.cells.map(([a,b])=>(p.sol.x+a)+','+(p.sol.y+b));if(qs.some(k=>ps.includes(k)))q.gx=null}
+ p.cells=p.sol.cells.map(c=>c.slice());p.gx=p.sol.x;p.gy=p.sol.y;G.hints++;tone(880,.12,'sine',.08);arrangeTray();hud();check()};
+function same(a,b){const k=c=>c.map(v=>v.join(',')).sort().join(';');return k(a)===k(b)}
+$('bReset').onclick=()=>{if(!G||G.over)return;G.pieces.forEach(p=>p.gx=null);arrangeTray();hud();tone(300,.1)};
+function drawCell(X,Y,s,c,a=1){x.globalAlpha=a;const r=s*.22;x.fillStyle=c;x.beginPath();x.roundRect?x.roundRect(X+1.5,Y+1.5,s-3,s-3,r):x.rect(X+1.5,Y+1.5,s-3,s-3);x.fill();x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.arc(X+s*.32,Y+s*.32,s*.12,0,7);x.fill();x.fillStyle='rgba(0,0,0,.12)';x.fillRect(X+3,Y+s-s*.2,s-6,s*.12);x.globalAlpha=1}
+function frame(now){requestAnimationFrame(frame);x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,W,H);if(!G)return;
+ // board
+ for(let y=0;y<G.H;y++)for(let X=0;X<G.W;X++){if(!G.mask[y][X])continue;x.fillStyle=(X+y)%2?'#0e3a55':'#103f5c';x.fillRect(L.bx+X*L.cs,L.by+y*L.cs,L.cs,L.cs)}
+ x.strokeStyle='#2f6f92';x.lineWidth=2;for(let y=0;y<G.H;y++)for(let X=0;X<G.W;X++){if(!G.mask[y][X])continue;const a=L.bx+X*L.cs,b=L.by+y*L.cs;const m=(xx,yy)=>xx>=0&&yy>=0&&xx<G.W&&yy<G.H&&G.mask[yy][xx];x.beginPath();if(!m(X,y-1)){x.moveTo(a,b);x.lineTo(a+L.cs,b)}if(!m(X+1,y)){x.moveTo(a+L.cs,b);x.lineTo(a+L.cs,b+L.cs)}if(!m(X,y+1)){x.moveTo(a,b+L.cs);x.lineTo(a+L.cs,b+L.cs)}if(!m(X-1,y)){x.moveTo(a,b);x.lineTo(a,b+L.cs)}x.stroke()}
+ // tray bg
+ x.fillStyle='rgba(255,255,255,.05)';x.beginPath();x.roundRect?x.roundRect(L.tray.x,L.tray.y,L.tray.w,L.tray.h,16):x.rect(L.tray.x,L.tray.y,L.tray.w,L.tray.h);x.fill();
+ // ghost
+ if(G.drag&&G.drag.moved){const d=G.drag,p=d.p;const gx=Math.round((d.x-d.ox-L.bx)/L.cs),gy=Math.round((d.y-d.oy-L.by)/L.cs);if(fits(p,gx,gy,p.cells))for(const [cx,cy] of p.cells){x.fillStyle='rgba(255,255,255,.18)';x.fillRect(L.bx+(gx+cx)*L.cs+2,L.by+(gy+cy)*L.cs+2,L.cs-4,L.cs-4)}}
+ for(const p of G.pieces){const sc=pieceScreen(p);const lifted=G.drag&&G.drag.p===p;if(lifted){x.shadowColor='#0008';x.shadowBlur=14}for(const [cx,cy] of p.cells)drawCell(sc.x+cx*sc.s,sc.y+cy*sc.s,sc.s,p.c);x.shadowBlur=0}
+ if(G.win){const k=(now-G.win)/1000;if(k<1.2){x.fillStyle=`rgba(255,255,255,${.35*(1-k/1.2)})`;x.fillRect(L.bx,L.by,G.W*L.cs,G.H*L.cs)}}}
+requestAnimationFrame(frame);
+function show(id){$(id).classList.remove('hide')}function hide(id){$(id).classList.add('hide')}
+$('bGo').onclick=()=>start(save.cur||1);$('eNext').onclick=()=>start(G.lv+1);
+function openMenu(){gid++;G=null;const el=$('lvs');el.innerHTML='';const maxOpen=Math.max(save.cur||1,...Object.keys(save.done).map(k=>+k+1));for(let i=1;i<=NLV;i++){const b=document.createElement('button');b.textContent=i;if(save.done[i])b.className='done';b.disabled=i>maxOpen;b.onclick=()=>start(i);el.appendChild(b)}
+ $('rec').textContent=`다 채운 단계 ${Object.keys(save.done).length}/${NLV}`;$('bGo').textContent=`${save.cur||1}단계 이어서 하기`;show('menu');hide('end')}
+$('menuB').onclick=openMenu;$('eMenu').onclick=openMenu;
+window.__po={get G(){return G},gen,start,get L(){return L},fits,rot};
+rs();openMenu();
+</script></body></html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>조개 패 쌓기 짝맞추기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#06283d;color:#eaf6ff;font-family:'Gowun Dodum',sans-serif;touch-action:none;user-select:none}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#top{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:2}
+.pill{font-family:Jua;background:#0b3a55cc;border-radius:14px;padding:5px 10px;font-size:15px}
+#top .sp{flex:1}
+button{font-family:Jua;border:0;border-radius:12px;background:#2f7aa0;color:#fff;font-size:15px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 #1b4f6b;pointer-events:auto}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #1b4f6b}
+button:disabled{opacity:.4}
+#bot{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px;z-index:2}
+#bot button{min-width:80px;font-size:16px}
+.ov{position:absolute;inset:0;background:#021520cc;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}
+.ov.on{display:flex}
+.card{background:linear-gradient(#12506e,#0b3550);border:2px solid #3d9cc4;border-radius:18px;padding:18px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 30px #0008}
+.card h1{font-family:Jua;font-weight:normal;margin:0 0 8px;font-size:26px;color:#ffe9a8}
+.card h2{font-family:Jua;font-weight:normal;margin:0 0 8px;font-size:24px;color:#ffe9a8}
+.card p{margin:6px 0;line-height:1.5;font-size:15px}
+.small{font-size:13px;opacity:.8}
+#grid{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+#grid button{display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:17px;padding:10px 14px;background:#2b6f93}
+#grid button small{font-family:'Gowun Dodum';font-size:13px;opacity:.9}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="top"><span class="pill" id="pName">-</span><span class="pill" id="pLeft">-</span><span class="pill" id="pTime">0:00</span><span class="sp"></span><button id="bMenu">메뉴</button><button id="bSnd">🔊</button></div>
+<div id="bot"><button id="bHint">💡 힌트</button><button id="bShuf">🔀 섞기</button><button id="bUndo">↩ 되돌리기</button></div>
+<div class="ov on" id="ovMenu"><div class="card"><h1>🐚 조개 패 쌓기 짝맞추기</h1>
+<p>쌓여 있는 바다 패 중에서 <b>같은 그림 두 개</b>를 골라 없애요. 패를 모두 없애면 성공!</p>
+<p class="small">위에 다른 패가 없고, 왼쪽이나 오른쪽 한쪽이 비어 있는 패만 고를 수 있어요. 처음 섞은 패는 언제나 끝까지 풀 수 있게 만들어져 있어요.</p>
+<div id="grid"></div><div class="small" id="sum"></div></div></div>
+<div class="ov" id="ovEnd"><div class="card"><h2 id="eT">성공!</h2><p id="eS" style="font-size:30px;margin:4px"></p><p id="eM"></p>
+<div class="row"><button id="bAgain">새로 섞어서 다시</button><button id="bM2">모양 고르기</button></div></div></div>
+<div class="ov" id="ovStuck"><div class="card"><h2>더 짝지을 패가 없어요</h2><p id="stM">남은 패를 다시 섞거나 되돌릴 수 있어요. 다시 섞어도 끝까지 풀 수 있게 섞어 줘요.</p>
+<div class="row"><button id="sShuf">🔀 섞기</button><button id="sUndo">↩ 되돌리기</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+// ---------- sound
+let AC=null,mute=localStorage.getItem('sm_mute')==='1';
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function tone(f,d=.12,ty='sine',v=.15,dl=0){if(mute||!AC)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+const sClick=()=>tone(660,.07,'triangle',.12),sBad=()=>{tone(180,.12,'square',.06);tone(140,.15,'square',.05,.06)},
+sMatch=()=>{tone(784,.12,'sine',.14);tone(1175,.2,'sine',.12,.07)},sWin=()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.13,i*.1)),
+sShuf=()=>{for(let i=0;i<6;i++)tone(300+Math.random()*500,.06,'triangle',.07,i*.04)};
+$('bSnd').onclick=()=>{mute=!mute;localStorage.setItem('sm_mute',mute?'1':'0');$('bSnd').textContent=mute?'🔇':'🔊';ac();sClick()};$('bSnd').textContent=mute?'🔇':'🔊';
+// ---------- rng
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// ---------- layouts (half units; each tile is 2x2)
+function rect(o,x0,y0,c,r,z){for(let j=0;j<r;j++)for(let i=0;i<c;i++)o.push([x0+i*2,y0+j*2,z]);return o}
+const LAYS=[
+ {n:'작은 산',d:'34장 · 처음이라면 여기부터',f:o=>{rect(o,0,0,6,4,0);rect(o,2,2,4,2,1);rect(o,4,3,2,1,2)}},
+ {n:'바다 탑',d:'44장 · 높이 쌓인 탑',f:o=>{rect(o,0,0,4,4,0);rect(o,0,0,4,4,1);rect(o,1,2,3,2,2);rect(o,2,2,2,2,3);rect(o,2,3,2,1,4)}},
+ {n:'산호 다리',d:'60장 · 두 기둥과 다리',f:o=>{rect(o,0,0,3,5,0);rect(o,12,0,3,5,0);rect(o,6,4,3,1,0);rect(o,1,1,7,3,1);rect(o,5,2,3,2,2)}},
+ {n:'바다거북',d:'82장 · 넓은 등딱지',f:o=>{rect(o,0,0,8,6,0);rect(o,2,2,6,4,1);rect(o,4,4,4,2,2);o.push([-2,5,0],[16,5,0])}},
+ {n:'용궁 성',d:'134장 · 가장 큰 성',f:o=>{rect(o,0,0,10,6,0);rect(o,2,1,8,5,1);rect(o,4,2,6,4,2);rect(o,6,4,4,2,3);rect(o,8,5,2,1,4)}}];
+LAYS.forEach(l=>{const o=[];l.f(o);l.pos=o});
+const KINDS=[['🐟','#cfe8ff'],['🐠','#ffe1c4'],['🐡','#fff2b3'],['🦈','#d9e2ec'],['🐙','#f6d1f0'],['🦑','#ffd6d6'],['🦀','#ffcfc2'],['🦞','#ffc9c9'],['🦐','#ffe6d6'],['🐚','#fde9f0'],['🐳','#d0ecff'],['🐬','#d6e4ff'],['🐢','#d8f5d0'],['⭐','#fff4c2'],['⚓','#dde3ea'],['🦪','#eee8f7'],['🐋','#cfe0f5'],['🌴','#dff5d8'],['⛵','#e6f3ff'],['🦆','#fff7cc']];
+// ---------- state
+let SV={};try{SV=JSON.parse(localStorage.getItem('sm_v1'))||{}}catch(e){}SV.lv=SV.lv||{};
+let tiles=[],cur=0,sel=-1,hist=[],hint=[],hintT=0,shuf=0,hints=0,t0=0,tEnd=0,state='menu',fx=[],gid=0,shake={i:-1,t:0};
+function blockedTop(t,alive){for(const o of tiles){if(o===t||!alive(o))continue;if(o.z>t.z&&Math.abs(o.x-t.x)<2&&Math.abs(o.y-t.y)<2)return true}return false}
+function freeT(t,alive=o=>o.a){if(!alive(t))return false;if(blockedTop(t,alive))return false;let L=false,R=false;for(const o of tiles){if(o===t||!alive(o)||o.z!==t.z||Math.abs(o.y-t.y)>=2)continue;if(o.x===t.x-2)L=true;if(o.x===t.x+2)R=true}return !(L&&R)}
+// remove free pairs from the set until empty -> a guaranteed solution order
+function genOrder(ids,rnd){const S=new Set();for(let tr=0;tr<400;tr++){S.clear();ids.forEach(i=>S.add(i));const al=o=>S.has(o.id),ord=[];let ok=true;
+ while(S.size){const fr=[...S].filter(i=>freeT(tiles[i],al));if(fr.length<2){ok=false;break}
+  const a=fr.splice(rnd()*fr.length|0,1)[0];// prefer partner on another spot (different z or far) for variety
+  let b;const far=fr.filter(i=>tiles[i].z!==tiles[a].z||Math.abs(tiles[i].x-tiles[a].x)>4);const pool=far.length&&rnd()<.75?far:fr;b=pool[rnd()*pool.length|0];
+  S.delete(a);S.delete(b);ord.push([a,b])}
+ if(ok)return ord}return null}
+function deal(i,seed){gid++;cur=i;const L=LAYS[i],rnd=mul(seed);tiles=L.pos.map((p,id)=>({id,x:p[0],y:p[1],z:p[2],k:0,a:true,fade:0}));
+ const ord=genOrder(tiles.map(t=>t.id),rnd);const P=ord.length,K=Math.min(KINDS.length,Math.max(6,Math.round(P/2)));
+ const ks=[];for(let j=0;j<P;j++)ks.push(j%K);for(let j=P-1;j>0;j--){const r=rnd()*(j+1)|0;[ks[j],ks[r]]=[ks[r],ks[j]]}
+ ord.forEach(([a,b],j)=>{tiles[a].k=tiles[b].k=ks[j]});
+ sel=-1;hist=[];hint=[];shuf=0;hints=0;fx=[];t0=performance.now();tEnd=0;state='play';$('ovEnd').classList.remove('on');$('ovStuck').classList.remove('on');resize();ui()}
+function start(i){deal(i,(Math.random()*1e9)|0)}
+function alive(){return tiles.filter(t=>t.a)}
+function pairs(){const fr=tiles.filter(t=>freeT(t)),out=[];for(let a=0;a<fr.length;a++)for(let b=a+1;b<fr.length;b++)if(fr[a].k===fr[b].k)out.push([fr[a].id,fr[b].id]);return out}
+function reshuffle(){const ids=alive().map(t=>t.id);if(ids.length<2)return;const rnd=mul((Math.random()*1e9)|0);const ord=genOrder(ids,rnd);if(!ord){$('stM').textContent='남은 패가 겹쳐 있는 모양이라 섞어도 풀 수 없어요. 되돌리기로 몇 수 돌아가 보세요.';$('ovStuck').classList.add('on');sBad();return false}
+ const cnt={};ids.forEach(i=>cnt[tiles[i].k]=(cnt[tiles[i].k]||0)+1);const kp=[];for(const k in cnt)for(let c=0;c<cnt[k]/2;c++)kp.push(+k);
+ for(let j=kp.length-1;j>0;j--){const r=rnd()*(j+1)|0;[kp[j],kp[r]]=[kp[r],kp[j]]}ord.forEach(([a,b],j)=>{tiles[a].k=tiles[b].k=kp[j]});
+ shuf++;hist=[];sel=-1;hint=[];sShuf();$('ovStuck').classList.remove('on');ui()}
+function pick(a,b){const A=tiles[a],B=tiles[b];if(!A||!B||a===b||!freeT(A)||!freeT(B)||A.k!==B.k)return false;A.a=B.a=false;A.fade=B.fade=1;hist.push([a,b]);sel=-1;hint=[];
+ const pa=scr(A),pb=scr(B);[pa,pb].forEach(p=>{for(let n=0;n<10;n++)fx.push({x:p.x+TW/2,y:p.y+TH/2,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,l:.6,c:KINDS[A.k][1]})});
+ sMatch();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}checkEnd();ui();return true}
+function undo(){const h=hist.pop();if(!h)return;h.forEach(i=>{tiles[i].a=true;tiles[i].fade=0});sel=-1;hint=[];$('ovStuck').classList.remove('on');sClick();ui()}
+function doHint(){const p=pairs();if(!p.length){$('ovStuck').classList.add('on');return}hint=p[Math.random()*p.length|0];hintT=performance.now();hints++;tone(988,.1,'sine',.1);ui()}
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function checkEnd(){if(!alive().length){state='end';tEnd=performance.now();const ms=tEnd-t0;const st=shuf===0&&hints<=2?3:shuf<=1?2:1;
+  const r=SV.lv[cur]||{};const nb=!r.t||ms<r.t;SV.lv[cur]={st:Math.max(r.st||0,st),t:nb?ms:r.t};localStorage.setItem('sm_v1',JSON.stringify(SV));sWin();
+  const g=gid;setTimeout(()=>{if(g!==gid)return;$('eT').textContent=LAYS[cur].n+' 완성!';$('eS').textContent='⭐'.repeat(st)+'☆'.repeat(3-st);
+  $('eM').textContent=`걸린 시간 ${fmt(ms)}${nb?' · 새 최고 기록!':' · 최고 '+fmt(r.t)} · 힌트 ${hints}번 · 섞기 ${shuf}번`+(st<3?' (섞기 없이 힌트 2번 이하면 별 셋)':'');$('ovEnd').classList.add('on')},700);return}
+ if(!pairs().length){$('stM').textContent='남은 패를 다시 섞거나 되돌릴 수 있어요. 다시 섞어도 끝까지 풀 수 있게 섞어 줘요.';const g=gid;setTimeout(()=>{if(g===gid&&state==='play'&&!pairs().length)$('ovStuck').classList.add('on')},500)}}
+function ui(){if(state==='menu')return;$('pName').textContent=LAYS[cur].n;$('pLeft').textContent=`남은 패 ${alive().length}`;$('bUndo').disabled=!hist.length;const p=pairs().length;$('bHint').textContent=`💡 힌트`+(state==='play'?` (${p})`:'')}
+// ---------- layout / render
+let W=0,H=0,DPR=1,TW=40,TH=52,DZ=5,OX=0,OY=0,BW=0,BH=0;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
+ if(!tiles.length)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,zm=0;tiles.forEach(t=>{x0=Math.min(x0,t.x);x1=Math.max(x1,t.x+2);y0=Math.min(y0,t.y);y1=Math.max(y1,t.y+2);zm=Math.max(zm,t.z)});
+ const topH=W<520?84:56,botH=64,aw=W-16,ah=H-topH-botH-8,sx=(x1-x0)/2,sy=(y1-y0)/2;
+ let f=1.3;TW=Math.min(aw/(sx+.15+zm*.12),ah/(sy*f+.2+zm*.12),90);const fh=(ah/TW-.2-zm*.12)/sy;if(fh>f)f=Math.min(1.55,fh);TH=TW*f;DZ=TW*.12;
+ BW=sx*TW+zm*DZ+DZ;BH=sy*TH+zm*DZ+DZ;OX=(W-BW)/2-x0*TW/2+zm*DZ;OY=topH+(ah-BH)/2-y0*TH/2+zm*DZ}
+function scr(t){return{x:OX+t.x*TW/2-t.z*DZ,y:OY+t.y*TH/2-t.z*DZ}}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+let last=performance.now();const bub=[];for(let i=0;i<30;i++)bub.push({x:Math.random(),y:Math.random(),r:1+Math.random()*3,s:.02+Math.random()*.04});
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0d4a6b');g.addColorStop(1,'#031a2a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='#ffffff14';bub.forEach(b=>{b.y-=b.s*dt;if(b.y<-.05){b.y=1.05;b.x=Math.random()}cx.beginPath();cx.arc(b.x*W,b.y*H,b.r,0,7);cx.fill()});
+ if(tiles.length){const ord=tiles.slice().sort((a,b)=>a.z-b.z||(a.x+a.y)-(b.x+b.y));const ht=(now-hintT)/1000;
+  for(const t of ord){if(!t.a&&t.fade<=0)continue;let{x,y}=scr(t);let al=1,sc=1;if(!t.a){t.fade-=dt*4;al=Math.max(0,t.fade);sc=1+(1-al)*.2}
+   if(shake.i===t.id&&now-shake.t<300)x+=Math.sin((now-shake.t)/20)*3;
+   cx.save();cx.globalAlpha=al;cx.translate(x+TW/2,y+TH/2);cx.scale(sc,sc);cx.translate(-TW/2,-TH/2);
+   const fr=t.a&&freeT(t),w=TW-1.5,h=TH-1.5,r=TW*.14;cx.font=`${Math.floor(Math.min(TW*.62,TH*.5))}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+   cx.fillStyle='#00000040';rr(DZ*1.6,DZ*1.6,w,h,r);cx.fill();
+   cx.fillStyle='#b98f5e';rr(DZ,DZ,w,h,r);cx.fill();cx.fillStyle='#e9d2ad';rr(DZ*.5,DZ*.5,w,h,r);cx.fill();
+   cx.fillStyle=t.id===sel?'#fff1a8':KINDS[t.k][1];rr(0,0,w,h,r);cx.fill();
+   cx.strokeStyle=t.id===sel?'#ffb300':'#ffffffaa';cx.lineWidth=t.id===sel?3:1;rr(0,0,w,h,r);cx.stroke();
+   cx.textAlign='center';cx.textBaseline='middle';cx.fillText(KINDS[t.k][0],w/2,h/2+TW*.03);
+   if(t.a&&!fr){cx.fillStyle='#08243855';rr(0,0,w,h,r);cx.fill()}
+   if(hint.includes(t.id)&&ht<4){cx.strokeStyle=`rgba(80,230,255,${.6+.4*Math.sin(ht*8)})`;cx.lineWidth=4;rr(-2,-2,w+4,h+4,r+2);cx.stroke()}
+   cx.restore()}}
+ fx=fx.filter(p=>(p.l-=dt)>0);fx.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=200*dt;cx.globalAlpha=Math.min(1,p.l*2);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,3,0,7);cx.fill()});cx.globalAlpha=1;
+ if(state==='play')$('pTime').textContent=fmt(now-t0);requestAnimationFrame(frame)}
+function hit(px,py){const ord=tiles.filter(t=>t.a).sort((a,b)=>b.z-a.z||(b.x+b.y)-(a.x+a.y));for(const t of ord){const s=scr(t);if(px>=s.x&&px<=s.x+TW&&py>=s.y&&py<=s.y+TH)return t}return null}
+cv.addEventListener('pointerdown',e=>{ac();if(state!=='play')return;const t=hit(e.clientX,e.clientY);if(!t){sel=-1;return}
+ if(!freeT(t)){shake={i:t.id,t:performance.now()};sBad();return}
+ if(sel===t.id){sel=-1;sClick();return}
+ if(sel>=0&&tiles[sel].k===t.k){pick(sel,t.id);return}
+ if(sel>=0){shake={i:t.id,t:performance.now()}}sel=t.id;sClick()});
+addEventListener('keydown',e=>{if(state!=='play')return;if(e.key==='h'||e.key==='H')doHint();if(e.key==='z'||e.key==='Z'||e.key==='Backspace')undo();if(e.key==='s'||e.key==='S')reshuffle()});
+$('bHint').onclick=()=>{ac();if(state==='play')doHint()};$('bShuf').onclick=()=>{ac();if(state==='play')reshuffle()};$('bUndo').onclick=()=>{ac();if(state==='play')undo()};
+$('sShuf').onclick=reshuffle;$('sUndo').onclick=undo;
+function menu(){state='menu';$('ovEnd').classList.remove('on');$('ovStuck').classList.remove('on');const gd=$('grid');gd.innerHTML='';let tot=0;
+ LAYS.forEach((l,i)=>{const r=SV.lv[i];if(r)tot+=r.st;const b=document.createElement('button');b.innerHTML=`<span>${l.n}</span><small>${r?'⭐'.repeat(r.st)+' · '+fmt(r.t):l.d}</small>`;b.onclick=()=>{ac();sClick();$('ovMenu').classList.remove('on');start(i)};gd.appendChild(b)});
+ $('sum').textContent=`모은 별 ${tot} / ${LAYS.length*3}`;$('ovMenu').classList.add('on')}
+$('bMenu').onclick=()=>{ac();menu()};$('bM2').onclick=menu;$('bAgain').onclick=()=>{$('ovEnd').classList.remove('on');start(cur)};
+addEventListener('resize',resize);resize();menu();requestAnimationFrame(frame);
+window.__sm={start:(i,s)=>{$('ovMenu').classList.remove('on');s==null?start(i):deal(i,s)},pick,pairs,undo,reshuffle,get tiles(){return tiles},get state(){return state},LAYS,free:()=>tiles.filter(t=>freeT(t)).map(t=>t.id),scr:i=>{const s=scr(tiles[i]);return{x:s.x+TW/2,y:s.y+TH/2}}};
+</script></body></html>

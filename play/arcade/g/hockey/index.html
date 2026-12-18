@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>조약돌 하키</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#062436;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101890;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(36px,10vw,54px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#9fe8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 30px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#9fe8ff,#3ab0e0);color:#032030;border:none}
+#menuB{position:fixed;left:6px;top:6px;z-index:3;min-height:40px;padding:4px 10px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff14;font:400 15px 'Jua',sans-serif;color:inherit}
+#menuB.off{display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<button id="menuB" class="off">☰</button>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const SK='sea_hockey_v1';let save;try{save=Object.assign({w:[0,0,0],l:[0,0,0],muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={w:[0,0,0],l:[0,0,0],muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+// field in world units: 400 x 700, goal width 140
+const FW=400,FH=700,GW=170,PR=34,KR=20,WIN=7;
+const LVN=['아기 해달','날쌘 물개','바다 사자'];const LVS=[{sp:260,react:.35,err:60,att:.35},{sp:560,react:.14,err:26,att:.6},{sp:820,react:.06,err:10,att:.85}];
+let W,H,DPR,sc,offX,offY,rotated,mode=0,lv=1,p1,p2,puck,score,state='menu',T=0,pause=0,flash=0,parts=[],trail=[],touches={},lastHit=0,serveTo=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;rotated=W>H*1.15;
+ if(rotated){sc=Math.min(W/(FH+40),H/(FW+40));offX=W/2;offY=H/2}else{sc=Math.min(W/(FW+30),H/(FH+30));offX=W/2;offY=H/2}}
+addEventListener('resize',resize);
+// world->screen
+function toS(x,y){const cx=x-FW/2,cy=y-FH/2;return rotated?[offX-cy*sc,offY+cx*sc]:[offX+cx*sc,offY+cy*sc]}
+function toW(sx,sy){const dx=(sx-offX)/sc,dy=(sy-offY)/sc;return rotated?[dy+FW/2,-dx+FH/2]:[dx+FW/2,dy+FH/2]}
+function reset(to){p1={x:FW/2,y:FH-90,vx:0,vy:0,tx:FW/2,ty:FH-90};p2={x:FW/2,y:90,vx:0,vy:0,tx:FW/2,ty:90};puck={x:FW/2,y:to===0?FH/2+70:FH/2-70,vx:0,vy:0};pause=.8;trail=[]}
+function start(m,l){mode=m;lv=l;score=[0,0];state='play';resize();reset(0);$('ov').className='off';$('menuB').className=''}
+function pointer(e,down){const [x,y]=toW(e.clientX,e.clientY);const id=e.pointerId;if(down)touches[id]={side:mode===1&&y<FH/2?2:1};const t=touches[id];if(!t)return;const p=t.side===1?p1:p2;p.tx=x;p.ty=y}
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play')return;pointer(e,true)});
+cv.addEventListener('pointermove',e=>{if(state!=='play')return;if(e.pointerType==='mouse'&&!touches[e.pointerId])touches[e.pointerId]={side:1};pointer(e,false)});
+const up=e=>{if(e.pointerType!=='mouse')delete touches[e.pointerId]};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function clampP(p,top){const r=PR;p.tx=Math.max(r,Math.min(FW-r,p.tx));if(top)p.ty=Math.max(r,Math.min(FH/2-r,p.ty));else p.ty=Math.max(FH/2+r,Math.min(FH-r,p.ty))}
+function movePaddle(p,dt,top,maxSp){clampP(p,top);const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);const ms=maxSp*dt;let nx,ny;if(d<=ms){nx=p.tx;ny=p.ty}else{nx=p.x+dx/d*ms;ny=p.y+dy/d*ms}p.vx=(nx-p.x)/dt;p.vy=(ny-p.y)/dt;p.x=nx;p.y=ny}
+let aiT=0;function aiThink(dt){const L=LVS[lv];aiT-=dt;if(aiT>0)return;aiT=L.react;const P=puck;
+ if(P.y<FH/2+20&&(P.vy<80||P.y<p2.y+10)){// attack: go behind puck toward its center then strike toward goal
+  if(P.y<p2.y+8){const side=P.x<FW/2?1:-1;if(Math.abs(p2.x-P.x)<PR+KR+8){p2.tx=P.x+side*(PR+KR+14);p2.ty=p2.y}else{p2.tx=P.x+side*(PR+KR+14);p2.ty=Math.max(PR,P.y-50)}}else{let aim=p1.x<FW/2?FW/2+GW*.32:FW/2-GW*.32;if(Math.random()<L.att*.6)aim=aim<FW/2?-aim:2*FW-aim;aim+=(Math.random()-.5)*L.err;const ang=Math.atan2(FH-P.y,aim-P.x);const lead=.08;p2.tx=P.x+P.vx*lead+Math.cos(ang)*45+(Math.random()-.5)*L.err*.4;p2.ty=P.y+P.vy*lead+Math.sin(ang)*45}}
+ else{// defend: predict x at y=90
+  let px=P.x;if(P.vy<0){const t=(P.y-90)/-P.vy;px=P.x+P.vx*t;while(px<0||px>FW){if(px<0)px=-px;if(px>FW)px=2*FW-px}}else px=FW/2+(P.x-FW/2)*.4;p2.tx=FW/2+(px-FW/2)*.85+(Math.random()-.5)*L.err;p2.ty=70}}
+function collide(p){const dx=puck.x-p.x,dy=puck.y-p.y,d=Math.hypot(dx,dy),min=PR+KR;if(d<min&&d>0){const nx=dx/d,ny=dy/d;puck.x=p.x+nx*min;puck.y=p.y+ny*min;const rvx=puck.vx-p.vx,rvy=puck.vy-p.vy;const vn=rvx*nx+rvy*ny;if(vn<0){puck.vx-=1.9*vn*nx;puck.vy-=1.9*vn*ny;const s=Math.hypot(puck.vx,puck.vy);if(s>1400){puck.vx*=1400/s;puck.vy*=1400/s}const hs=Math.min(1,s/1000);if(T-lastHit>.06){tone(300+hs*500,.07,'triangle',.06);lastHit=T}for(let i=0;i<5;i++)parts.push({x:puck.x-nx*KR,y:puck.y-ny*KR,vx:(Math.random()-.5)*200+nx*100,vy:(Math.random()-.5)*200+ny*100,t:0,c:'#bff'})}}}
+function goal(who){score[who]++;flash=1;tone(who===0?660:330,.3,'triangle',.07,who===0?1.5:.6);if(who===0)[0,4,7].forEach((n,i)=>tone(523*Math.pow(2,n/12),.2,'sine',.05,1,.1+i*.07));
+ for(let i=0;i<30;i++)parts.push({x:puck.x,y:who===0?0:FH,vx:(Math.random()-.5)*400,vy:(who===0?1:-1)*Math.random()*300,t:0,c:who===0?'#ffe9a0':'#ffb0c0'});
+ if(score[who]>=WIN){end(who);return}reset(who===0?1:0)}
+function end(who){state='over';if(mode===0){if(who===0)save.w[lv]++;else save.l[lv]++;persist()}$('menuB').className='off';
+ const g0=score;setTimeout(()=>{if(score!==g0)return;ov(`<h2>${mode===1?(who===0?'아래쪽':'위쪽')+' 승리!':who===0?'이겼어요! 🦦':'졌어요…'}</h2><div style="font:400 40px Jua;color:#ffd66b">${score[0]} : ${score[1]}</div>${mode===0?`<p>${LVN[lv]} 상대 ${save.w[lv]}승 ${save.l[lv]}패</p>`:''}<button class="btn go" id="a">한 판 더</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(mode,lv);$('b').onclick=menu})},900)}
+function step(dt){T+=dt;if(state!=='play')return;
+ if(mode===0)aiThink(dt);
+ movePaddle(p1,dt,false,3000);movePaddle(p2,dt,true,mode===0?LVS[lv].sp:3000);
+ if(pause>0){pause-=dt;return}
+ const sub=4;for(let s=0;s<sub;s++){const h=dt/sub;puck.x+=puck.vx*h;puck.y+=puck.vy*h;collide(p1);collide(p2);
+  if(puck.x<KR){puck.x=KR;puck.vx=Math.abs(puck.vx)*.92;wallS()}if(puck.x>FW-KR){puck.x=FW-KR;puck.vx=-Math.abs(puck.vx)*.92;wallS()}
+  const inGoal=Math.abs(puck.x-FW/2)<GW/2;
+  if(puck.y<KR){if(inGoal){if(puck.y<-KR){goal(0);return}}else{puck.y=KR;puck.vy=Math.abs(puck.vy)*.92;wallS()}}
+  if(puck.y>FH-KR){if(inGoal){if(puck.y>FH+KR){goal(1);return}}else{puck.y=FH-KR;puck.vy=-Math.abs(puck.vy)*.92;wallS()}}
+  // goal posts
+  for(const [gx,gy] of [[FW/2-GW/2,0],[FW/2+GW/2,0],[FW/2-GW/2,FH],[FW/2+GW/2,FH]]){const dx=puck.x-gx,dy=puck.y-gy,d=Math.hypot(dx,dy);if(d<KR&&d>0){const nx=dx/d,ny=dy/d;puck.x=gx+nx*KR;puck.y=gy+ny*KR;const vn=puck.vx*nx+puck.vy*ny;if(vn<0){puck.vx-=2*vn*nx;puck.vy-=2*vn*ny}}}
+  sep(p1);sep(p2)}
+ const f=Math.pow(.55,dt);puck.vx*=f>0?Math.pow(.985,dt*60)*1:1;puck.vy*=Math.pow(.985,dt*60);
+ // nudge stuck puck
+ if(Math.hypot(puck.vx,puck.vy)<15&&Math.abs(puck.y-FH/2)<8)puck.vy+=(Math.random()<.5?-1:1)*40;
+ trail.push([puck.x,puck.y]);if(trail.length>10)trail.shift()}
+function sep(p){const dx=puck.x-p.x,dy=puck.y-p.y,d=Math.hypot(dx,dy)||1,min=PR+KR;if(d<min){p.x=puck.x-dx/d*min;p.y=puck.y-dy/d*min;p.tx=p.x;p.ty=p.y}}
+function wallS(){if(T-lastHit>.05){tone(180,.05,'sine',.04);lastHit=T}}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function menu(){state='menu';$('menuB').className='off';ov(`<h1>조약돌 하키</h1><p>해달 손바닥으로 조약돌을 쳐서 상대 골문에 먼저 ${WIN}골을 넣으면 이겨요. 손가락이나 마우스를 따라 움직여요.</p>${LVN.map((n,i)=>`<button class="btn ${i===1?'go':''}" data-l="${i}">${n}와 한 판<small>${save.w[i]}승 ${save.l[i]}패</small></button>`).join('')}<button class="btn" id="two">한 화면 둘이서<small>휴대폰을 눕혀 두고 양쪽에서</small></button><button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ai();start(0,+b.dataset.l)});$('two').onclick=()=>{ai();start(1,1)};$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+$('menuB').onclick=()=>menu();
+function circ(x,y,r){const [sx,sy]=toS(x,y);ctx.beginPath();ctx.arc(sx,sy,r*sc,0,TAU)}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#062436';ctx.fillRect(0,0,W,H);
+ // field
+ const c=[toS(0,0),toS(FW,FH)];const x0=Math.min(c[0][0],c[1][0]),y0=Math.min(c[0][1],c[1][1]),fw=Math.abs(c[1][0]-c[0][0]),fh=Math.abs(c[1][1]-c[0][1]);
+ const g=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,Math.max(fw,fh)*.7);g.addColorStop(0,'#1c7aa0');g.addColorStop(1,'#0c4060');ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x0,y0,fw,fh,30*sc);else ctx.rect(x0,y0,fw,fh);ctx.fill();ctx.strokeStyle='#d8c08a';ctx.lineWidth=10*sc;ctx.stroke();ctx.save();ctx.clip();
+ // caustics
+ ctx.globalAlpha=.07;ctx.strokeStyle='#fff';ctx.lineWidth=2;for(let i=0;i<8;i++){const [sx,sy]=toS(FW*(i/8)+Math.sin(T*.7+i)*20,FH/2+Math.cos(T*.5+i*2)*FH*.4);ctx.beginPath();ctx.arc(sx,sy,40*sc,0,TAU);ctx.stroke()}ctx.globalAlpha=1;
+ ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=3;ctx.beginPath();const a=toS(0,FH/2),b=toS(FW,FH/2);ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();circ(FW/2,FH/2,60);ctx.stroke();
+ // goals
+ for(const [gy,col] of [[0,'#ffb0c0'],[FH,'#ffe9a0']]){const a=toS(FW/2-GW/2,gy),b=toS(FW/2+GW/2,gy);ctx.strokeStyle=col;ctx.lineWidth=12*sc;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=2;circ(FW/2,gy,GW/2+10);ctx.stroke()}
+ ctx.restore();
+ if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash*.25})`;ctx.fillRect(0,0,W,H);flash-=dt*2}
+ if(state==='menu')return;
+ // trail
+ trail.forEach(([x,y],i)=>{ctx.fillStyle=`rgba(200,240,255,${i/trail.length*.25})`;circ(x,y,KR*(.4+i/trail.length*.6));ctx.fill()});
+ // puck (pebble)
+ ctx.fillStyle='#e8e0d0';circ(puck.x,puck.y,KR);ctx.fill();ctx.fillStyle='#b8b0a0';circ(puck.x+3,puck.y+3,KR*.6);ctx.fill();ctx.fillStyle='#fff';circ(puck.x-6,puck.y-6,KR*.25);ctx.fill();
+ // paddles (otter paws)
+ for(const [p,col,ring] of [[p1,'#ffcf6b','#a06a20'],[p2,'#ff8aa8','#a03050']]){ctx.fillStyle='rgba(0,0,0,.25)';circ(p.x+4,p.y+6,PR);ctx.fill();ctx.fillStyle=col;circ(p.x,p.y,PR);ctx.fill();ctx.strokeStyle=ring;ctx.lineWidth=4*sc;circ(p.x,p.y,PR*.62);ctx.stroke();ctx.fillStyle=ring;circ(p.x,p.y,PR*.3);ctx.fill();
+  const [sx,sy]=toS(p.x,p.y);ctx.fillStyle='rgba(255,255,255,.4)';[-1,0,1].forEach(k=>{const [tx,ty]=toS(p.x+k*12,p.y+(p===p1?-1:1)*20);ctx.beginPath();ctx.arc(tx,ty,4*sc,0,TAU);ctx.fill()})}
+ for(const q of parts){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;ctx.globalAlpha=Math.max(0,1-q.t*1.5);ctx.fillStyle=q.c;circ(q.x,q.y,3);ctx.fill()}ctx.globalAlpha=1;parts=parts.filter(q=>q.t<.7);
+ // score
+ ctx.font=`400 ${Math.max(28,44*sc)}px Jua, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+ const s1=toS(FW-40,FH/2+50),s2=toS(FW-40,FH/2-50);ctx.fillStyle='rgba(255,233,160,.85)';ctx.fillText(score[0],...s1);ctx.fillStyle='rgba(255,176,192,.85)';ctx.fillText(score[1],...s2);
+ if(pause>0&&state==='play'){ctx.font=`400 ${Math.max(18,24*sc)}px Jua, sans-serif`;ctx.fillStyle='rgba(255,255,255,.8)';const [sx,sy]=toS(FW/2,FH/2);ctx.fillText(mode===0?'vs '+LVN[lv]:'준비!',sx,sy)}}
+let lt=performance.now();function frame(now){const dt=Math.min(.033,(now-lt)/1000);lt=now;step(dt);draw(dt);requestAnimationFrame(frame)}
+window.__hk={get p2(){return p2},get state(){return state},get puck(){return puck},get p1(){return p1},get score(){return score},start,step,toS,setLv:l=>lv=l};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

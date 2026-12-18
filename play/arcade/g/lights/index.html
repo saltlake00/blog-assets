@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>해파리 불 끄기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050c1e;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:3}
+#bar.off{display:none}
+#bar button{flex:1;max-width:130px;white-space:nowrap;min-height:46px;padding:4px 10px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff14;font:400 16px 'Jua',sans-serif;color:inherit}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02061090;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#24205a,#0a0a26);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:430px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(34px,9vw,50px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#e0b0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#b9b8e0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#f0c8ff,#a070e0);color:#200838;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar" class="off"><button id="bUndo">↶ 되돌리기</button><button id="bRe">⟲ 처음 모양</button><button id="bHint">💡 힌트</button><button id="bMenu">☰</button></div>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const SK='sea_lights_v1';let save;try{save=Object.assign({lv:0,best:{},muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={lv:0,best:{},muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)/4294967296}}
+const PENT=[0,2,4,7,9,12,14,16,19,21];
+// level n: size and presses
+function params(n){const N=n<6?3:n<14?4:n<26?5:n<40?6:7;const k=Math.min(Math.floor(N*N*.4),2+Math.floor(n*.3)+(N-3)*2);return {N,k}}
+let W,H,DPR,N,b,init,sol,lvl=0,moves=0,hist=[],state='menu',T=0,cell,ox,oy,glow=[],hintC=-1,hints=0,gid=0,minK=0;
+function press(B,i){const x=i%N,y=Math.floor(i/N);B[i]^=1;if(x>0)B[i-1]^=1;if(x<N-1)B[i+1]^=1;if(y>0)B[i-N]^=1;if(y<N-1)B[i+N]^=1}
+function solveGF2(B){// returns press vector of minimal-ish solution via gaussian elimination, null if none
+ const M=N*N;const A=[];for(let i=0;i<M;i++){const row=new Uint8Array(M+1);const t=new Array(M).fill(0);press(t,i);for(let j=0;j<M;j++)row[j]=t[j];A.push(row)}
+ // A^T but press matrix symmetric; equation sum_j x_j * effect_j[i] = B[i]
+ const rows=[];for(let i=0;i<M;i++){const r=new Uint8Array(M+1);for(let j=0;j<M;j++)r[j]=A[j][i];r[M]=B[i];rows.push(r)}
+ let rank=0;const piv=[];for(let c=0;c<M;c++){let p=-1;for(let r=rank;r<M;r++)if(rows[r][c]){p=r;break}if(p<0)continue;[rows[rank],rows[p]]=[rows[p],rows[rank]];for(let r=0;r<M;r++)if(r!==rank&&rows[r][c])for(let k=c;k<=M;k++)rows[r][k]^=rows[rank][k];piv.push(c);rank++}
+ for(let r=rank;r<M;r++)if(rows[r][M])return null;
+ const free=[];for(let c=0;c<M;c++)if(!piv.includes(c))free.push(c);
+ let best=null;const combos=1<<Math.min(free.length,10);for(let m=0;m<combos;m++){const x=new Array(M).fill(0);free.forEach((c,i)=>x[c]=(m>>i)&1);for(let r=rank-1;r>=0;r--){const c=piv[r];let v=rows[r][M];for(let k=c+1;k<M;k++)if(rows[r][k])v^=x[k];x[c]=v}const s=x.reduce((a,b)=>a+b,0);if(!best||s<best.s)best={x,s}}return best.x}
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;if(!N)return;cell=Math.floor(Math.min((W-24)/N,(H-150)/N,100));ox=Math.floor((W-cell*N)/2);oy=Math.floor(60+(H-140-cell*N)/2)}
+addEventListener('resize',resize);
+function start(n){gid++;lvl=n;const p=params(n);N=p.N;const r=rng(n*7907+13);for(;;){b=new Array(N*N).fill(0);const used=new Set();while(used.size<p.k)used.add(Math.floor(r()*N*N));used.forEach(i=>press(b,i));if(b.some(v=>v)){const s=solveGF2(b);minK=s.reduce((a,c)=>a+c,0);if(minK>=Math.min(p.k,2))break}}
+ init=b.slice();moves=0;hist=[];hintC=-1;hints=0;state='play';resize();$('ov').className='off';$('bar').className=''}
+function tap(i){if(state!=='play')return;hist.push(b.slice());press(b,i);moves++;hintC=-1;const on=b.filter(v=>v).length;tone(330*Math.pow(2,PENT[Math.min(9,Math.max(0,N*N-on)%10)]/12),.15,'triangle',.05);
+ const x=i%N,y=Math.floor(i/N);for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<N&&yy<N)glow.push({i:yy*N+xx,t:0})}
+ if(!b.some(v=>v)){const g0=gid;setTimeout(()=>{if(gid===g0)win()},500)}}
+function win(){state='won';const k='L'+lvl;const prev=save.best[k];if(!prev||moves<prev)save.best[k]=moves;if(lvl>=save.lv)save.lv=lvl+1;persist();$('bar').className='off';[0,4,7,12,16,19].forEach((n,i)=>tone(392*Math.pow(2,n/12),.25,'triangle',.06,1,i*.08));
+ const stars=moves<=minK?3:moves<=minK*1.6+1?2:1;
+ ov(`<h2>${lvl+1}번 바다가 깜깜해졌어요 🌙</h2><div style="font-size:38px">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div style="font:400 24px Jua;color:#ffd66b">${moves}번 · 가장 적게 ${minK}번</div><p>${hints?'힌트 '+hints+'번 · ':''}${N}×${N}</p><button class="btn go" id="a">다음 바다</button><button class="btn" id="r">이 바다 다시</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(lvl+1);$('r').onclick=()=>start(lvl);$('b').onclick=menu})}
+$('bUndo').onclick=()=>{if(state!=='play'||!hist.length)return;b=hist.pop();moves++;hintC=-1;tone(300,.08,'sine',.03,.7)};
+$('bRe').onclick=()=>{if(state!=='play')return;b=init.slice();hist=[];moves=0;hintC=-1};
+$('bHint').onclick=()=>{if(state!=='play')return;const s=solveGF2(b);const c=s.findIndex(v=>v);if(c>=0){hintC=c;hints++;tone(880,.2,'sine',.05,1.4)}};
+$('bMenu').onclick=()=>menu();
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play')return;const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);if(x<0||y<0||x>=N||y>=N)return;tap(y*N+x)});
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function menu(){state='menu';gid++;$('bar').className='off';ov(`<h1>해파리 불 끄기</h1><p>해파리를 누르면 그 해파리와 위·아래·왼쪽·오른쪽 해파리의 불이 함께 바뀌어요. 모든 해파리의 불을 꺼서 바다를 재워요. 적게 눌러 끌수록 별이 많아요.</p><p style="color:#ffd66b">재운 바다 ${save.lv}곳</p><button class="btn go" id="a">${save.lv?save.lv+1+'번 바다 이어서':'1번 바다부터'}</button>${save.lv?'<button class="btn" id="c">1번부터 다시</button>':''}<button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{$('a').onclick=()=>{ai();start(save.lv)};if(save.lv)$('c').onclick=()=>{ai();start(0)};$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+function jelly(x,y,r,on,t){const pul=1+Math.sin(t*3+x*.01+y*.013)*.04;r*=pul;if(on){const g=ctx.createRadialGradient(x,y,r*.1,x,y,r*1.6);g.addColorStop(0,'rgba(230,170,255,.55)');g.addColorStop(1,'rgba(230,170,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*1.6,0,TAU);ctx.fill()}
+ ctx.fillStyle=on?'#f0c8ff':'rgba(120,110,170,.35)';ctx.beginPath();ctx.arc(x,y,r,Math.PI,0);ctx.quadraticCurveTo(x+r,y+r*.35,x,y+r*.25);ctx.quadraticCurveTo(x-r,y+r*.35,x-r,y);ctx.fill();
+ ctx.strokeStyle=on?'rgba(240,200,255,.8)':'rgba(120,110,170,.35)';ctx.lineWidth=2;for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(x+k*r*.3,y+r*.2);ctx.quadraticCurveTo(x+k*r*.3+Math.sin(t*3+k)*r*.15,y+r*.6,x+k*r*.3,y+r*.95);ctx.stroke()}
+ if(on){ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(x-r*.3,y-r*.4,r*.15,0,TAU);ctx.fill()}}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const on=b?b.filter(v=>v).length:0;const bright=b&&state!=='menu'?on/(N*N):.3;const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgb(${10+bright*30},${16+bright*30},${48+bright*50})`);g.addColorStop(1,'#020410');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<30;i++){ctx.fillStyle=`rgba(255,255,255,${.15+.1*Math.sin(T+i)})`;ctx.fillRect((i*137)%W,(i*91)%H,1.5,1.5)}
+ if(!b||state==='menu')return;
+ for(let i=0;i<N*N;i++){const x=ox+(i%N+.5)*cell,y=oy+(Math.floor(i/N)+.45)*cell;jelly(x,y,cell*.32,b[i],T);if(i===hintC){ctx.strokeStyle=`rgba(255,233,160,${.6+.4*Math.sin(T*6)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y+cell*.05,cell*.45,0,TAU);ctx.stroke()}}
+ for(const gl of glow){gl.t+=dt;const x=ox+(gl.i%N+.5)*cell,y=oy+(Math.floor(gl.i/N)+.45)*cell;ctx.strokeStyle=`rgba(240,200,255,${1-gl.t*2.5})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,cell*(.3+gl.t),0,TAU);ctx.stroke()}glow=glow.filter(g=>g.t<.4);
+ ctx.textBaseline='middle';ctx.font="400 20px Jua, sans-serif";ctx.textAlign='left';ctx.fillStyle='#d8c8ff';ctx.fillText((lvl+1)+'번 바다 · 켜진 불 '+on,12,26);ctx.textAlign='right';ctx.fillStyle='#ffd66b';ctx.fillText(moves+'번',W-12,26)}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;draw(dt);requestAnimationFrame(frame)}
+window.__lo={get state(){return state},get b(){return b},start,tap,solve:()=>solveGF2(b),get geo(){return {ox,oy,cell,N}}};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
