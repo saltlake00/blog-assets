@@ -38,16 +38,17 @@ footer a{color:inherit}
 <body>
 <main>
   <div class="top">
-    <div><h1>디오라마 전시관</h1><p>손바닥만 한 세상 열두 점. 고르면 아래 큰 화면에서 바로 움직입니다. 끌어서 돌리고, 시간을 밤으로 돌려 불빛을 켜 보세요.</p></div>
+    <div><h1>디오라마 전시관</h1><p>손바닥만 한 세상 열세 점. 고르면 아래 큰 화면에서 바로 움직입니다. 끌어서 돌리고, 시간을 밤으로 돌려 불빛을 켜 보세요.</p></div>
   </div>
   <div id="stage" title="디오라마"><a id="fallback" href="golmok/">골목 동네 디오라마 열기</a></div>
   <div class="now"><h2 id="nowT">골목 동네 디오라마</h2><p id="nowP"></p><a id="nowA" href="golmok/">크게 열기</a></div>
   <ul class="grid" id="grid"></ul>
-  <footer>실제 건물 자료로 쌓은 흰 건축 모형 <a href="bukchon/">북촌 콘타 모형</a>도 있습니다. 실제 지형은 AWS Terrain Tiles(SRTM 외), 서울 도심 건물·길·물은 <a href="https://overturemaps.org/">Overture Maps</a>(© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자, ODbL) 자료로 만들었습니다. 나머지 장면은 지어낸 동네입니다.</footer>
+  <footer>실제 건물 자료로 쌓은 흰 건축 모형 <a href="bukchon/">북촌 콘타 모형</a>도 있습니다. 실제 지형은 AWS Terrain Tiles(SRTM 외), 서울 도심과 부산항 신항의 건물·길·물·해안선은 <a href="https://overturemaps.org/">Overture Maps</a>(© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자, ODbL) 자료로 만들었습니다. 신항의 선박 입출항과 컨테이너 위치는 공개 실시간 자료가 없어 규칙으로 만든 모의입니다. 나머지 장면은 지어낸 동네입니다.</footer>
 </main>
 <script type="module">
 {
 const D = [
+  { k: 'sinhang', t: '부산항 신항 디지털 트윈', tag: '실제 자료+모의', u: 'sinhang/', d: '실제 해안선 위 6개 컨테이너 터미널. 배가 들어오고 안벽크레인과 야드트랙터가 움직이며, 컨테이너 하나를 골라 24시간 위치를 따라갑니다. 선박·컨테이너 움직임은 모의입니다.' },
   { k: 'golmok', t: '골목 동네', u: 'golmok/', d: '빌라 옥상의 초록 방수 페인트와 물탱크, 한옥 감나무, 편의점 파라솔, 놀이터. 차와 배달 오토바이, 고양이가 움직입니다.' },
   { k: 'jihyeong', t: '실제 지형', tag: '실제 자료', u: 'jihyeong/', d: '한라산과 제주 바다 밑, 설악산, 지리산, 북한산, 울릉도, 백두산 천지. 계절, 높이 과장, 등고선을 바꿀 수 있어요.' },
   { k: 'hanggu', t: '바닷가 항구 마을', u: 'hanggu/', d: '빨간·하얀 등대와 테트라포드, 출렁이는 바다의 고깃배와 갈매기. 밤이면 등대 빛이 돌고 집어등이 켜집니다.' },
