@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>바닷속 다른 그림 찾기</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#082236;color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;overflow:hidden;user-select:none;touch-action:manipulation}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:52px 8px 10px}
+#top{display:flex;gap:8px;font-family:'Jua';font-size:16px;flex-wrap:wrap;justify-content:center}
+#top span{background:#0b2233cc;border:1px solid #2a5570;border-radius:12px;padding:5px 12px}
+#pan{display:flex;gap:10px}
+#pan.col{flex-direction:column}
+canvas{border-radius:12px;box-shadow:0 6px 20px #0008;cursor:crosshair;touch-action:manipulation}
+#bar{display:flex;gap:8px}
+.sb{font-family:'Jua';font-size:15px;padding:8px 14px;border-radius:12px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+#menuB{position:fixed;left:10px;top:10px;font-family:'Jua';font-size:15px;background:#0b2233dd;color:#cfe8ff;border:1px solid #2a5570;border-radius:12px;padding:6px 12px;cursor:pointer;z-index:5}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#010509bb;z-index:10;padding:16px}
+.box{background:linear-gradient(#123049,#0a1c2c);border:1px solid #2f5f7f;border-radius:22px;padding:22px 20px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 40px #000a}
+.box h1{font-family:'Jua';font-size:29px;color:#ffd58a;margin-bottom:6px}
+.box h2{font-family:'Jua';font-size:27px;color:#ffd58a;margin-bottom:6px}
+.box p{font-size:14px;color:#a9c6dc;line-height:1.6;margin-bottom:12px}
+.stars{font-size:30px;letter-spacing:6px;margin:4px 0 8px}
+.btn{display:block;width:100%;font-family:'Jua';font-size:18px;padding:11px;margin:7px 0;border-radius:14px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+.btn.main{background:linear-gradient(#ffc27a,#ff9a4a);color:#3a1d00;border:none}
+.small{font-size:12px;color:#7d9bb3}
+.hide{display:none!important}
+</style></head><body>
+<button id="menuB">☰ 처음으로</button>
+<div id="app">
+ <div id="top"><span id="hL">1단계</span><span id="hF">찾은 곳 0/5</span><span id="hT">90초</span></div>
+ <div id="pan"><canvas id="a"></canvas><canvas id="b"></canvas></div>
+ <div id="bar"><button class="sb" id="bHint">🔍 돋보기 <span id="hn">3</span></button></div>
+</div>
+<div class="ov" id="menu"><div class="box">
+ <h1>🔍 바닷속 다른 그림 찾기</h1>
+ <p>두 그림은 거의 똑같지만 몇 군데가 달라요.<br>색이 바뀌거나, 사라지거나, 커지거나, 방향이 바뀐 곳을 찾아 눌러요.<br>틀리게 누르면 시간이 5초 줄어요. 그림은 매번 새로 그려져요.</p>
+ <button class="btn main" id="bGo">이어서 하기</button>
+ <button class="btn" id="bFree">처음 단계부터</button>
+ <p class="small" id="rec"></p>
+</div></div>
+<div class="ov hide" id="end"><div class="box">
+ <h2 id="eT"></h2><div class="stars" id="eS"></div><p id="eP"></p>
+ <button class="btn main" id="eNext">다음 단계</button><button class="btn" id="eRe">같은 단계 새 그림</button><button class="btn" id="eMenu">처음 화면</button>
+</div></div>
+<script>
+let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,t='sine',v=.1,sl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=t;o.frequency.value=f;if(sl)o.frequency.exponentialRampToValueAtTime(sl,a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}
+const LW=400,LH=300;
+const ca=document.getElementById('a'),cb=document.getElementById('b'),xa=ca.getContext('2d'),xb=cb.getContext('2d');
+let SC=1,DPR=1;
+function layout(){DPR=Math.min(2,devicePixelRatio||1);const W=innerWidth,H=innerHeight;const portrait=W/H<1.15;document.getElementById('pan').classList.toggle('col',portrait);
+ if(portrait)SC=Math.min((W-16)/LW,(H-170)/2/LH);else SC=Math.min((W-30)/2/LW,(H-150)/LH);
+ for(const c of [ca,cb]){c.width=LW*SC*DPR;c.height=LH*SC*DPR;c.style.width=LW*SC+'px';c.style.height=LH*SC+'px'}if(G)render()}
+addEventListener('resize',layout);
+let save={lv:1,stars:{}};try{Object.assign(save,JSON.parse(localStorage.getItem('df_save')||'{}'))}catch(e){}
+function wsave(){try{localStorage.setItem('df_save',JSON.stringify(save))}catch(e){}}
+let G=null,gid=0;
+const PAL=['#ff7a5c','#ffcf3f','#7bdff2','#ff8fab','#c3a6ff','#7dffb2','#ff9f1c','#3aa8d8','#f25f5c','#9be564'];
+const TYPES=['fish','fish','shell','star','coral','weed','rock','crab','jelly','bubbles','urchin'];
+const R=Math.random;
+function rnd(a,b){return a+R()*(b-a)}
+function pick(a){return a[Math.floor(R()*a.length)]}
+function makeObj(t,x,y){const o={t,x,y,s:rnd(.8,1.25),c:pick(PAL),f:R()<.5?-1:1,r:rnd(-.3,.3)};if(t==='weed'||t==='coral'){o.y=rnd(230,280);o.s=rnd(.9,1.4)}if(t==='rock'||t==='crab'||t==='shell'||t==='star'||t==='urchin')o.y=Math.max(o.y,rnd(215,275));return o}
+function radius(o){return ({fish:24,shell:16,star:17,coral:30,weed:28,rock:24,crab:20,jelly:22,bubbles:18,urchin:16})[o.t]*o.s}
+function scene(lv){const n=Math.min(30,14+lv*1.2|0);const objs=[];let guard=0;
+ while(objs.length<n&&guard++<3000){const t=pick(TYPES);const o=makeObj(t,rnd(30,LW-30),rnd(30,LH-30));if(objs.every(p=>Math.hypot(p.x-o.x,p.y-o.y)>radius(p)+radius(o)-4))objs.push(o)}
+ objs.sort((a,b)=>a.y-b.y);
+ const k=Math.min(10,5+Math.floor((lv-1)/2));const subtle=Math.min(1,lv/14);
+ const B=objs.map(o=>({...o}));const diffs=[];const used=[];
+ const kinds=['color','gone','size','flip','add','color','gone'];
+ let tries=0;
+ while(diffs.length<k&&tries++<500){const kind=pick(kinds);
+  if(kind==='add'){const t=pick(TYPES);const o=makeObj(t,rnd(30,LW-30),rnd(30,LH-30));if(!objs.every(p=>Math.hypot(p.x-o.x,p.y-o.y)>radius(p)+radius(o)+4))continue;if(!diffs.every(d=>Math.hypot(d.x-o.x,d.y-o.y)>48))continue;o.added=true;B.push(o);diffs.push({x:o.x,y:o.y,r:Math.max(26,radius(o)+8),kind});continue}
+  const i=Math.floor(R()*objs.length);if(used.includes(i))continue;const o=B[i];if(!diffs.every(d=>Math.hypot(d.x-o.x,d.y-o.y)>48))continue;
+  if(kind==='color'&&o.t==='bubbles')continue;
+  if(kind==='flip'&&(o.t==='bubbles'||o.t==='urchin'||o.t==='star'||o.t==='jelly'))continue;
+  if(kind==='color'){let nc;do{nc=pick(PAL)}while(nc===o.c);o.c=nc}else if(kind==='gone')o.gone=true;else if(kind==='size')o.s*=subtle>.6?1.3:1.45;else if(kind==='flip')o.f*=-1;
+  used.push(i);diffs.push({x:o.x,y:o.y,r:Math.max(26,radius(o)+8),kind})}
+ B.sort((a,b)=>a.y-b.y);
+ // background seed
+ const bg={rays:[...Array(4)].map(()=>rnd(0,LW)),sand:[...Array(5)].map(()=>rnd(-12,12)),bub:[...Array(12)].map(()=>[rnd(0,LW),rnd(0,LH),rnd(1,3)])};
+ return {A:objs,B,diffs,bg}}
+// drawing
+function circ(x,cx,cy,r,c){x.fillStyle=c;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.min(255,Math.max(0,r*k|0));g=Math.min(255,Math.max(0,g*k|0));b=Math.min(255,Math.max(0,b*k|0));return `rgb(${r},${g},${b})`}
+function drawObj(x,o){if(o.gone)return;x.save();x.translate(o.x,o.y);x.rotate(o.r*(o.t==='fish'?.5:o.t==='weed'||o.t==='coral'?0:1));x.scale(o.s*o.f,o.s);const c=o.c,d=shade(c,.7);
+ switch(o.t){
+ case'fish':x.fillStyle=c;x.beginPath();x.ellipse(0,0,20,12,0,0,7);x.fill();x.fillStyle=d;x.beginPath();x.moveTo(-16,0);x.lineTo(-28,-10);x.lineTo(-28,10);x.fill();x.beginPath();x.moveTo(-2,-11);x.lineTo(6,-18);x.lineTo(10,-10);x.fill();circ(x,10,-3,3,'#102030');circ(x,11,-4,1,'#fff');x.strokeStyle=d;x.lineWidth=2;x.beginPath();x.arc(0,0,8,-1,1);x.stroke();break;
+ case'shell':x.fillStyle=c;x.beginPath();x.moveTo(0,10);x.lineTo(-15,-2);x.quadraticCurveTo(0,-20,15,-2);x.closePath();x.fill();x.strokeStyle=d;x.lineWidth=1.5;for(let i=-2;i<=2;i++){x.beginPath();x.moveTo(0,9);x.lineTo(i*6,-9+Math.abs(i)*2);x.stroke()}break;
+ case'star':x.fillStyle=c;x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?7:17;x.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}x.fill();circ(x,0,0,3,d);break;
+ case'coral':x.strokeStyle=c;x.lineCap='round';const br=(px,py,a,l,w)=>{if(l<6)return;const nx=px+Math.cos(a)*l,ny=py+Math.sin(a)*l;x.lineWidth=w;x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();br(nx,ny,a-.5,l*.68,w*.7);br(nx,ny,a+.42,l*.66,w*.7)};br(0,18,-Math.PI/2+.1,22,7);break;
+ case'weed':x.strokeStyle=shade('#3fae5a',c===o.c?1:1);x.strokeStyle=c==='#7dffb2'||c==='#9be564'?c:'#3fae5a';x.lineWidth=5;x.lineCap='round';for(let i=-1;i<=1;i++){x.beginPath();x.moveTo(i*7,20);x.bezierCurveTo(i*7+10,0,i*7-10,-15,i*7+4,-32+Math.abs(i)*6);x.stroke()}if(!(c==='#7dffb2'||c==='#9be564'))circ(x,4,-30,4,c);break;
+ case'rock':x.fillStyle=shade('#8a8f9a',1);x.beginPath();x.ellipse(0,4,24,15,0,0,7);x.fill();x.fillStyle='#a8adb8';x.beginPath();x.ellipse(-5,0,14,8,0,0,7);x.fill();circ(x,12,-6,4,c);break;
+ case'crab':x.strokeStyle=d;x.lineWidth=2.5;for(let i=0;i<3;i++)for(const sd of [-1,1]){x.beginPath();x.moveTo(sd*9,2+i*3);x.lineTo(sd*18,6+i*4);x.stroke()}circ(x,-15,-10,5,c);circ(x,15,-10,5,c);x.fillStyle=c;x.beginPath();x.ellipse(0,2,14,10,0,0,7);x.fill();circ(x,-4,-8,3,'#fff');circ(x,4,-8,3,'#fff');circ(x,-4,-8,1.5,'#102030');circ(x,4,-8,1.5,'#102030');break;
+ case'jelly':x.fillStyle=c+'cc';x.beginPath();x.arc(0,0,15,Math.PI,0);x.quadraticCurveTo(0,6,-15,0);x.fill();x.strokeStyle=c;x.lineWidth=2;for(let i=0;i<4;i++){const lx=-9+i*6;x.beginPath();x.moveTo(lx,2);x.quadraticCurveTo(lx+4,12,lx,22);x.stroke()}break;
+ case'bubbles':x.strokeStyle='rgba(220,245,255,.85)';x.lineWidth=1.6;for(const [bx,by,br2] of [[0,0,7],[9,-10,4.5],[-6,-15,3.5],[4,-22,2.5]]){x.beginPath();x.arc(bx,by,br2,0,7);x.stroke()}circ(x,-2,-2,1.6,c);break;
+ case'urchin':x.strokeStyle=d;x.lineWidth=1.6;for(let i=0;i<16;i++){const a=i/16*6.283;x.beginPath();x.moveTo(Math.cos(a)*8,Math.sin(a)*8);x.lineTo(Math.cos(a)*17,Math.sin(a)*17);x.stroke()}circ(x,0,0,10,c);break}
+ x.restore()}
+function drawScene(x,objs,bg){const g=x.createLinearGradient(0,0,0,LH);g.addColorStop(0,'#5ad1e6');g.addColorStop(1,'#1d6f9a');x.fillStyle=g;x.fillRect(0,0,LW,LH);
+ x.fillStyle='rgba(255,255,255,.08)';for(const r of bg.rays){x.beginPath();x.moveTo(r,0);x.lineTo(r+40,0);x.lineTo(r-30,LH);x.lineTo(r-60,LH);x.fill()}
+ for(const [bx,by,br] of bg.bub){x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=1;x.beginPath();x.arc(bx,by,br,0,7);x.stroke()}
+ x.fillStyle='#e9cf94';x.beginPath();x.moveTo(0,LH);x.lineTo(0,240+bg.sand[0]);for(let i=1;i<5;i++)x.quadraticCurveTo(i*100-50,230+bg.sand[i],i*100,240+bg.sand[i]);x.lineTo(LW,LH);x.fill();
+ for(const o of objs)drawObj(x,o)}
+function render(){if(!G)return;for(const [c,x,objs] of [[ca,xa,G.sc.A],[cb,xb,G.sc.B]]){x.setTransform(SC*DPR,0,0,SC*DPR,0,0);drawScene(x,objs,G.sc.bg);
+ for(const d of G.sc.diffs)if(d.found){x.strokeStyle='#ff3b6b';x.lineWidth=3.5;x.beginPath();x.arc(d.x,d.y,d.r,0,7);x.stroke();x.strokeStyle='#fff';x.lineWidth=1.2;x.stroke()}
+ for(const m of G.marks){x.globalAlpha=Math.max(0,m.l);x.strokeStyle='#ff3030';x.lineWidth=4;x.beginPath();x.moveTo(m.x-9,m.y-9);x.lineTo(m.x+9,m.y+9);x.moveTo(m.x+9,m.y-9);x.lineTo(m.x-9,m.y+9);x.stroke();x.globalAlpha=1}
+ if(G.hint&&G.hint.l>0){x.strokeStyle=`rgba(255,230,120,${G.hint.l})`;x.lineWidth=4;x.setLineDash([6,6]);x.beginPath();x.arc(G.hint.x,G.hint.y,G.hint.r,0,7);x.stroke();x.setLineDash([])}}}
+function start(lv){gid++;G={lv,sc:scene(lv),t:Math.max(60,95-lv*2),miss:0,marks:[],hint:null,hints:3,over:false,t0:performance.now(),pen:0};hide('menu');hide('end');layout();hud()}
+function hud(){const f=G.sc.diffs.filter(d=>d.found).length;document.getElementById('hL').textContent=G.lv+'단계';document.getElementById('hF').textContent=`찾은 곳 ${f}/${G.sc.diffs.length}`;document.getElementById('hn').textContent=G.hints}
+function left(){return Math.max(0,Math.ceil(G.t-(performance.now()-G.t0)/1000-G.pen))}
+function tap(e,c){ac();if(!G||G.over)return;const r=c.getBoundingClientRect();const lx=(e.clientX-r.left)/SC,ly=(e.clientY-r.top)/SC;
+ let best=null,bd=1e9;for(const d of G.sc.diffs){if(d.found)continue;const dd=Math.hypot(d.x-lx,d.y-ly);if(dd<d.r+6&&dd<bd){bd=dd;best=d}}
+ if(best){best.found=true;if(G.hint&&Math.hypot(G.hint.x-best.x,G.hint.y-best.y)<2)G.hint=null;[880,1175].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle',.1),i*70));hud();render();if(G.sc.diffs.every(d=>d.found))finish(true)}
+ else{if(G.sc.diffs.some(d=>d.found&&Math.hypot(d.x-lx,d.y-ly)<d.r+6))return;G.miss++;G.pen+=5;G.marks.push({x:lx,y:ly,l:1});tone(150,.15,'square',.06);if(navigator.vibrate)navigator.vibrate(60)}}
+ca.addEventListener('pointerdown',e=>tap(e,ca));cb.addEventListener('pointerdown',e=>tap(e,cb));
+document.getElementById('bHint').onclick=()=>{if(!G||G.over||G.hints<=0)return;const rest=G.sc.diffs.filter(d=>!d.found);if(!rest.length)return;const d=rest[Math.floor(Math.random()*rest.length)];
+ // hint circle near but bigger
+ G.hint={x:d.x+rnd(-15,15),y:d.y+rnd(-15,15),r:d.r*2.4,l:1};G.hints--;hud();tone(600,.15,'sine',.08,900)};
+let lastT=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=(now-lastT)/1000;lastT=now;if(!G||G.over)return;let dirty=false;
+ for(const m of G.marks){m.l-=dt*1.2;dirty=true}G.marks=G.marks.filter(m=>m.l>0);if(G.hint){G.hint.l-=dt*.3;dirty=true;if(G.hint.l<=0)G.hint=null}
+ const l=left();const el=document.getElementById('hT');el.textContent=l+'초';el.style.color=l<=10?'#ff8a8a':'';if(l<=0)finish(false);if(dirty)render()}
+requestAnimationFrame(loop);
+function finish(win){if(G.over)return;G.over=true;const my=gid;render();
+ let st=0;if(win){const l=left();st=1+(G.miss<=2?1:0)+(l>=G.t*.4&&G.hints===3?1:0);save.stars[G.lv]=Math.max(save.stars[G.lv]||0,st);if(G.lv>=save.lv)save.lv=G.lv+1;wsave();[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.1),i*110))}
+ else{for(const d of G.sc.diffs)if(!d.found){d.found=true;d.miss=true}render();tone(260,.5,'sawtooth',.05,110)}
+ setTimeout(()=>{if(gid!==my)return;document.getElementById('eT').textContent=win?'모두 찾았어요!':'시간이 다 됐어요';document.getElementById('eS').textContent=win?'★'.repeat(st)+'☆'.repeat(3-st):'⏳';
+  document.getElementById('eP').textContent=win?`${G.lv}단계 · 남은 시간 ${left()}초 · 틀린 터치 ${G.miss}번`:`못 찾은 곳을 빨간 동그라미로 보여 줬어요`;document.getElementById('eNext').classList.toggle('hide',!win);show('end')},win?800:2200)}
+function show(id){document.getElementById(id).classList.remove('hide')}function hide(id){document.getElementById(id).classList.add('hide')}
+document.getElementById('bGo').onclick=()=>start(save.lv);document.getElementById('bFree').onclick=()=>start(1);
+document.getElementById('eNext').onclick=()=>start(G.lv+1);document.getElementById('eRe').onclick=()=>start(G.lv);
+function openMenu(){gid++;if(G)G.over=true;const tot=Object.values(save.stars).reduce((a,b)=>a+b,0);document.getElementById('rec').textContent=`다음 단계 ${save.lv} · 모은 별 ${tot}개`;document.getElementById('bGo').textContent=save.lv>1?`${save.lv}단계 이어서 하기`:'시작하기';show('menu');hide('end')}
+document.getElementById('menuB').onclick=openMenu;document.getElementById('eMenu').onclick=openMenu;
+window.__df={get G(){return G},start,scene};
+layout();openMenu();
+</script></body></html>

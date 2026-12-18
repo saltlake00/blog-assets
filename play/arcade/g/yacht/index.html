@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>진주 주사위 다섯</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:radial-gradient(ellipse at top,#1f6f8f,#071b2b 75%) fixed;color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;user-select:none;touch-action:manipulation}
+#app{max-width:980px;margin:0 auto;padding:10px;display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+#left{flex:1 1 380px;max-width:470px;display:flex;flex-direction:column;align-items:center;gap:10px}
+h1{font-family:'Jua';font-weight:normal;font-size:24px;color:#ffe2a6;text-shadow:0 2px 0 #0006}
+#turn{font-family:'Jua';font-size:18px;background:#0b2233cc;border:1px solid #2a5570;border-radius:14px;padding:6px 16px;text-align:center;min-height:38px}
+#tray{width:100%;background:radial-gradient(ellipse at center,#2c8a7a,#145448);border:5px solid #b98b56;border-radius:22px;box-shadow:inset 0 6px 20px #0007,0 8px 20px #0008;padding:22px 8px 14px;display:flex;justify-content:center;gap:8px;position:relative}
+.die{width:min(16vw,66px);height:min(16vw,66px);background:linear-gradient(145deg,#ffffff,#e6eef4);border-radius:22%;position:relative;box-shadow:0 5px 0 #a9bccb,0 8px 12px #0005;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.die i{position:absolute;width:19%;height:19%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff9a8a,#d6455a);transform:translate(-50%,-50%)}
+.die.h{transform:translateY(-14px);box-shadow:0 5px 0 #e9b040,0 0 0 4px #ffd36b,0 14px 16px #0006}
+.die.h::after{content:'잡음';position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);font-family:'Jua';font-size:13px;color:#ffe39a}
+.die.r{animation:rl .5s ease-out}
+@keyframes rl{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(-30deg) translateY(-24px)}55%{transform:rotate(25deg) translateY(4px)}80%{transform:rotate(-8deg)}100%{transform:rotate(0)}}
+.die.off{opacity:.35;cursor:default}
+#rollRow{display:flex;gap:10px;align-items:center;margin-top:16px}
+button{font-family:'Jua';font-size:18px;border:none;border-radius:14px;padding:10px 18px;background:#ffcf6e;color:#3a2410;box-shadow:0 4px 0 #b07a22;cursor:pointer}
+button.s{background:#2f6d8e;color:#e8f4ff;box-shadow:0 4px 0 #173d52;font-size:15px;padding:7px 12px}
+button:active{transform:translateY(3px);box-shadow:none}button:disabled{opacity:.4;pointer-events:none}
+#pips{font-size:18px;letter-spacing:3px;color:#ffd36b}
+#hint{font-size:14px;color:#b9d6ea;text-align:center;min-height:20px}
+#menu{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#sheet{flex:1 1 330px;max-width:420px;background:#0b2233dd;border:1px solid #2a5570;border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:5px 6px;border-bottom:1px solid #1d4660;text-align:center}
+th{font-family:'Jua';font-weight:normal;background:#123a52;color:#ffe2a6}
+td:first-child{text-align:left;padding-left:10px}
+td.cat small{display:block;font-size:11px;color:#86a9c0}
+td.sc{width:23%;font-family:'Jua';font-size:17px}
+td.sc.can{color:#ffe39a88;cursor:pointer;background:#ffffff08}
+td.sc.can.best{color:#ffe39a;background:#ffd36b22}
+td.sc.can:hover{background:#ffd36b44}
+td.sc.just{animation:fl 1s}
+@keyframes fl{0%{background:#ffd36b}100%{background:transparent}}
+tr.sum td{background:#0f2f44;font-family:'Jua';color:#bfe3ff}
+tr.tot td{background:#173f5a;font-family:'Jua';font-size:18px;color:#fff}
+th.cur{background:#2f7aa3;color:#fff}
+.ov{position:fixed;inset:0;background:#031019cc;display:none;align-items:center;justify-content:center;z-index:9;padding:14px}
+.ov.on{display:flex}
+.card{background:linear-gradient(#123d57,#0b2536);border:2px solid #3b7ea3;border-radius:18px;padding:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;text-align:center}
+.card h2{font-family:'Jua';font-weight:normal;color:#ffe2a6;font-size:24px;margin-bottom:8px}
+.card p{line-height:1.6;margin:6px 0;font-size:15px}
+.opts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.opts button.sel{background:#7fd6a2;box-shadow:0 4px 0 #3c8f5e}
+.big{font-family:'Jua';font-size:30px;color:#ffe39a;position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.5);opacity:0;pointer-events:none;z-index:8;text-shadow:0 3px 0 #0008;transition:all .35s;white-space:nowrap}
+.big.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style></head><body>
+<div id="app">
+<div id="left">
+<h1>🎲 진주 주사위 다섯</h1>
+<div id="turn">준비</div>
+<div id="tray"></div>
+<div id="rollRow"><button id="bRoll">굴리기</button><span id="pips"></span></div>
+<div id="hint"></div>
+<div id="menu"><button class="s" id="bNew">새 게임</button><button class="s" id="bHelp">규칙</button><button class="s" id="bSnd">🔊</button></div>
+</div>
+<div id="sheet"><table id="tb"></table></div>
+</div>
+<div class="ov on" id="ovStart"><div class="card"><h2>🎲 진주 주사위 다섯</h2>
+<p>주사위 다섯 개를 한 차례에 세 번까지 굴려 족보를 만들고, 열두 칸을 모두 채워 점수가 높은 쪽이 이겨요.</p>
+<p><b>누구와 할까요?</b></p><div class="opts" id="oMode"><button class="s sel" data-v="ai">문어 선장과</button><button class="s" data-v="2p">둘이서</button><button class="s" data-v="solo">혼자 최고 점수</button></div>
+<div id="lvBox"><p><b>문어 선장 실력</b></p><div class="opts" id="oLv"><button class="s" data-v="0">초보</button><button class="s sel" data-v="1">보통</button><button class="s" data-v="2">고수</button></div></div>
+<p id="recs" style="font-size:13px;color:#9cc"></p>
+<button id="bGo">시작하기</button></div></div>
+<div class="ov" id="ovHelp"><div class="card"><h2>규칙</h2>
+<p>차례마다 주사위를 최대 세 번 굴려요. 굴린 뒤 주사위를 누르면 <b>잡아 두고</b>, 잡지 않은 주사위만 다시 굴러요.</p>
+<p>굴린 뒤 점수표의 빈칸 하나를 골라 점수를 적어요. 맞지 않는 칸을 고르면 0점이에요.</p>
+<p style="text-align:left;font-size:14px">• 한 점~여섯 점: 그 눈의 합<br>• 위쪽 여섯 칸 합이 63점 이상이면 보너스 +35<br>• 마음대로: 다섯 눈의 합<br>• 같은 눈 넷: 같은 눈이 4개 이상이면 다섯 눈의 합<br>• 셋+둘: 같은 눈 3개와 2개면 다섯 눈의 합<br>• 작은 줄: 4개 연속이면 15점<br>• 큰 줄: 5개 연속이면 30점<br>• 진주 다섯: 다섯 개가 모두 같으면 50점</p>
+<button id="bHClose">알겠어요</button></div></div>
+<div class="ov" id="ovEnd"><div class="card"><h2 id="eT"></h2><p id="eS" style="font-size:20px;font-family:Jua"></p><p id="eR"></p><button id="bAgain">한 판 더</button></div></div>
+<div class="big" id="big"></div>
+<script>
+let AC=null,SND=true;function ac(){if(!SND)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,t='sine',v=.1,sl=0,dl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+dl;o.type=t;o.frequency.setValueAtTime(f,t0);if(sl)o.frequency.exponentialRampToValueAtTime(sl,t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}
+function clack(n){const a=ac();if(!a)return;for(let i=0;i<n;i++){const t0=a.currentTime+i*.06+Math.random()*.04;const b=a.createBuffer(1,a.sampleRate*.03,a.sampleRate),d=b.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/d.length,3);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.frequency.value=1800+Math.random()*1500;g.gain.value=.35;s.buffer=b;s.connect(f);f.connect(g);g.connect(a.destination);s.start(t0)}}
+const $=id=>document.getElementById(id);
+const SV=JSON.parse(localStorage.getItem('yacht_v1')||'{"best":0,"w":0,"l":0,"d":0,"snd":true}');SND=SV.snd!==false;function save(){localStorage.setItem('yacht_v1',JSON.stringify(SV))}
+function ga(s){const c=s.charCodeAt(s.length-1);return s+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?'이':'가')}
+const CATS=[['한 점','1 나온 눈의 합'],['두 점','2 나온 눈의 합'],['세 점','3 나온 눈의 합'],['네 점','4 나온 눈의 합'],['다섯 점','5 나온 눈의 합'],['여섯 점','6 나온 눈의 합'],['마음대로','다섯 눈의 합'],['같은 눈 넷','4개 같으면 합'],['셋+둘','3개+2개면 합'],['작은 줄','4개 연속 15점'],['큰 줄','5개 연속 30점'],['진주 다섯','다 같으면 50점']];
+function score(c,d){const cnt=[0,0,0,0,0,0,0];let s=0;for(const v of d){cnt[v]++;s+=v}
+ if(c<6)return cnt[c+1]*(c+1);
+ if(c===6)return s;
+ if(c===7)return cnt.some(x=>x>=4)?s:0;
+ if(c===8){const k=cnt.filter(x=>x>0).sort();return(k.length===2&&k[0]===2&&k[1]===3)?s:0}
+ if(c===9){const h=v=>cnt[v]>0;return((h(1)&&h(2)&&h(3)&&h(4))||(h(2)&&h(3)&&h(4)&&h(5))||(h(3)&&h(4)&&h(5)&&h(6)))?15:0}
+ if(c===10){const h=v=>cnt[v]===1;return((h(1)&&h(2)&&h(3)&&h(4)&&h(5))||(h(2)&&h(3)&&h(4)&&h(5)&&h(6)))?30:0}
+ return cnt.some(x=>x===5)?50:0}
+// game state
+let G=null,gid=0;
+function newGame(mode,lv){gid++;const names=mode==='ai'?['나','문어 선장']:mode==='2p'?['1번','2번']:['나'];
+ G={mode,lv,names,sc:names.map(()=>Array(12).fill(null)),cur:0,round:1,dice:[1,2,3,4,5],hold:[0,0,0,0,0],rolls:0,busy:false};renderDice();renderTable();status()}
+function upper(p){let s=0;for(let c=0;c<6;c++)s+=G.sc[p][c]||0;return s}
+function total(p){const u=upper(p);let s=u+(u>=63?35:0);for(let c=6;c<12;c++)s+=G.sc[p][c]||0;return s}
+const isAI=()=>G.mode==='ai'&&G.cur===1;
+function status(){const n=G.names[G.cur];const left=3-G.rolls;
+ $('turn').textContent=G.mode==='solo'?`${G.round} / 12 차례`:`${G.round} / 12 차례 · ${n} 차례`+(isAI()?' 🐙':'');
+ $('pips').textContent='●'.repeat(left)+'○'.repeat(G.rolls);
+ $('bRoll').disabled=G.busy||isAI()||G.rolls>=3;$('bRoll').textContent=G.rolls===0?'굴리기':'다시 굴리기';
+ $('hint').textContent=isAI()?'문어 선장이 생각하고 있어요…':G.rolls===0?'굴리기를 눌러 시작해요':G.rolls<3?'잡을 주사위를 누르거나, 점수표에서 칸을 골라요':'점수표에서 칸을 골라요';
+ $('bSnd').textContent=SND?'🔊':'🔇'}
+const PIPS={1:[[50,50]],2:[[28,28],[72,72]],3:[[26,26],[50,50],[74,74]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[26,26],[74,26],[50,50],[26,74],[74,74]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
+function dieHTML(v){return PIPS[v].map(([x,y])=>`<i style="left:${x}%;top:${y}%"></i>`).join('')}
+function renderDice(rolling){const t=$('tray');if(!t.children.length){for(let i=0;i<5;i++){const e=document.createElement('div');e.className='die';e.onclick=()=>toggle(i);t.appendChild(e)}}
+ [...t.children].forEach((e,i)=>{e.innerHTML=dieHTML(G.dice[i]);e.classList.toggle('h',!!G.hold[i]);e.classList.toggle('off',G.rolls===0);if(rolling&&!G.hold[i]){e.classList.remove('r');void e.offsetWidth;e.classList.add('r')}})}
+function toggle(i){if(!G||G.busy||isAI()||G.rolls===0||G.rolls>=3)return;G.hold[i]^=1;tone(G.hold[i]?660:440,.06,'triangle',.06);renderDice()}
+function roll(){if(G.busy||G.rolls>=3)return;G.busy=true;const g=gid;clack(5-G.hold.reduce((a,b)=>a+b,0));
+ let k=0;const iv=setInterval(()=>{if(g!==gid){clearInterval(iv);return}for(let i=0;i<5;i++)if(!G.hold[i])G.dice[i]=1+Math.floor(Math.random()*6);renderDice(k===0);k++;
+  if(k>=7){clearInterval(iv);G.rolls++;G.busy=false;if(G.rolls>=3)G.hold=[0,0,0,0,0];renderDice();renderTable();status();
+   const y=G.dice.every(v=>v===G.dice[0]);if(y){big('진주 다섯! 🦪');[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.08,0,i*.08))}
+   if(isAI())setTimeout(()=>{if(g===gid)aiStep()},650)}},70)}
+function renderTable(){const P=G.sc.length;let h='<tr><th>족보</th>'+G.names.map((n,i)=>`<th class="${i===G.cur&&P>1?'cur':''}">${n}</th>`).join('')+'</tr>';
+ const can=G.rolls>0&&!G.busy&&!isAI();let best=-1,bv=-1e9;if(can)for(let c=0;c<12;c++)if(G.sc[G.cur][c]===null){const v=evalCat(G.cur,c,G.dice);if(v>bv){bv=v;best=c}}
+ const row=c=>`<tr><td class="cat">${CATS[c][0]}<small>${CATS[c][1]}</small></td>`+G.sc.map((s,p)=>{const v=s[c];if(v!==null)return`<td class="sc" id="c${p}_${c}">${v}</td>`;if(p===G.cur&&can)return`<td class="sc can${c===best?' best':''}" data-c="${c}">${score(c,G.dice)}</td>`;return'<td class="sc"></td>'}).join('')+'</tr>';
+ for(let c=0;c<6;c++)h+=row(c);
+ h+='<tr class="sum"><td>위쪽 합 / 보너스</td>'+G.sc.map((s,p)=>{const u=upper(p);return`<td>${u}/63 ${u>=63?'+35':''}</td>`}).join('')+'</tr>';
+ for(let c=6;c<12;c++)h+=row(c);
+ h+='<tr class="tot"><td>합계</td>'+G.sc.map((s,p)=>`<td>${total(p)}</td>`).join('')+'</tr>';
+ $('tb').innerHTML=h;$('tb').querySelectorAll('td.can').forEach(td=>td.onclick=()=>pick(+td.dataset.c))}
+function pick(c){if(G.sc[G.cur][c]!==null||G.rolls===0||G.busy)return;const v=score(c,G.dice);const u0=upper(G.cur);G.sc[G.cur][c]=v;
+ if(v>0){tone(700,.08,'sine',.08);tone(1050,.12,'sine',.06,0,.06)}else tone(220,.18,'triangle',.06,150);
+ if(c<6&&u0<63&&upper(G.cur)>=63){big('보너스 +35! 🎉');[660,880,1100].forEach((f,i)=>tone(f,.15,'triangle',.07,0,i*.07))}
+ else if(c===11&&v)big('진주 다섯 50점!');
+ const p=G.cur;G.rolls=0;G.hold=[0,0,0,0,0];
+ if(G.sc.length>1)G.cur=(G.cur+1)%G.sc.length;
+ if(G.cur===0)G.round++;
+ renderDice();renderTable();const td=$(`c${p}_${c}`);if(td)td.classList.add('just');
+ if(G.round>12){setTimeout(end,700);return}status();if(isAI()){const g=gid;setTimeout(()=>{if(g===gid)roll()},700)}}
+function big(t){const e=$('big');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1300)}
+function end(){const P=G.sc.length;let t,r='';
+ if(P===1){const s=total(0);const nb=s>(SV.best||0);if(nb)SV.best=s;t=nb?'새 최고 기록!':'게임 끝';$('eS').textContent=s+'점';r='최고 기록 '+SV.best+'점'}
+ else{const a=total(0),b=total(1);$('eS').textContent=`${G.names[0]} ${a} : ${b} ${G.names[1]}`;
+  if(G.mode==='ai'){if(a>b){SV.w++;t='이겼어요! 🎉'}else if(a<b){SV.l++;t=ga('문어 선장')+' 이겼어요'}else{SV.d++;t='비겼어요'}r=`문어 선장 상대 전적 ${SV.w}승 ${SV.l}패 ${SV.d}무`}
+  else t=a===b?'비겼어요':ga(G.names[a>b?0:1])+' 이겼어요!'}
+ save();$('eT').textContent=t;$('eR').textContent=r;$('ovEnd').classList.add('on');[392,523,659,784].forEach((f,i)=>tone(f,.3,'triangle',.07,0,i*.12))}
+// AI
+const PAR=[2,5,8,11,14,17,22,13,14,11,15,14];
+function evalCat(p,c,d){const v=score(c,d);let x=v-PAR[c];if(c<6&&upper(p)<63)x+=(v-3*(c+1))*.9;if(c===11&&v===0)x+=3;if(c===6)x-=2;return x}
+function bestVal(p,d){let b=-1e9;for(let c=0;c<12;c++)if(G.sc[p][c]===null){const v=evalCat(p,c,d);if(v>b)b=v}return b}
+function rnd(){return 1+Math.floor(Math.random()*6)}
+function mcMask(p,d,mask,N,deep){let s=0;const nd=d.slice();for(let k=0;k<N;k++){for(let i=0;i<5;i++)nd[i]=mask>>i&1?d[i]:rnd();s+=deep?bestHold(p,nd,12,false).v:bestVal(p,nd)}return s/N}
+function bestHold(p,d,N,deep){let bm=31,bv=bestVal(p,d);for(let m=0;m<31;m++){const v=mcMask(p,d,m,N,deep);if(v>bv){bv=v;bm=m}}return{m:bm,v:bv}}
+function aiStep(){if(!isAI())return;const g=gid;const p=1,d=G.dice;let m;
+ if(G.rolls<3){if(G.lv===0){const cnt=[0,0,0,0,0,0,0];d.forEach(v=>cnt[v]++);let f=1;for(let v=1;v<=6;v++)if(cnt[v]>=cnt[f])f=v;m=0;d.forEach((v,i)=>{if(v===f)m|=1<<i});if(Math.random()<.3||cnt[f]===5)m=31}
+  else m=bestHold(p,d,G.lv===1?25:200,false).m}
+ else m=31;
+ if(m===31){let bc=-1,bv=-1e9;for(let c=0;c<12;c++)if(G.sc[p][c]===null){const v=G.lv===0?score(c,d)+Math.random()*6:evalCat(p,c,d);if(v>bv){bv=v;bc=c}}setTimeout(()=>{if(g===gid)pick(bc)},500);return}
+ G.hold=[0,1,2,3,4].map(i=>m>>i&1);renderDice();tone(520,.05,'triangle',.05);setTimeout(()=>{if(g===gid)roll()},600)}
+// ui
+let selMode='ai',selLv=1;
+function opts(id,cb){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');cb(b.dataset.v)})}
+opts('oMode',v=>{selMode=v;$('lvBox').style.display=v==='ai'?'':'none'});opts('oLv',v=>selLv=+v);
+function recs(){$('recs').textContent=`혼자 최고 ${SV.best||0}점 · 문어 선장 상대 ${SV.w}승 ${SV.l}패 ${SV.d}무`}
+$('bGo').onclick=()=>{ac();$('ovStart').classList.remove('on');newGame(selMode,selLv)};
+$('bRoll').onclick=()=>{ac();roll()};
+$('bNew').onclick=()=>{recs();$('ovStart').classList.add('on')};
+$('bHelp').onclick=()=>$('ovHelp').classList.add('on');$('bHClose').onclick=()=>$('ovHelp').classList.remove('on');
+$('bAgain').onclick=()=>{$('ovEnd').classList.remove('on');recs();$('ovStart').classList.add('on')};
+$('bSnd').onclick=()=>{SND=!SND;SV.snd=SND;save();status()};
+addEventListener('keydown',e=>{if(document.querySelector('.ov.on'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!$('bRoll').disabled)roll()}else if(e.key>='1'&&e.key<='5')toggle(+e.key-1)});
+recs();newGame('ai',1);
+window.__ya={get G(){return G},newGame,roll,pick,toggle,score,aiStep,bestHold,total};
+</script></body></html>

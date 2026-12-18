@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>잠수함 숨바꼭질</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#061a28;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:3}
+#bar.off{display:none}
+#bar button{flex:1;max-width:150px;white-space:nowrap;min-height:46px;padding:4px 10px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff14;font:400 16px 'Jua',sans-serif;color:inherit}
+#bar button.go{background:linear-gradient(#a0ffe0,#30c0a0);color:#022a20;border:none}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101890;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#174a5e,#08222e);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:430px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(34px,9vw,50px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#7affd0);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#a0ffe0,#30c0a0);color:#022a20;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar" class="off"><button id="bShuf">🔀 다시 섞기</button><button id="bRot">↻ 돌리기</button><button id="bGo" class="go">출항!</button></div>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const N=8;const SHIPS=[{n:'고래잠수함',L:4},{n:'중형 잠수함',L:3},{n:'중형 잠수함',L:3},{n:'꼬마 잠수정',L:2},{n:'꼬마 잠수정',L:2}];
+const SK='sea_fleet_v1';let save;try{save=Object.assign({w:[0,0,0],l:[0,0,0],muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={w:[0,0,0],l:[0,0,0],muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+const LVN=['꼬마 해마','영리한 돌고래','심해 문어'];
+function randomFleet(){for(;;){const occ=new Array(N*N).fill(-1);const fl=[];let ok=true;for(let i=0;i<SHIPS.length&&ok;i++){let placed=false;for(let t=0;t<200&&!placed;t++){const h=Math.random()<.5,L=SHIPS[i].L;const x=Math.floor(Math.random()*(h?N-L+1:N)),y=Math.floor(Math.random()*(h?N:N-L+1));const cells=[];for(let k=0;k<L;k++)cells.push((y+(h?0:k))*N+x+(h?k:0));if(cells.every(c=>occ[c]<0)){cells.forEach(c=>occ[c]=i);fl.push({cells,h,hits:0});placed=true}}if(!placed)ok=false}if(ok)return {occ,fl}}}
+function valid(fl,skip,cells){return cells.every(c=>c>=0&&c<N*N)&&fl.every((s,i)=>i===skip||!s.cells.some(c=>cells.includes(c)))}
+function shipCells(x,y,h,L){const out=[];for(let k=0;k<L;k++){const xx=x+(h?k:0),yy=y+(h?0:k);if(xx>=N||yy>=N)return null;out.push(yy*N+xx)}return out}
+let W,H,DPR,me,foe,myShots,foeShots,state='menu',lv=1,turn=0,sel=-1,G={},T=0,msg='',fx=[],gid=0,aiQ=[];
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;const port=H>W;G.port=port;
+ if(state==='place'){const s=Math.min(W-30,H-200,480);G.c=Math.floor(s/N);G.ax=(W-G.c*N)/2;G.ay=70+(H-200-G.c*N)/2}
+ else if(port){const s=Math.min(W-30,(H-130)/1.55);G.c=Math.floor(s/N);G.ax=(W-G.c*N)/2;G.ay=50;G.sc=Math.floor(G.c*.55);G.bx=(W-G.sc*N)/2;G.by=G.ay+G.c*N+34}
+ else{const s=Math.min((W-60)/1.6,H-110);G.c=Math.floor(s/N);G.sc=Math.floor(G.c*.6);const tot=G.c*N+30+G.sc*N;G.ax=(W-tot)/2;G.ay=60+(H-100-G.c*N)/2;G.bx=G.ax+G.c*N+30;G.by=G.ay+(G.c*N-G.sc*N)}}
+addEventListener('resize',resize);
+function startPlace(l){lv=l;gid++;me=randomFleet();state='place';sel=-1;msg='배를 끌어 옮기고, 눌러서 고른 뒤 돌릴 수 있어요';resize();$('ov').className='off';$('bar').className=''}
+function startBattle(){foe=randomFleet();myShots=new Array(N*N).fill(0);foeShots=new Array(N*N).fill(0);turn=0;state='battle';aiQ=[];$('bar').className='off';msg='위쪽 바다를 눌러 음파 어뢰를 쏴요';resize();tone(440,.3,'triangle',.05,1.5)}
+$('bShuf').onclick=()=>{me=randomFleet();sel=-1;tone(500,.08,'sine',.04)};
+$('bRot').onclick=()=>{if(sel<0){msg='돌릴 배를 먼저 눌러요';return}const s=me.fl[sel];const x=s.cells[0]%N,y=Math.floor(s.cells[0]/N);const c=shipCells(x,y,!s.h,s.cells.length);if(c&&valid(me.fl,sel,c)){s.cells=c;s.h=!s.h;rebuild();tone(600,.06,'sine',.04)}else{tone(180,.08,'square',.02);msg='거기서는 돌릴 수 없어요'}};
+$('bGo').onclick=()=>{ai();startBattle()};
+function rebuild(){me.occ=new Array(N*N).fill(-1);me.fl.forEach((s,i)=>s.cells.forEach(c=>me.occ[c]=i))}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{ai();if(state==='place'){const x=Math.floor((e.clientX-G.ax)/G.c),y=Math.floor((e.clientY-G.ay)/G.c);if(x<0||y<0||x>=N||y>=N)return;const i=me.occ[y*N+x];if(i<0){sel=-1;return}sel=i;const s=me.fl[i];drag={i,dx:x-s.cells[0]%N,dy:y-Math.floor(s.cells[0]/N)};tone(500,.05,'triangle',.03)}
+ else if(state==='battle'&&turn===0){const x=Math.floor((e.clientX-G.ax)/G.c),y=Math.floor((e.clientY-G.ay)/G.c);if(x<0||y<0||x>=N||y>=N)return;fire(y*N+x)}});
+cv.addEventListener('pointermove',e=>{if(!drag||state!=='place')return;const x=Math.floor((e.clientX-G.ax)/G.c)-drag.dx,y=Math.floor((e.clientY-G.ay)/G.c)-drag.dy;const s=me.fl[drag.i];const c=shipCells(x,y,s.h,s.cells.length);if(c&&x>=0&&y>=0&&valid(me.fl,drag.i,c)&&c[0]!==s.cells[0]){s.cells=c;rebuild();tone(700,.03,'sine',.02)}});
+addEventListener('pointerup',()=>drag=null);
+function fire(c){if(myShots[c])return;const hitI=foe.occ[c];myShots[c]=hitI>=0?2:1;boom(c,hitI>=0,true);
+ if(hitI>=0){const s=foe.fl[hitI];s.hits++;if(s.hits===s.cells.length){s.cells.forEach(q=>myShots[q]=3);msg=SHIPS[hitI].n+'을(를) 가라앉혔어요!';tone(330,.4,'sawtooth',.04,.5,.1)}else msg='명중! 한 번 더 쏴요';
+  if(foe.fl.every(s=>s.hits===s.cells.length))return end(true);return}
+ msg='빗나갔어요… 상대 차례';turn=1;const g0=gid;setTimeout(()=>{if(gid===g0)aiTurn()},700)}
+function boom(c,hit,mine){fx.push({c,hit,mine,t:0});if(hit){tone(150,.3,'sawtooth',.06,.4);tone(90,.4,'sine',.07,.5)}else tone(800,.15,'sine',.03,.5)}
+// AI
+function aiPick(){const S=foeShots;const unk=[];for(let c=0;c<N*N;c++)if(!S[c])unk.push(c);
+ if(lv===0&&Math.random()<.6)return unk[Math.floor(Math.random()*unk.length)];
+ // target mode: hits not yet sunk
+ const open=[];for(let c=0;c<N*N;c++)if(S[c]===2)open.push(c);
+ if(open.length){// try to extend lines
+  const cand=new Map();for(const c of open){const x=c%N,y=Math.floor(c/N);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const n=ny*N+nx;if(S[n])continue;let w=1;const bx=x-dx,by=y-dy;if(bx>=0&&by>=0&&bx<N&&by<N&&S[by*N+bx]===2)w+=lv===2?6:3;cand.set(n,(cand.get(n)||0)+w)}}
+  if(cand.size){let best=-1,bw=-1;for(const [n,w] of cand)if(w+Math.random()*.5>bw){bw=w;best=n}return best}}
+ if(lv===2){// probability density
+  const rem=me.fl.filter(s=>s.hits<s.cells.length).map(s=>s.cells.length);const d=new Array(N*N).fill(0);for(const L of rem)for(const h of [true,false])for(let y=0;y<N;y++)for(let x=0;x<N;x++){const cs=shipCells(x,y,h,L);if(!cs||cs.some(q=>S[q]===1||S[q]===3))continue;cs.forEach(q=>{if(!S[q])d[q]++})}
+  let best=unk[0],bv=-1;for(const c of unk)if(d[c]+Math.random()*.3>bv){bv=d[c]+Math.random()*.3;best=c}return best}
+ const par=unk.filter(c=>((c%N)+Math.floor(c/N))%2===0);const pool=par.length?par:unk;return pool[Math.floor(Math.random()*pool.length)]}
+function aiTurn(){if(state!=='battle')return;const c=aiPick();const hitI=me.occ[c];foeShots[c]=hitI>=0?2:1;boom(c,hitI>=0,false);
+ if(hitI>=0){const s=me.fl[hitI];s.hits++;if(s.hits===s.cells.length){s.cells.forEach(q=>foeShots[q]=3);msg='내 '+SHIPS[hitI].n+'이(가) 가라앉았어요!'}else msg='상대가 맞혔어요!';if(me.fl.every(s=>s.hits===s.cells.length))return end(false);const g0=gid;setTimeout(()=>{if(gid===g0)aiTurn()},650);return}
+ turn=0;msg='내 차례예요. 위쪽 바다를 눌러요'}
+function end(won){state='over';if(won)save.w[lv]++;else save.l[lv]++;persist();const shots=myShots.filter(v=>v).length;const acc=Math.round(myShots.filter(v=>v>=2).length/shots*100);
+ if(won)[0,4,7,12,16,19,24].forEach((n,i)=>tone(392*Math.pow(2,n/12),.25,'triangle',.06,1,i*.08));else tone(250,.6,'sine',.05,.5);
+ const g0=gid;setTimeout(()=>{if(gid!==g0)return;ov(`<h2>${won?'상대 함대를 모두 찾았어요! ⚓':'내 함대가 모두 들켰어요'}</h2><div style="font:400 28px Jua;color:#ffd66b">${shots}발 · 명중률 ${acc}%</div><p>${LVN[lv]} 상대 ${save.w[lv]}승 ${save.l[lv]}패</p><button class="btn go" id="a">한 판 더</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>startPlace(lv);$('b').onclick=menu})},1500)}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function menu(){state='menu';gid++;$('bar').className='off';ov(`<h1>잠수함 숨바꼭질</h1><p>8×8 바다에 내 잠수함 다섯 척을 숨기고, 번갈아 음파 어뢰를 쏴서 상대 잠수함을 먼저 모두 찾으면 이겨요. 맞히면 한 번 더 쏠 수 있어요.</p>${LVN.map((n,i)=>`<button class="btn ${i===1?'go':''}" data-l="${i}">${n}와 대결<small>${save.w[i]}승 ${save.l[i]}패</small></button>`).join('')}<button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ai();startPlace(+b.dataset.l)});$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+function sea(x0,y0,c){const g=ctx.createLinearGradient(x0,y0,x0,y0+c*N);g.addColorStop(0,'#145a7a');g.addColorStop(1,'#0a3048');ctx.fillStyle=g;ctx.fillRect(x0,y0,c*N,c*N);ctx.strokeStyle='rgba(160,220,255,.18)';ctx.lineWidth=1;for(let i=0;i<=N;i++){ctx.beginPath();ctx.moveTo(x0+i*c,y0);ctx.lineTo(x0+i*c,y0+N*c);ctx.moveTo(x0,y0+i*c);ctx.lineTo(x0+N*c,y0+i*c);ctx.stroke()}}
+function drawShip(s,x0,y0,c,col,sunk){const xs=s.cells.map(q=>q%N),ys=s.cells.map(q=>Math.floor(q/N));const x=x0+Math.min(...xs)*c,y=y0+Math.min(...ys)*c,w=(Math.max(...xs)-Math.min(...xs)+1)*c,h=(Math.max(...ys)-Math.min(...ys)+1)*c;
+ ctx.fillStyle=sunk?'rgba(80,60,60,.8)':col;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+c*.12,y+c*.12,w-c*.24,h-c*.24,c*.35);else ctx.rect(x+c*.12,y+c*.12,w-c*.24,h-c*.24);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.35)';s.cells.forEach(q=>{ctx.beginPath();ctx.arc(x0+(q%N+.5)*c,y0+(Math.floor(q/N)+.5)*c,c*.12,0,TAU);ctx.fill()})}
+function marks(S,x0,y0,c){for(let q=0;q<N*N;q++){if(!S[q])continue;const X=x0+(q%N+.5)*c,Y=y0+(Math.floor(q/N)+.5)*c;if(S[q]===1){ctx.strokeStyle='rgba(200,240,255,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X,Y,c*.15,0,TAU);ctx.stroke()}else{ctx.fillStyle=S[q]===3?'#a03040':'#ff6b3a';ctx.beginPath();ctx.arc(X,Y,c*.22,0,TAU);ctx.fill();ctx.fillStyle='#ffd66b';ctx.beginPath();ctx.arc(X,Y,c*.1,0,TAU);ctx.fill()}}}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#061a28';ctx.fillRect(0,0,W,H);
+ if(state==='menu')return;
+ if(state==='place'){sea(G.ax,G.ay,G.c);me.fl.forEach((s,i)=>drawShip(s,G.ax,G.ay,G.c,i===sel?'#ffe9a0':'#9fb8c8',false));ctx.font="400 22px Jua, sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText('내 잠수함 숨기기',W/2,30);ctx.font="400 15px Jua, sans-serif";ctx.fillStyle='#a9cbe0';ctx.fillText(msg,W/2,56);return}
+ // battle: enemy sea big, my sea small
+ sea(G.ax,G.ay,G.c);foe.fl.forEach(s=>{if(s.hits===s.cells.length)drawShip(s,G.ax,G.ay,G.c,'',true)});if(state==='over')foe.fl.forEach(s=>{if(s.hits<s.cells.length){ctx.globalAlpha=.5;drawShip(s,G.ax,G.ay,G.c,'#ffb0c0',false);ctx.globalAlpha=1}});marks(myShots,G.ax,G.ay,G.c);
+ sea(G.bx,G.by,G.sc);me.fl.forEach(s=>drawShip(s,G.bx,G.by,G.sc,'#9fb8c8',s.hits===s.cells.length));marks(foeShots,G.bx,G.by,G.sc);
+ for(const f of fx){f.t+=dt;const [x0,y0,c]=f.mine?[G.ax,G.ay,G.c]:[G.bx,G.by,G.sc];const X=x0+(f.c%N+.5)*c,Y=y0+(Math.floor(f.c/N)+.5)*c;ctx.strokeStyle=f.hit?`rgba(255,160,80,${1-f.t})`:`rgba(200,240,255,${1-f.t})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,c*(.2+f.t*1.2),0,TAU);ctx.stroke()}fx=fx.filter(f=>f.t<1);
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font="400 17px Jua, sans-serif";ctx.fillStyle=turn===0?'#ffe9a0':'#ffb0c0';ctx.fillText(msg,W/2,G.ay-20);
+ ctx.font="400 14px Jua, sans-serif";ctx.fillStyle='rgba(255,255,255,.6)';const left=foe.fl.filter(s=>s.hits<s.cells.length).length,mine=me.fl.filter(s=>s.hits<s.cells.length).length;
+ if(G.port){ctx.fillText('상대 바다 · 남은 배 '+left+'척',W/2,G.ay+G.c*N+14);ctx.fillText('내 바다 · 남은 배 '+mine+'척',W/2,G.by+G.sc*N+14)}else{ctx.fillText('상대 바다 · 남은 배 '+left+'척',G.ax+G.c*N/2,G.ay+G.c*N+16);ctx.fillText('내 바다 · '+mine+'척',G.bx+G.sc*N/2,G.by-12)}}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;draw(dt);requestAnimationFrame(frame)}
+window.__fl={get state(){return state},get foe(){return foe},get myShots(){return myShots},get turn(){return turn},get G(){return G},startPlace,startBattle,fire,aiPick,get me(){return me},setLv:l=>lv=l,get foeShots(){return foeShots}};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

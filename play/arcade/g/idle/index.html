@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>산호 정원</title>
+<meta name="description" content="산호 정원은 바닷속 정원을 키우는 방치형 클리커 게임입니다. 빛방울을 모아 플랑크톤부터 고래와 심해 신전까지 생물을 들이고, 업그레이드와 밀물(환생)로 생산량을 불립니다. 수조 화면에 생물이 늘어나며 헤엄치고, 가끔 지나가는 황금 물고기를 잡으면 보너스를 받습니다. 쿠키 클리커 같은 증분 게임 장르입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sea:#06344a;--deep:#03202f;--ink:#effcff;--dim:#93bccb;--coral:#ff7f6e;--sun:#ffd27a;--kelp:#46d6a8;--panel:rgba(2,24,36,.82);--line:rgba(255,255,255,.09)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--deep);color:var(--ink);font:15px/1.45 'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.d{font-family:'Do Hyeon','Gowun Dodum',sans-serif;font-weight:400}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#tank{position:relative;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+#hudt{position:absolute;left:0;right:0;top:max(14px,env(safe-area-inset-top));text-align:center;pointer-events:none}
+#amt{font-size:clamp(34px,6vw,56px);line-height:1;text-shadow:0 2px 20px rgba(0,0,0,.4)}
+#rate{color:var(--dim);font-size:15px;margin-top:4px}
+#boost{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:10px;background:rgba(255,210,122,.18);color:var(--sun);font-size:14px}
+#boost:empty{display:none}
+#tip{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;color:rgba(239,252,255,.6);font-size:14px;pointer-events:none}
+#side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#tabs{display:flex;gap:4px;padding:10px 10px 0}
+.tab{flex:1;min-height:44px;border-radius:12px 12px 0 0;border:0;background:transparent;color:var(--dim);font-family:'Do Hyeon',sans-serif;font-size:18px}
+.tab.on{background:rgba(255,255,255,.07);color:var(--ink)}
+#list{flex:1;overflow:auto;padding:10px;background:rgba(255,255,255,.035)}
+#buyx{display:flex;gap:6px;margin-bottom:8px}
+#buyx button{flex:1;min-height:36px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--dim);font-family:'Do Hyeon',sans-serif;font-size:16px}
+#buyx button.on{background:rgba(70,214,168,.18);color:var(--kelp);border-color:rgba(70,214,168,.4)}
+.gen{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.18);margin-bottom:6px;text-align:left;min-height:64px}
+.gen:not([disabled]):hover,.gen:focus-visible{border-color:rgba(70,214,168,.6);outline:none;background:rgba(70,214,168,.07)}
+.gen[disabled]{opacity:.5;cursor:default}
+.gen.hidden{filter:brightness(.25)}
+.gen canvas{width:48px;height:48px}
+.gen h4{margin:0;font:400 18px 'Do Hyeon',sans-serif}
+.gen p{margin:0;font-size:12.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gen .own{font:400 26px 'Do Hyeon',sans-serif;color:rgba(255,255,255,.5);text-align:right}
+.cost{color:var(--sun);font-size:13px}
+.cost.no{color:#e2879a}
+.up{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.18);margin-bottom:6px;width:100%;text-align:left}
+.up:not([disabled]):hover,.up:focus-visible{border-color:rgba(255,210,122,.6);outline:none}
+.up[disabled]{opacity:.5;cursor:default}
+.up .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none;font:400 18px 'Do Hyeon',sans-serif;background:rgba(255,210,122,.14);color:var(--sun)}
+.up h4{margin:0;font:400 16px 'Do Hyeon',sans-serif}
+.up p{margin:0;font-size:12.5px;color:var(--dim)}
+.sec{font:400 15px 'Do Hyeon',sans-serif;color:var(--dim);margin:12px 2px 6px}
+.panel{padding:14px;border-radius:16px;background:rgba(0,0,0,.2);border:1px solid var(--line);margin-bottom:10px}
+.big{font:400 34px 'Do Hyeon',sans-serif;color:var(--sun)}
+.btn{min-height:46px;padding:8px 18px;border-radius:12px;border:0;background:linear-gradient(180deg,#ffe2a1,#ff9f6e);color:#3a1300;font:400 18px 'Do Hyeon',sans-serif}
+.btn[disabled]{background:#2a3e4a;color:#7c93a0;cursor:default}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.stat{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.stat b{font-weight:400;font-family:'Do Hyeon',sans-serif;font-size:16px}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.ach i{aspect-ratio:1;border-radius:10px;background:rgba(255,255,255,.05);display:grid;place-items:center;font:normal 400 13px 'Do Hyeon',sans-serif;color:rgba(255,255,255,.25);text-align:center;padding:2px;line-height:1.1}
+.ach i.on{background:rgba(255,210,122,.16);color:var(--sun)}
+.float{position:absolute;pointer-events:none;font:400 22px 'Do Hyeon',sans-serif;color:var(--sun);text-shadow:0 2px 6px rgba(0,0,0,.5);animation:fl 1s forwards}
+@keyframes fl{to{transform:translateY(-60px);opacity:0}}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);padding:10px 18px;border-radius:14px;background:rgba(3,25,38,.92);border:1px solid rgba(255,210,122,.4);font:400 18px 'Do Hyeon',sans-serif;color:var(--sun);pointer-events:none;opacity:0;transition:opacity .3s;z-index:5;text-align:center;max-width:90vw}
+#modal{position:fixed;inset:0;background:rgba(1,12,18,.7);display:grid;place-items:center;padding:16px;z-index:6}
+#modal:empty{display:none}
+#modal .panel{background:#062636;max-width:420px;text-align:center}
+@media (max-width:760px){
+ #app{grid-template-columns:1fr;grid-template-rows:minmax(0,44fr) minmax(0,56fr)}
+ #side{border-left:0;border-top:1px solid var(--line)}
+ #amt{font-size:36px}
+ .tab{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){.float{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="tank"><canvas id="cv"></canvas>
+  <div id="hudt"><div id="amt" class="d">0</div><div id="rate">초당 0 빛방울</div><div id="boost"></div></div>
+  <div id="tip">가운데 산호를 눌러 빛방울을 모으세요</div>
+ </div>
+ <div id="side">
+  <div id="tabs"><button class="tab on" data-t="gen">생물</button><button class="tab" data-t="up">강화</button><button class="tab" data-t="tide">밀물</button><button class="tab" data-t="info">기록</button></div>
+  <div id="list"></div>
+ </div>
+</div>
+<div id="toast"></div>
+<div id="modal"></div>
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a);
+// ---------- numbers (Korean units) ----------
+const UNITS=['','만','억','조','경','해','자','양','구','간','정','재','극'];
+function fmt(n){
+ if(!isFinite(n))return '∞';if(n<0)return '-'+fmt(-n);
+ if(n<10000)return n<100&&n%1?n.toFixed(1):Math.floor(n).toLocaleString('ko-KR');
+ let u=0;while(n>=10000&&u<UNITS.length-1){n/=10000;u++}
+ return (n>=1000?Math.floor(n).toLocaleString('ko-KR'):n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2))+UNITS[u];
+}
+// ---------- data ----------
+const GENS=[
+ {k:'plank',n:'플랑크톤',d:'작은 빛을 머금은 떠다니는 생명',base:15,prod:.1,col:'#9ff7e0'},
+ {k:'kelp',n:'해초',d:'물결 따라 흔들리며 빛을 모읍니다',base:100,prod:1,col:'#46d6a8'},
+ {k:'anem',n:'말미잘',d:'촉수 끝에서 빛방울이 맺힙니다',base:1100,prod:9,col:'#ff9ac1'},
+ {k:'coral',n:'산호',d:'정원의 뼈대. 빛을 단단히 붙잡습니다',base:12000,prod:60,col:'#ff7f6e'},
+ {k:'jelly',n:'해파리',d:'몸 전체가 은은한 등불',base:130000,prod:400,col:'#c9a6ff'},
+ {k:'turtle',n:'바다거북',d:'먼 바다의 빛을 등에 싣고 옵니다',base:1.4e6,prod:2600,col:'#9bd36b'},
+ {k:'whale',n:'고래',d:'노래 한 소절에 빛이 쏟아집니다',base:2e7,prod:18000,col:'#7fb7ff'},
+ {k:'temple',n:'심해 신전',d:'잊힌 빛을 깨우는 고대의 신전',base:3.3e8,prod:130000,col:'#ffd27a'},
+ {k:'star',n:'별바다 문',d:'밤하늘의 별빛이 바다로 흘러듭니다',base:5.1e9,prod:900000,col:'#fff3c4'}
+];
+const UPS=[];
+// generator tier upgrades
+GENS.forEach((g,i)=>{[1,10,25,50,100,150,200].forEach((need,j)=>{UPS.push({id:g.k+'_'+need,n:g.n+' '+['손질','기르기','무리','군락','왕국','전설','신화'][j],d:g.n+' 생산 ×2',cost:g.base*Math.pow(10,j+1)*(j===0?.5:1)*Math.pow(1.6,j),req:s=>s.own[i]>=need,ic:g.n[0],eff:{gen:i,mul:2}})})});
+// click upgrades
+[[100,'단단한 손끝',.0],[5000,'조개 장갑',0],[5e5,'산호 지팡이',0],[5e7,'해류 손짓',0],[5e9,'밀물의 손',0]].forEach(([c,n],j)=>UPS.push({id:'click'+j,n,d:'누를 때 초당 생산의 '+[1,2,3,4,5][j]+'% 추가, 누르기 ×2',cost:c,req:s=>s.clicks>=[10,100,400,1000,3000][j],ic:'손',eff:{click:2,pct:.01}}));
+// global
+[[1e4,'따뜻한 해류'],[1e6,'맑은 물'],[1e8,'달빛 조수'],[1e10,'심해 공명'],[1e12,'별빛 침전']].forEach(([c,n],j)=>UPS.push({id:'glob'+j,n,d:'모든 생산 ×1.5',cost:c,req:s=>s.total>=c/4,ic:'물',eff:{all:1.5}}));
+// synergy
+UPS.push({id:'syn1',n:'공생',d:'해초 1개마다 플랑크톤 생산 +5%',cost:5e4,req:s=>s.own[1]>=25&&s.own[0]>=25,ic:'공',eff:{syn:[0,1,.05]}});
+UPS.push({id:'syn2',n:'산호초',d:'산호 1개마다 말미잘 생산 +4%',cost:5e6,req:s=>s.own[3]>=25&&s.own[2]>=25,ic:'공',eff:{syn:[2,3,.04]}});
+UPS.push({id:'syn3',n:'고래의 길',d:'고래 1개마다 바다거북 생산 +3%',cost:5e9,req:s=>s.own[6]>=25&&s.own[5]>=25,ic:'공',eff:{syn:[5,6,.03]}});
+UPS.push({id:'gold1',n:'황금 미끼',d:'황금 물고기가 더 자주 옵니다',cost:7.7e4,req:s=>s.goldCaught>=3,ic:'금',eff:{gold:.7}});
+UPS.push({id:'gold2',n:'황금 그물',d:'황금 물고기 효과 시간 ×2',cost:7.7e7,req:s=>s.goldCaught>=10,ic:'금',eff:{goldT:2}});
+const PERKS=[
+ {n:5,t:'씨앗 주머니',d:'밀물 후 빛방울 2천으로 시작'},
+ {n:15,t:'황금 냄새',d:'황금 물고기가 30% 더 자주 옵니다'},
+ {n:30,t:'깊은 잠',d:'꺼 둔 동안 효율 50% → 80%, 최대 12시간'},
+ {n:60,t:'흥정하는 게',d:'모든 생물 가격 -8%'},
+ {n:120,t:'작은 집게손',d:'초당 2번 자동으로 산호를 누릅니다'},
+ {n:250,t:'별의 축복',d:'별바다 문과 심해 신전 생산 ×3'},
+ {n:500,t:'영원한 밀물',d:'진주 하나당 효과 2% → 3%'}
+];
+const perk=i=>(S.pearlsEver|0)>=PERKS[i].n;
+const pearlPct=()=>perk(6)?.03:.02;
+const ACH=[
+ ['first','첫 빛',s=>s.total>=1],['k1','빛 1천',s=>s.total>=1e3],['m1','빛 100만',s=>s.total>=1e6],['b1','빛 10억',s=>s.total>=1e9],['t1','빛 1조',s=>s.total>=1e12],['q1','빛 1경',s=>s.total>=1e16],
+ ['c100','100번 누름',s=>s.clicks>=100],['c1k','1천 번 누름',s=>s.clicks>=1000],
+ ['g1','황금 물고기',s=>s.goldCaught>=1],['g10','황금 어부',s=>s.goldCaught>=10],['g50','황금 바다',s=>s.goldCaught>=50],
+ ['all','모든 생물',s=>s.own.every(o=>o>0)],['o100','생물 100',s=>s.own.reduce((a,b)=>a+b,0)>=100],['o500','생물 500',s=>s.own.reduce((a,b)=>a+b,0)>=500],
+ ['tide1','첫 밀물',s=>s.tides>=1],['tide5','다섯 밀물',s=>s.tides>=5],['p100','진주 100',s=>s.pearls>=100],
+ ['w1','첫 고래',s=>s.own[6]>=1],['tm','신전 건립',s=>s.own[7]>=1],['st','별바다',s=>s.own[8]>=1]
+];
+// ---------- state ----------
+const SK='coral_garden_v1';
+function fresh(){return {pearlsEver:0,v:1,amt:0,total:0,allTotal:0,own:GENS.map(()=>0),ups:{},clicks:0,goldCaught:0,pearls:0,tides:0,ach:{},last:Date.now(),start:Date.now(),buyX:1,muted:false,boostT:0,boostMul:1,clickBoostT:0}}
+let S;try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){S=fresh()}
+while(S.own.length<GENS.length)S.own.push(0);
+S.pearlsEver=Math.max(S.pearlsEver|0,S.pearls|0);
+const persist=()=>{S.last=Date.now();try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+// ---------- economy ----------
+function genMul(i){let m=(perk(5)&&(i===7||i===8))?3:1;for(const u of UPS)if(S.ups[u.id]){if(u.eff.gen===i)m*=u.eff.mul;if(u.eff.syn&&u.eff.syn[0]===i)m*=1+u.eff.syn[2]*S.own[u.eff.syn[1]]}return m}
+function allMul(){let m=1+S.pearls*pearlPct();for(const u of UPS)if(S.ups[u.id]&&u.eff.all)m*=u.eff.all;m*=1+Object.keys(S.ach).length*.01;return m}
+function perSec(){let t=0;for(let i=0;i<GENS.length;i++)t+=S.own[i]*GENS[i].prod*2.5*genMul(i);return t*allMul()*(S.boostT>0?S.boostMul:1)}
+function genRate(i){return S.own[i]*GENS[i].prod*2.5*genMul(i)*allMul()}
+function clickVal(){let c=1,p=0;for(const u of UPS)if(S.ups[u.id]&&u.eff.click){c*=u.eff.click;p+=u.eff.pct}const base=(c+perSec()*p)*(1+S.pearls*pearlPct());return base*(S.clickBoostT>0?77:1)}
+const cost=(i,n)=>{const b=GENS[i].base*(perk(3)?.92:1),r=1.15,o=S.own[i];return b*Math.pow(r,o)*(Math.pow(r,n)-1)/(r-1)};
+function maxAff(i){const b=GENS[i].base*(perk(3)?.92:1),r=1.15,o=S.own[i];return Math.max(0,Math.floor(Math.log(S.amt*(r-1)/(b*Math.pow(r,o))+1)/Math.log(r)))}
+function earn(v){S.amt+=v;S.total+=v;S.allTotal+=v}
+const tidePearls=()=>Math.floor(Math.pow(S.total/1e8,.5)*3);
+// ---------- audio ----------
+let AC=null,bus=null;
+function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=S.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,type,v,slide,delay){if(!AC||S.muted)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.06,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.05)}
+let lastPop=0;const pop=()=>{if(!AC)return;const n=AC.currentTime;if(n-lastPop<.03)return;lastPop=n;tone(rnd(500,900),.12,'sine',.07,2.2)};
+let musT=0;const MSC=[0,2,4,7,9,12,14,16];
+function music(dt){if(!AC||S.muted)return;musT-=dt;if(musT>0)return;musT=rnd(1.4,3);const f=261.6*Math.pow(2,MSC[Math.floor(Math.random()*MSC.length)]/12)*(Math.random()<.3?.5:1);tone(f,2.2,'sine',.025);if(Math.random()<.3)tone(f*1.5,2,'sine',.015,1,.3)}
+const buySnd=()=>{tone(660,.1,'triangle',.06);tone(990,.14,'triangle',.05,1,.06)};
+const goldSnd=()=>[0,4,7,12,16].forEach((s,i)=>tone(784*Math.pow(2,s/12),.3,'sine',.06,1,i*.06));
+// ---------- tank scene ----------
+let W=0,H=0,DPR=1;const fishes=[],bubbles=[],motes=[];let gold=null,goldNext=rnd(60,120);
+function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);
+const visCount=i=>S.own[i]?Math.min(i<2?24:i<5?12:i===8?10:5,Math.ceil(Math.log2(S.own[i]+1)*(i<2?3:1.6))):0;
+function syncCreatures(){for(let i=0;i<GENS.length;i++){const want=visCount(i);let have=fishes.filter(f=>f.g===i);while(have.length<want){const f={g:i,x:rnd(.05,.95),y:rnd(.2,.85),v:rnd(.01,.04)*(Math.random()<.5?-1:1),ph:rnd(0,TAU),s:rnd(.8,1.2),base:rnd(.1,.9)};fishes.push(f);have.push(f)}}}
+const coral={x:.5,y:.62,sq:0};
+let T=0,lt=performance.now();
+function frame(now){const dt=Math.min(.1,(now-lt)/1000);lt=now;T+=dt;tick(dt);draw(dt);requestAnimationFrame(frame)}
+function tick(dt){
+ const ps=perSec();earn(ps*dt);music(dt);
+ if(S.boostT>0)S.boostT-=dt;if(S.clickBoostT>0)S.clickBoostT-=dt;
+ goldNext-=dt;if(goldNext<=0&&!gold){gold={x:-.1,y:rnd(.25,.7),dir:1,t:0};if(Math.random()<.5){gold.x=1.1;gold.dir=-1}goldNext=rnd(70,150)*(S.ups.gold1?.6:1)*(perk(1)?.7:1)}
+ if(gold){gold.t+=dt;gold.x+=gold.dir*dt*.07;if(gold.x<-.15||gold.x>1.15)gold=null}
+ if(Math.random()<dt*Math.min(12,1+ps/50))motes.push({x:rnd(0,1),y:1.02,v:rnd(.03,.08),s:rnd(1,2.6),t:0});
+ for(const m of motes){m.y-=m.v*dt;m.t+=dt}for(let i=motes.length-1;i>=0;i--)if(motes[i].y<-.05)motes.splice(i,1);
+ for(const b of bubbles){b.y-=b.v*dt;b.x+=Math.sin(b.t*5)*.0006;b.t+=dt}for(let i=bubbles.length-1;i>=0;i--)if(bubbles[i].t>2.5)bubbles.splice(i,1);
+ coral.sq=Math.max(0,coral.sq-dt*5);
+ if(perk(4)){autoT-=dt;if(autoT<=0){autoT=.5;earn(clickVal());coral.sq=.6;bubbles.push({x:.5+rnd(-.05,.05),y:.62,v:rnd(.05,.1),r:rnd(2,4),t:0})}}
+ uiT-=dt;if(uiT<=0){uiT=.25;hudUpdate();refreshList();checkAch()}
+ saveT-=dt;if(saveT<=0){saveT=5;persist()}
+}
+let uiT=0,saveT=5,autoT=0;
+function draw(){
+ const g=ctx.createLinearGradient(0,0,0,H);const deep=Math.min(1,Math.log10(S.total+10)/16);
+ g.addColorStop(0,`hsl(${195-deep*25},70%,${26-deep*10}%)`);g.addColorStop(1,`hsl(${205-deep*25},80%,${8-deep*3}%)`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // light rays
+ ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const x=W*(.15+i*.25)+Math.sin(T*.3+i)*30;const gr=ctx.createLinearGradient(0,0,0,H*.8);gr.addColorStop(0,'rgba(180,240,255,.08)');gr.addColorStop(1,'rgba(180,240,255,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+60,0);ctx.lineTo(x+140,H*.8);ctx.lineTo(x-20,H*.8);ctx.fill()}ctx.restore();
+ // sand
+ ctx.fillStyle='#0b2a33';ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=20)ctx.lineTo(x,H*.88+Math.sin(x*.01)*8);ctx.lineTo(W,H);ctx.fill();
+ ctx.fillStyle='#123a42';ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=20)ctx.lineTo(x,H*.93+Math.sin(x*.013+2)*6);ctx.lineTo(W,H);ctx.fill();
+ // motes
+ ctx.fillStyle='rgba(255,240,200,.5)';for(const m of motes){ctx.globalAlpha=.3+.5*Math.sin(m.t*3)**2;ctx.beginPath();ctx.arc(m.x*W,m.y*H,m.s,0,TAU);ctx.fill()}ctx.globalAlpha=1;
+ // creatures behind
+ const sc=Math.min(W,H)/520;
+ for(const f of fishes){if(f.g===8)drawStar(f,sc)}
+ for(const f of fishes){if(f.g===7)drawTemple(f,sc)}
+ for(const f of fishes){if(f.g===1)drawKelp(f,sc)}
+ for(const f of fishes){if(f.g===3)drawCoralSmall(f,sc)}
+ for(const f of fishes){if(f.g===2)drawAnem(f,sc)}
+ // big center coral
+ drawBigCoral(sc);
+ for(const f of fishes){if([0,4,5,6].includes(f.g))drawSwimmer(f,sc)}
+ // gold
+ if(gold){const x=gold.x*W,y=gold.y*H+Math.sin(gold.t*3)*10;ctx.save();ctx.translate(x,y);ctx.scale(gold.dir*sc*1.3,sc*1.3);const gl=ctx.createRadialGradient(0,0,0,0,0,50);gl.addColorStop(0,'rgba(255,220,120,.5)');gl.addColorStop(1,'rgba(255,220,120,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,0,50,0,TAU);ctx.fill();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.ellipse(0,0,20,12,0,0,TAU);ctx.fill();ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(-30,-11+Math.sin(T*12)*3);ctx.lineTo(-30,11+Math.sin(T*12)*3);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(9,-3,3.5,0,TAU);ctx.fill();ctx.fillStyle='#3a2000';ctx.beginPath();ctx.arc(10,-3,1.8,0,TAU);ctx.fill();ctx.restore()}
+ // bubbles
+ ctx.strokeStyle='rgba(220,250,255,.7)';ctx.lineWidth=1.2;for(const b of bubbles){ctx.globalAlpha=1-b.t/2.5;ctx.beginPath();ctx.arc(b.x*W,b.y*H,b.r,0,TAU);ctx.stroke()}ctx.globalAlpha=1;
+}
+function drawBigCoral(sc){
+ const x=coral.x*W,y=H*.9,s=sc*(1+coral.sq*.08)*(1+Math.min(.5,Math.log10(S.total+1)/30));
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ const glow=ctx.createRadialGradient(0,-90,0,0,-90,150);glow.addColorStop(0,'rgba(255,170,150,.35)');glow.addColorStop(1,'rgba(255,170,150,0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,-90,150,0,TAU);ctx.fill();
+ ctx.lineCap='round';
+ const br=(x,y,a,l,w,d)=>{if(d>5||l<6)return;const ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l;ctx.lineWidth=w;ctx.strokeStyle=`hsl(${8+d*6},85%,${58+d*4}%)`;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.cos(a+.3)*l*.5,y+Math.sin(a+.3)*l*.5,ex,ey);ctx.stroke();const sw=Math.sin(T*1.2+d)*.06;br(ex,ey,a-.42+sw,l*.74,w*.72,d+1);br(ex,ey,a+.38+sw,l*.7,w*.72,d+1);if(d>=4){ctx.fillStyle='#ffe0c8';ctx.beginPath();ctx.arc(ex,ey,2.4+Math.sin(T*3+x)*.6,0,TAU);ctx.fill()}};
+ br(0,0,-Math.PI/2,70,16,0);
+ ctx.restore();
+}
+function drawKelp(f,sc){const x=f.x*W,y=H*.93;ctx.strokeStyle='rgba(70,214,168,.75)';ctx.lineWidth=5*sc;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);const n=7;for(let i=1;i<=n;i++)ctx.lineTo(x+Math.sin(T*1.3+f.ph+i*.5)*i*2.4*sc,y-i*18*sc*f.s);ctx.stroke();ctx.fillStyle='rgba(70,214,168,.6)';for(let i=2;i<=n;i+=2){ctx.beginPath();ctx.ellipse(x+Math.sin(T*1.3+f.ph+i*.5)*i*2.4*sc+6*sc,y-i*18*sc*f.s,7*sc,3*sc,-.5,0,TAU);ctx.fill()}}
+function drawAnem(f,sc){const x=f.x*W,y=H*.9+f.base*14;ctx.save();ctx.translate(x,y);ctx.scale(sc*f.s,sc*f.s);ctx.fillStyle='#b8577a';ctx.beginPath();ctx.ellipse(0,0,14,8,0,0,TAU);ctx.fill();ctx.strokeStyle='#ff9ac1';ctx.lineWidth=3;ctx.lineCap='round';for(let i=0;i<9;i++){const a=-Math.PI/2+(i-4)*.28;ctx.beginPath();ctx.moveTo(Math.cos(a)*8,-3);ctx.quadraticCurveTo(Math.cos(a)*16+Math.sin(T*2+i+f.ph)*4,-16,Math.cos(a)*20+Math.sin(T*2.4+i+f.ph)*6,-28);ctx.stroke()}ctx.restore()}
+function drawCoralSmall(f,sc){const x=f.x*W,y=H*.92+f.base*8;ctx.save();ctx.translate(x,y);ctx.scale(sc*f.s*.5,sc*f.s*.5);ctx.lineCap='round';const hue=f.ph*50;const br=(x,y,a,l,w,d)=>{if(d>3)return;const ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l;ctx.lineWidth=w;ctx.strokeStyle=`hsl(${hue},70%,${55+d*5}%)`;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();br(ex,ey,a-.5,l*.7,w*.7,d+1);br(ex,ey,a+.5,l*.7,w*.7,d+1)};br(0,0,-Math.PI/2,40,10,0);ctx.restore()}
+function drawTemple(f,sc){const x=f.x*W,y=H*.88;ctx.save();ctx.translate(x,y);ctx.scale(sc*.9,sc*.9);ctx.globalAlpha=.55;ctx.fillStyle='#4a5a6a';ctx.fillRect(-40,-10,80,10);for(let i=-3;i<=3;i+=2){ctx.fillRect(i*10-4,-70,8,60)}ctx.beginPath();ctx.moveTo(-46,-70);ctx.lineTo(0,-96);ctx.lineTo(46,-70);ctx.fill();ctx.fillStyle='#ffd27a';ctx.globalAlpha=.4+Math.sin(T*2+f.ph)*.2;ctx.beginPath();ctx.arc(0,-80,5,0,TAU);ctx.fill();ctx.restore()}
+function drawStar(f,sc){const x=f.x*W,y=H*f.base*.3+20;ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,243,196,${.3+Math.sin(T*2+f.ph)*.2})`;ctx.beginPath();for(let i=0;i<10;i++){const a=i/10*TAU-Math.PI/2+T*.2,r=i%2?4*sc:10*sc;ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.fill();ctx.restore()}
+function drawSwimmer(f,sc){
+ f.x+=f.v*.016;if(f.x<-.08){f.x=1.08}if(f.x>1.08){f.x=-.08}
+ const x=f.x*W,y=f.y*H+Math.sin(T*.8+f.ph)*12,dir=f.v>0?1:-1,G=GENS[f.g];
+ ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
+ if(f.g===0){ctx.fillStyle=`rgba(159,247,224,${.5+Math.sin(T*4+f.ph)*.3})`;ctx.beginPath();ctx.arc(0,0,2.2*sc,0,TAU);ctx.fill();ctx.restore();return}
+ if(f.g===4){ctx.scale(1/dir,1);ctx.globalAlpha=.8;ctx.fillStyle=G.col;const p=1+Math.sin(T*2+f.ph)*.1;ctx.beginPath();ctx.ellipse(0,0,14*sc*p,11*sc/p,0,Math.PI,0);ctx.fill();ctx.strokeStyle=G.col;ctx.lineWidth=2*sc;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*5*sc,0);ctx.quadraticCurveTo(i*5*sc+Math.sin(T*3+i)*4,12*sc,i*4*sc,24*sc);ctx.stroke()}f.y-=Math.sin(T*2+f.ph)*.0003;ctx.restore();return}
+ if(f.g===5){ctx.scale(sc*1.2,sc*1.2);ctx.fillStyle='#6fa152';ctx.beginPath();ctx.ellipse(-4,-6,10,4,-.6+Math.sin(T*3+f.ph)*.4,0,TAU);ctx.ellipse(-4,6,10,4,.6-Math.sin(T*3+f.ph)*.4,0,TAU);ctx.fill();ctx.fillStyle='#9bd36b';ctx.beginPath();ctx.arc(14,0,5,0,TAU);ctx.fill();ctx.fillStyle='#3d6b3a';ctx.beginPath();ctx.ellipse(0,0,14,10,0,0,TAU);ctx.fill();ctx.strokeStyle='#9bd36b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(8,0);ctx.moveTo(0,-9);ctx.lineTo(0,9);ctx.stroke();ctx.restore();return}
+ if(f.g===6){ctx.scale(sc*1.6,sc*1.6);ctx.fillStyle='#3f6f9e';ctx.beginPath();ctx.moveTo(26,0);ctx.quadraticCurveTo(20,-13,-10,-8);ctx.quadraticCurveTo(-24,-4,-30,0+Math.sin(T*2+f.ph)*3);ctx.quadraticCurveTo(-24,6,-10,8);ctx.quadraticCurveTo(20,13,26,0);ctx.fill();ctx.beginPath();ctx.moveTo(-30,Math.sin(T*2+f.ph)*3);ctx.lineTo(-40,-8+Math.sin(T*2+f.ph)*5);ctx.lineTo(-38,Math.sin(T*2+f.ph)*3);ctx.lineTo(-40,8+Math.sin(T*2+f.ph)*5);ctx.fill();ctx.fillStyle='#bfe0ff';ctx.beginPath();ctx.ellipse(6,5,16,3.5,.05,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(16,-2,1.5,0,TAU);ctx.fill();ctx.restore();return}
+ ctx.restore();
+}
+// ---------- interactions ----------
+cv.addEventListener('pointerdown',e=>{
+ ai();const r=cv.getBoundingClientRect(),px=(e.clientX-r.left),py=(e.clientY-r.top);
+ if(gold){const gx=gold.x*W,gy=gold.y*H;if(Math.hypot(px-gx,py-gy)<60){catchGold(px,py);return}}
+ const v=clickVal();earn(v);S.clicks++;coral.sq=1;pop();
+ for(let i=0;i<3;i++)bubbles.push({x:px/W+rnd(-.01,.01),y:py/H,v:rnd(.05,.12),r:rnd(2,5),t:0});
+ floatText(px+rnd(-10,10),py-10,'+'+fmt(v));$('tip').style.opacity=S.clicks>15?0:1;hudUpdate();
+});
+function floatText(x,y,t,col){const d=document.createElement('div');d.className='float';d.textContent=t;d.style.left=(x-30)+'px';d.style.top=(y-20)+'px';if(col)d.style.color=col;$('tank').appendChild(d);setTimeout(()=>d.remove(),1000)}
+function catchGold(px,py){
+ gold=null;S.goldCaught++;goldSnd();const dur=(S.ups.gold2?2:1);
+ const roll=Math.random();let msg;
+ if(roll<.45){S.boostT=30*dur;S.boostMul=7;msg='물결 축제! 30초 동안 생산 ×7'}
+ else if(roll<.8){const v=Math.max(perSec()*900,clickVal()*50,20);earn(v);msg='보물 상자! 빛방울 +'+fmt(v)}
+ else{S.clickBoostT=12*dur;msg='반짝 손끝! 12초 동안 누르기 ×77'}
+ if(S.boostT>0&&roll<.45)msg=msg.replace('30초',(30*dur)+'초');if(roll>=.8)msg=msg.replace('12초',(12*dur)+'초');
+ floatText(px,py,'황금!','#ffe08a');toast(msg);
+}
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,2600)}
+// ---------- side UI ----------
+let tab='gen';
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ai();tab=b.dataset.t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));renderList()});
+function hudUpdate(){
+ $('amt').textContent=fmt(S.amt);$('rate').textContent='초당 '+fmt(perSec())+' 빛방울';
+ const bs=[];if(S.boostT>0)bs.push('생산 ×'+S.boostMul+' · '+Math.ceil(S.boostT)+'초');if(S.clickBoostT>0)bs.push('누르기 ×77 · '+Math.ceil(S.clickBoostT)+'초');$('boost').textContent=bs.join('  ');
+ document.title=fmt(S.amt)+' · 산호 정원';
+}
+function renderList(){
+ const L=$('list');
+ if(tab==='gen'){
+  L.innerHTML=`<div id="buyx">${[1,10,100,'최대'].map(x=>`<button class="${S.buyX===x?'on':''}" data-x="${x}">${x==='최대'?'최대':'×'+x}</button>`).join('')}</div>`+GENS.map((g,i)=>{const seen=i===0||S.own[i-1]>0||S.own[i]>0;return `<button class="gen ${seen?'':'hidden'}" data-i="${i}"><canvas width="96" height="96" data-i="${i}"></canvas><div><h4>${seen?g.n:'???'}</h4><p>${seen?g.d:'앞 생물을 들이면 드러납니다'}</p><p class="cost" id="gc${i}"></p></div><div class="own" id="go${i}">${S.own[i]}</div></button>`}).join('');
+  L.querySelectorAll('#buyx button').forEach(b=>b.onclick=()=>{const x=b.dataset.x;S.buyX=x==='최대'?'최대':+x;renderList()});
+  L.querySelectorAll('.gen').forEach(b=>b.onclick=()=>buyGen(+b.dataset.i));
+  L.querySelectorAll('.gen canvas').forEach(c=>iconGen(c,+c.dataset.i));
+ }else if(tab==='up'){
+  const avail=UPS.filter(u=>!S.ups[u.id]&&u.req(S)).sort((a,b)=>a.cost-b.cost);
+  const owned=UPS.filter(u=>S.ups[u.id]);
+  L.innerHTML=(avail.length?avail.map(u=>`<button class="up" data-id="${u.id}"><div class="ic">${u.ic}</div><div style="flex:1"><h4>${u.n}</h4><p>${u.d}</p></div><div class="cost" data-c="${u.cost}">${fmt(u.cost)}</div></button>`).join(''):'<div class="panel small" style="color:var(--dim)">지금 살 수 있는 강화가 없어요. 생물을 더 들이면 새 강화가 열립니다.</div>')+`<div class="sec">가진 강화 ${owned.length} / ${UPS.length}</div><div class="ach">${owned.map(u=>`<i class="on" title="${u.n}: ${u.d}">${u.ic}</i>`).join('')}</div>`;
+  L.querySelectorAll('.up').forEach(b=>b.onclick=()=>buyUp(b.dataset.id));
+ }else if(tab==='tide'){
+  const p=tidePearls();
+  L.innerHTML=`<div class="panel"><div class="sec" style="margin-top:0">밀물</div><p style="margin:0 0 8px">정원을 바다에 돌려보내고 진주를 받습니다. 빛방울, 생물, 강화는 처음으로 돌아가지만 진주는 남아요. 진주 하나마다 모든 생산과 누르기가 ${Math.round(pearlPct()*100)}% 늘어납니다. 받은 진주가 쌓이면 이정표 특성이 열려요.</p>
+  <div class="stat"><span>가진 진주</span><b>${fmt(S.pearls)} (생산 +${fmt(S.pearls*pearlPct()*100)}%)</b></div>
+  <div class="stat"><span>이번 정원에서 모은 빛</span><b>${fmt(S.total)}</b></div>
+  <div class="stat"><span>지금 밀물을 부르면</span><b style="color:var(--sun)">진주 +${fmt(p)}</b></div>
+  <p class="small" style="color:var(--dim);margin:8px 0">빛을 1,200만쯤 모으면 진주가 생기기 시작해요. 모은 빛의 제곱근에 비례합니다.</p>
+  <button class="btn" id="tideb" ${p<1?'disabled':''}>밀물 부르기</button></div>
+  <div class="sec">진주 이정표 · 지금까지 받은 진주 ${fmt(S.pearlsEver|0)}</div>${PERKS.map((k,i)=>`<div class="up" style="${perk(i)?'':'opacity:.5'}"><div class="ic">${k.n}</div><div style="flex:1"><h4>${k.t}${perk(i)?' · 열림':''}</h4><p>${k.d}</p></div></div>`).join('')}`;
+  $('tideb').onclick=()=>{if(tidePearls()<1)return;modal(`<div class="panel"><div class="big">밀물을 부를까요?</div><p>진주 ${fmt(tidePearls())}개를 받고 정원을 새로 시작합니다.</p><button class="btn" id="yes">부르기</button> <button class="btn ghost" id="no">그만두기</button></div>`);$('yes').onclick=doTide;$('no').onclick=()=>modal('')};
+ }else{
+  const played=(Date.now()-S.start)/1000;
+  L.innerHTML=`<div class="panel"><div class="stat"><span>지금까지 모은 모든 빛</span><b>${fmt(S.allTotal)}</b></div><div class="stat"><span>누른 횟수</span><b>${fmt(S.clicks)}</b></div><div class="stat"><span>잡은 황금 물고기</span><b>${S.goldCaught}</b></div><div class="stat"><span>밀물</span><b>${S.tides}</b></div><div class="stat"><span>정원을 가꾼 시간</span><b>${Math.floor(played/3600)}시간 ${Math.floor(played/60)%60}분</b></div></div>
+  <div class="sec">업적 ${Object.keys(S.ach).length} / ${ACH.length} · 업적 하나마다 생산 +1%</div><div class="ach">${ACH.map(a=>`<i class="${S.ach[a[0]]?'on':''}" title="${a[1]}">${S.ach[a[0]]?a[1]:'?'}</i>`).join('')}</div>
+  <div class="sec">생물별 생산</div><div class="panel">${GENS.map((g,i)=>S.own[i]?`<div class="stat"><span>${g.n} ${S.own[i]}</span><b>초당 ${fmt(genRate(i))}</b></div>`:'').join('')||'<span class="small">아직 생물이 없어요</span>'}</div>
+  <button class="btn ghost" id="snd">${S.muted?'소리 켜기':'소리 끄기'}</button> <button class="btn ghost" id="wipe">처음부터</button>`;
+  $('snd').onclick=()=>{S.muted=!S.muted;if(bus)bus.gain.value=S.muted?0:.5;renderList()};
+  $('wipe').onclick=()=>{modal(`<div class="panel"><div class="big">모두 지울까요?</div><p>진주와 업적까지 전부 사라집니다.</p><button class="btn" id="yes">지우기</button> <button class="btn ghost" id="no">그만두기</button></div>`);$('yes').onclick=()=>{S=fresh();fishes.length=0;persist();modal('');renderList()};$('no').onclick=()=>modal('')};
+ }
+ refreshList();
+}
+function refreshList(){
+ if(tab==='gen'){
+  for(let i=0;i<GENS.length;i++){const c=$('gc'+i);if(!c)continue;const n=S.buyX==='최대'?Math.max(1,maxAff(i)):S.buyX;const k=cost(i,n);c.textContent=(n>1?'×'+n+' ':'')+fmt(k)+' 빛 · 초당 +'+fmt(GENS[i].prod*2.5*genMul(i)*allMul()*n);c.classList.toggle('no',k>S.amt);c.parentElement.parentElement.disabled=k>S.amt;$('go'+i).textContent=S.own[i]}
+ }else if(tab==='up'){document.querySelectorAll('.up').forEach(b=>{const u=UPS.find(x=>x.id===b.dataset.id);b.disabled=u.cost>S.amt;b.querySelector('.cost').classList.toggle('no',u.cost>S.amt)});
+  const n=UPS.filter(u=>!S.ups[u.id]&&u.req(S)).length;if(n!==lastUpN){lastUpN=n;renderList()}}
+ // badge on upgrade tab
+ const cnt=UPS.filter(u=>!S.ups[u.id]&&u.req(S)&&u.cost<=S.amt).length;document.querySelector('.tab[data-t=up]').textContent=cnt?'강화 ·'+cnt:'강화';
+}
+let lastUpN=-1;
+function buyGen(i){ai();const n=S.buyX==='최대'?maxAff(i):S.buyX;if(n<1)return;const k=cost(i,n);if(k>S.amt)return;S.amt-=k;S.own[i]+=n;buySnd();syncCreatures();renderList();hudUpdate();if(S.own[i]===n)toast(GENS[i].n+'이(가) 정원에 왔어요!')}
+function buyUp(id){ai();const u=UPS.find(x=>x.id===id);if(!u||S.ups[id]||u.cost>S.amt)return;S.amt-=u.cost;S.ups[id]=1;buySnd();lastUpN=-1;renderList();hudUpdate()}
+function doTide(){const p=tidePearls();const keep={pearlsEver:(S.pearlsEver|0)+p,amt:0,pearls:S.pearls+p,tides:S.tides+1,ach:S.ach,allTotal:S.allTotal,clicks:S.clicks,goldCaught:S.goldCaught,start:S.start,muted:S.muted,buyX:S.buyX};S=Object.assign(fresh(),keep);if(perk(0)){S.amt=2000}fishes.length=0;persist();modal('');toast('밀물이 들어왔어요. 진주 +'+fmt(p));[0,3,7,12].forEach((s,i)=>tone(392*Math.pow(2,s/12),.6,'sine',.07,1,i*.12));tab='gen';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t==='gen'));renderList()}
+function modal(h){$('modal').innerHTML=h}
+function checkAch(){for(const [id,n,c] of ACH){if(!S.ach[id]&&c(S)){S.ach[id]=1;toast('업적: '+n+' (생산 +1%)')}}}
+function iconGen(c,i){const x=c.getContext('2d');x.scale(2,2);x.fillStyle='rgba(255,255,255,.04)';x.fillRect(0,0,48,48);x.translate(24,26);const G=GENS[i];x.fillStyle=G.col;x.strokeStyle=G.col;x.lineCap='round';
+ switch(i){case 0:for(let k=0;k<6;k++){x.globalAlpha=.5+k*.08;x.beginPath();x.arc(Math.cos(k*1.1)*10,Math.sin(k*1.7)*8,2.5,0,TAU);x.fill()}break;
+ case 1:x.lineWidth=3;for(let k=-1;k<=1;k++){x.beginPath();x.moveTo(k*8,16);x.quadraticCurveTo(k*8+6,0,k*8,-16);x.stroke()}break;
+ case 2:x.lineWidth=2.5;for(let k=0;k<7;k++){const a=-Math.PI/2+(k-3)*.35;x.beginPath();x.moveTo(0,10);x.quadraticCurveTo(Math.cos(a)*10,0,Math.cos(a)*16,Math.sin(a)*14);x.stroke()}x.beginPath();x.ellipse(0,12,10,4,0,0,TAU);x.fill();break;
+ case 3:{x.lineWidth=4;const b=(px,py,a,l,d)=>{if(d>2)return;const ex=px+Math.cos(a)*l,ey=py+Math.sin(a)*l;x.beginPath();x.moveTo(px,py);x.lineTo(ex,ey);x.stroke();b(ex,ey,a-.5,l*.7,d+1);b(ex,ey,a+.5,l*.7,d+1)};b(0,16,-Math.PI/2,13,0);break}
+ case 4:x.beginPath();x.ellipse(0,-4,12,10,0,Math.PI,0);x.fill();x.lineWidth=2;for(let k=-1;k<=1;k++){x.beginPath();x.moveTo(k*5,-4);x.quadraticCurveTo(k*5+3,6,k*4,14);x.stroke()}break;
+ case 5:x.beginPath();x.ellipse(0,0,13,9,0,0,TAU);x.fill();x.beginPath();x.arc(15,0,4,0,TAU);x.fill();break;
+ case 6:x.beginPath();x.moveTo(18,0);x.quadraticCurveTo(10,-10,-10,-6);x.lineTo(-20,-10);x.lineTo(-18,0);x.lineTo(-20,10);x.lineTo(-10,6);x.quadraticCurveTo(10,10,18,0);x.fill();break;
+ case 7:x.fillRect(-14,8,28,4);for(let k=-1;k<=1;k++)x.fillRect(k*9-2,-8,4,16);x.beginPath();x.moveTo(-16,-8);x.lineTo(0,-18);x.lineTo(16,-8);x.fill();break;
+ case 8:x.beginPath();for(let k=0;k<10;k++){const a=k/10*TAU-Math.PI/2,r=k%2?6:15;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.fill();break}}
+// keyboard
+addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();const r=cv.getBoundingClientRect();cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+r.width/2,clientY:r.top+r.height*.6}))}});
+// ---------- offline ----------
+function offline(){const secs=Math.min((perk(2)?12:8)*3600,(Date.now()-S.last)/1000);if(secs>30){const v=perSec()*secs*(perk(2)?.8:.5);if(v>0){earn(v);modal(`<div class="panel"><div class="sec" style="margin-top:0">자리를 비운 사이</div><div class="big">+${fmt(v)}</div><p>${Math.floor(secs/3600)}시간 ${Math.floor(secs/60)%60}분 동안 정원이 빛을 모았어요 (${perk(2)?'80% 효율, 최대 12시간':'절반 효율, 최대 8시간'})</p><button class="btn" id="okk">받기</button></div>`);$('okk').onclick=()=>modal('')}}}
+addEventListener('visibilitychange',()=>{if(document.hidden)persist();else{offline();lt=performance.now()}});
+addEventListener('pagehide',persist);
+// ---------- boot ----------
+resize();offline();syncCreatures();renderList();hudUpdate();requestAnimationFrame(frame);
+window.__g={get S(){return S},tick,perSec,buyGen,buyUp,UPS,GENS,doTide,tidePearls,renderList};
+}
+</script>
+</body>
+</html>

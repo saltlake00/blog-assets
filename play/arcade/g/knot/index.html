@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>바다 낚싯줄 퍼즐</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a3d5c;color:#eaf6ff;font-family:'Gowun Dodum',sans-serif;touch-action:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#top{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;z-index:2;pointer-events:none}
+.pill{font-family:Jua;background:#0b3a55cc;border-radius:14px;padding:5px 10px;font-size:15px}.sp{flex:1}
+button{font-family:Jua;border:0;border-radius:12px;background:#2f7aa0;color:#fff;font-size:15px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 #1b4f6b;pointer-events:auto}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #1b4f6b}button:disabled{opacity:.45}
+#bot{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;justify-content:center;z-index:2;pointer-events:none}
+.ov{position:absolute;inset:0;background:#021520cc;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}.ov.on{display:flex}
+.card{background:linear-gradient(#12506e,#0b3550);border:2px solid #3d9cc4;border-radius:18px;padding:18px;max-width:460px;width:100%;text-align:center;box-shadow:0 10px 30px #0008;max-height:100%;overflow:auto}
+.card h1,.card h2{font-family:Jua;font-weight:normal;margin:0 0 8px;color:#ffe9a8}.card h1{font-size:26px}.card h2{font-size:24px}
+.card p{margin:6px 0;line-height:1.5;font-size:15px}.small{font-size:13px;opacity:.85}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+#grid button{padding:7px 2px;font-size:16px;line-height:1.1}#grid button small{display:block;font-size:10px;font-family:'Gowun Dodum';margin-top:2px}
+#grid button.lock{background:#2a4a5c;opacity:.6}#grid .wide{grid-column:span 5}
+.alt{background:#8a4fb0;box-shadow:0 3px 0 #5a2f78}.alt2{background:#2e9a6a;box-shadow:0 3px 0 #1d6b48}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="top"><span class="pill" id="pLv">-</span><span class="pill" id="pX">-</span><span class="pill" id="pM">-</span><span class="pill" id="pT">-</span><span class="sp"></span><button id="bMenu">단계</button><button id="bSnd">🔊</button></div>
+<div id="bot"><button id="bHint">💡 힌트 <span id="nH"></span></button><button id="bShuf">🔀 다시 섞기</button></div>
+<div class="ov on" id="ovMenu"><div class="card"><h1>🎣 바다 낚싯줄 퍼즐</h1>
+<p>부표들이 낚싯줄로 엉켜 있어요! 부표를 끌어 옮겨서 <b style="color:#ff8a8a">서로 엇갈린 줄</b>이 하나도 없게 풀어 주세요.</p>
+<p class="small">빨간 줄은 다른 줄과 엇갈린 줄, 초록 줄은 깨끗하게 풀린 줄이에요. 적게 옮길수록 별이 많아요.</p>
+<div id="grid"></div><div class="small" id="sum"></div></div></div>
+<div class="ov" id="ovWin"><div class="card"><h2 id="wT">다 풀었어요!</h2><p id="wS" style="font-size:30px;margin:4px"></p><p id="wM"></p>
+<div class="row"><button id="bAgain">다시 하기</button><button id="bNext" class="alt2">다음 퍼즐</button><button id="bM2">단계 고르기</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+let AC=null,mute=localStorage.getItem('kn_mute')==='1';
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function tone(f,d=.12,ty='sine',v=.1,dl=0){if(mute||!AC||window.__knSilent)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+function pluck(f){tone(f,.35,'triangle',.09);tone(f*2,.15,'sine',.03)}
+$('bSnd').onclick=()=>{mute=!mute;localStorage.setItem('kn_mute',mute?'1':'0');$('bSnd').textContent=mute?'🔇':'🔊';ac()};$('bSnd').textContent=mute?'🔇':'🔊';
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const NL=20,lvN=i=>6+Math.round(i*24/19);
+function orient(a,b,c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)}
+function segX(a,b,c,d){const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);return o1*o2<0&&o3*o4<0}
+function gen(n,seed){const r=mul(seed);let pts=[];let tries=0;const md=.55/Math.sqrt(n);
+ while(pts.length<n&&tries<20000){tries++;const p={x:.06+r()*.88,y:.06+r()*.88};if(pts.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>md))pts.push(p)}
+ const pairs=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)pairs.push([i,j,Math.hypot(pts[i].x-pts[j].x,pts[i].y-pts[j].y)]);pairs.sort((a,b)=>a[2]-b[2]);
+ let E=[];for(const[i,j]of pairs){if(E.some(([a,b])=>a!==i&&a!==j&&b!==i&&b!==j&&segX(pts[i],pts[j],pts[a],pts[b])))continue;
+  // avoid edges passing very close to another node
+  let bad=false;for(let k=0;k<n&&!bad;k++){if(k===i||k===j)continue;const A=pts[i],B=pts[j],P=pts[k];const L2=(B.x-A.x)**2+(B.y-A.y)**2,t=Math.max(0,Math.min(1,((P.x-A.x)*(B.x-A.x)+(P.y-A.y)*(B.y-A.y))/L2));if(Math.hypot(A.x+t*(B.x-A.x)-P.x,A.y+t*(B.y-A.y)-P.y)<md*.35)bad=true}if(!bad)E.push([i,j])}
+ // thin edges: remove random ones keeping degree>=2 and connectivity
+ const deg=new Array(n).fill(0);for(const[a,b]of E){deg[a]++;deg[b]++}const order=E.map((e,i)=>i).sort(()=>r()-.5);const keep=new Array(E.length).fill(true);const target=Math.round(n*(1.7+Math.min(.5,n/60)));let m=E.length;
+ for(const k of order){if(m<=target)break;const[a,b]=E[k];if(deg[a]<=2||deg[b]<=2)continue;keep[k]=false;if(!conn(n,E.filter((e,i)=>keep[i]))){keep[k]=true;continue}deg[a]--;deg[b]--;m--}
+ E=E.filter((e,i)=>keep[i]);
+ // scramble: random order around a circle
+ const perm=[...Array(n).keys()].sort(()=>r()-.5);let start=pts.map(()=>({x:0,y:0}));perm.forEach((v,k)=>{const a=k/n*Math.PI*2+r()*.2;start[v]={x:.5+.42*Math.cos(a),y:.5+.42*Math.sin(a)}});
+ let g={n,sol:pts,E,start};if(crossings(start,E).total===0){[start[perm[0]],start[perm[1]]]=[start[perm[1]],start[perm[0]]]}
+ return g}
+function conn(n,E){const adj=[...Array(n)].map(()=>[]);for(const[a,b]of E){adj[a].push(b);adj[b].push(a)}const seen=new Set([0]),st=[0];while(st.length){const u=st.pop();for(const v of adj[u])if(!seen.has(v)){seen.add(v);st.push(v)}}return seen.size===n}
+function crossings(P,E){const bad=new Array(E.length).fill(0);let total=0;for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const[a,b]=E[i],[c,d]=E[j];if(a===c||a===d||b===c||b===d)continue;if(segX(P[a],P[b],P[c],P[d])){bad[i]++;bad[j]++;total++}}return{bad,total}}
+let SV={};try{SV=JSON.parse(localStorage.getItem('kn_v1'))||{}}catch(e){}SV.lv=SV.lv||{};SV.end=SV.end||0;SV.daily=SV.daily||{};
+let L=null,pos=[],vis=[],mode='lv',cur=0,moves=0,hints=3,t0=0,tEnd=0,state='menu',X=null,lastX=0,drag=null,gid=0,solvedAt=0,endN=8,ripple=[],T=0;
+function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function start(m,i){gid++;mode=m;cur=i||0;let n,seed;if(m==='lv'){n=lvN(cur);seed=1000+cur*7}else if(m==='daily'){n=16;seed=today()}else{n=endN;seed=(Math.random()*1e9)|0}
+ L=gen(n,seed);pos=L.start.map(p=>({...p}));vis=pos.map(p=>({x:.5,y:.5}));moves=0;hints=m==='end'?2:3;t0=performance.now();tEnd=0;state='play';X=crossings(pos,L.E);lastX=X.total;
+ $('ovMenu').classList.remove('on');$('ovWin').classList.remove('on');hud();tone(392,.15,'triangle');tone(523,.2,'triangle',.1,.1)}
+function par(){return Math.ceil(L.n*1.1)}
+function hud(){$('pLv').textContent=mode==='lv'?`${cur+1}단계`:mode==='daily'?'오늘의 퍼즐':`끝없는 바다 ${SV.endc||0}`;$('pX').textContent=`✖ 엇갈림 ${X?X.total:0}`;$('pX').style.color=X&&X.total?'#ffb3b3':'#a8f0c0';$('pM').textContent=`👆 ${moves}번 (목표 ${L?par():0})`;$('nH').textContent=hints;$('bHint').disabled=!hints||state!=='play'}
+function upd(final){X=crossings(pos,L.E);if(X.total!==lastX){const f=X.total<lastX?660+Math.max(0,20-X.total)*25:330;pluck(f);lastX=X.total}hud();if(final&&X.total===0&&state==='play')win()}
+function win(){state='won';tEnd=performance.now();const sec=Math.round((tEnd-t0)/1000),st=moves<=par()?3:moves<=par()*2?2:1;const g=gid;[523,659,784,1047].forEach((f,i)=>tone(f,.5,'triangle',.08,i*.07));[523,659,784].forEach(f=>tone(f,.9,'sine',.05,.35));
+ for(const p of pos)ripple.push({x:p.x,y:p.y,t:1});
+ if(mode==='lv'){const r=SV.lv[cur]||0;if(st>r)SV.lv[cur]=st}else if(mode==='daily'){SV.daily[today()]=Math.max(SV.daily[today()]||0,st)}else{SV.endc=(SV.endc||0)+1;SV.end=Math.max(SV.end,L.n)}localStorage.setItem('kn_v1',JSON.stringify(SV));
+ setTimeout(()=>{if(g!==gid)return;$('wT').textContent=mode==='end'?`부표 ${L.n}개 풀기 성공!`:'낚싯줄을 다 풀었어요!';$('wS').textContent=mode==='end'?'🎣':'⭐'.repeat(st)+'☆'.repeat(3-st);$('wM').textContent=`${moves}번 옮김 · ${Math.floor(sec/60)}분 ${sec%60}초`+(mode!=='end'&&st<3?` · ${par()}번 안에 풀면 별 셋`:'');
+  $('bNext').style.display=(mode==='lv'&&cur<NL-1)||mode==='end'?'':'none';$('ovWin').classList.add('on')},1100)}
+function hint(){if(!hints||state!=='play')return;let best=-1,bc=-1;const per=new Array(L.n).fill(0);L.E.forEach(([a,b],i)=>{per[a]+=X.bad[i];per[b]+=X.bad[i]});
+ // choose node with most crossings among those not at solution
+ for(let i=0;i<L.n;i++){if(per[i]>bc){bc=per[i];best=i}}if(best<0)return;hints--;
+ // snap all neighbors of best + best to solution layout relative frame: use solution coordinates directly
+ pos[best]={...L.sol[best]};moves++;tone(880,.1);tone(1320,.15,'sine',.08,.08);ripple.push({x:pos[best].x,y:pos[best].y,t:1});upd(true)}
+// ---------- render
+let W=0,H=0,DPR=1,FX=0,FY=0,FS=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;const topH=$("top").offsetHeight+6,botH=60;FS=Math.min(W-24,H-topH-botH-10);FX=(W-FS)/2;FY=topH+(H-topH-botH-FS)/2}
+const sx=v=>FX+v*FS,sy=v=>FY+v*FS;
+function frame(now){const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;T+=dt;
+ cx.setTransform(DPR,0,0,DPR,0,0);const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a7fa8');g.addColorStop(1,'#073451');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.strokeStyle='#ffffff10';cx.lineWidth=2;for(let i=0;i<8;i++){cx.beginPath();for(let x=0;x<=W;x+=20)cx.lineTo(x,(i+.5)*H/8+Math.sin(x*.02+T+i)*5);cx.stroke()}
+ if(L){if(state==='play'&&!drag&&performance.now()-t0>0)$('pT').textContent=`⏱ ${Math.floor((performance.now()-t0)/1000)}초`;
+  const k=Math.min(1,dt*12);vis.forEach((v,i)=>{if(drag&&drag.i===i){v.x=pos[i].x;v.y=pos[i].y}else{v.x+=(pos[i].x-v.x)*k;v.y+=(pos[i].y-v.y)*k}});
+  const won=state==='won';
+  L.E.forEach(([a,b],i)=>{const bad=X.bad[i]>0;cx.strokeStyle=won?'#a8f0c0':bad?'#ff6b6b':'#7fe0a0';cx.lineWidth=bad?3:2.5;if(bad){cx.shadowColor='#ff4f4f';cx.shadowBlur=8}
+   const A=vis[a],B=vis[b],mx=(A.x+B.x)/2,my=(A.y+B.y)/2+.012*Math.sin(T*2+i);cx.beginPath();cx.moveTo(sx(A.x),sy(A.y));cx.quadraticCurveTo(sx(mx),sy(my),sx(B.x),sy(B.y));cx.stroke();cx.shadowBlur=0});
+  const R=Math.max(11,Math.min(20,FS/(Math.sqrt(L.n)*5.5)));
+  ripple=ripple.filter(r=>(r.t-=dt)>0);for(const r of ripple){cx.strokeStyle=`rgba(255,255,255,${r.t})`;cx.lineWidth=2;cx.beginPath();cx.arc(sx(r.x),sy(r.y),R+(1-r.t)*30,0,7);cx.stroke()}
+  const per=new Array(L.n).fill(0);L.E.forEach(([a,b],i)=>{per[a]+=X.bad[i];per[b]+=X.bad[i]});
+  vis.forEach((v,i)=>{const X0=sx(v.x),Y0=sy(v.y)+Math.sin(T*2+i)*1.5,big=drag&&drag.i===i;const r=big?R*1.25:R;
+   cx.fillStyle='#00000033';cx.beginPath();cx.ellipse(X0+3,Y0+4,r,r*.8,0,0,7);cx.fill();
+   cx.fillStyle=per[i]?'#ff8a65':'#ffffff';cx.beginPath();cx.arc(X0,Y0,r,0,7);cx.fill();cx.fillStyle=per[i]?'#ffd2c2':'#ff6b6b';cx.beginPath();cx.arc(X0,Y0,r,Math.PI*1.15,Math.PI*1.85);cx.lineTo(X0,Y0);cx.fill();
+   cx.strokeStyle='#0b3a55';cx.lineWidth=2;cx.beginPath();cx.arc(X0,Y0,r,0,7);cx.stroke();cx.fillStyle='#0b3a55';cx.beginPath();cx.arc(X0,Y0,r*.22,0,7);cx.fill()})}
+ requestAnimationFrame(frame)}
+function pick(e){const x=(e.clientX-FX)/FS,y=(e.clientY-FY)/FS;let best=-1,bd=1e9;const R=Math.max(26,FS/(Math.sqrt(L.n)*3.2))/FS;pos.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<bd&&d<R){bd=d;best=i}});return{best,x,y}}
+cv.addEventListener('pointerdown',e=>{ac();if(state!=='play')return;const{best,x,y}=pick(e);if(best<0)return;drag={i:best,ox:pos[best].x-x,oy:pos[best].y-y,sx:pos[best].x,sy:pos[best].y,id:e.pointerId};cv.setPointerCapture(e.pointerId);tone(500,.05,'sine',.05)});
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const x=(e.clientX-FX)/FS,y=(e.clientY-FY)/FS;pos[drag.i]={x:Math.max(.02,Math.min(.98,x+drag.ox)),y:Math.max(.02,Math.min(.98,y+drag.oy))};upd(false)});
+function endDrag(e){if(!drag)return;const p=pos[drag.i];if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>.005)moves++;drag=null;upd(true)}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+function menu(){gid++;state='menu';$('ovWin').classList.remove('on');const gd=$('grid');gd.innerHTML='';let tot=0;
+ for(let i=0;i<NL;i++){const r=SV.lv[i]||0;tot+=r;const lock=i>0&&!SV.lv[i-1]&&!SV.lv[i];const b=document.createElement('button');b.innerHTML=(i+1)+'<small>'+(lock?'🔒':r?'⭐'.repeat(r):'부표 '+lvN(i))+'</small>';if(lock)b.className='lock';else b.onclick=()=>{ac();start('lv',i)};gd.appendChild(b)}
+ const d=document.createElement('button');d.className='wide alt2';const dd=SV.daily[today()];d.innerHTML=`📅 오늘의 퍼즐 <small>${dd?'⭐'.repeat(dd)+' 오늘 풀었어요':'매일 새로운 부표 16개'}</small>`;d.onclick=()=>{ac();start('daily')};gd.appendChild(d);
+ const e=document.createElement('button');e.className='wide alt';e.innerHTML=`♾️ 끝없는 바다 <small>${SV.end?'최고 부표 '+SV.end+'개':'풀 때마다 부표가 늘어나요'}</small>`;e.onclick=()=>{ac();endN=8;start('end')};gd.appendChild(e);
+ $('sum').textContent=`모은 별 ${tot} / ${NL*3}`;$('ovMenu').classList.add('on')}
+$('bMenu').onclick=()=>{ac();menu()};$('bM2').onclick=menu;$('bHint').onclick=()=>{ac();hint()};
+$('bShuf').onclick=()=>{if(state!=='play'||!L)return;ac();const n=L.n,perm=[...Array(n).keys()].sort(()=>Math.random()-.5);perm.forEach((v,k)=>{const a=k/n*Math.PI*2;pos[v]={x:.5+.42*Math.cos(a),y:.5+.42*Math.sin(a)}});moves++;upd(false);tone(300,.2,'triangle')};
+$('bAgain').onclick=()=>{if(mode==='end'){start('end')}else start(mode,cur)};$('bNext').onclick=()=>{if(mode==='end'){endN=Math.min(40,endN+2);start('end')}else start('lv',cur+1)};
+addEventListener('resize',resize);resize();menu();requestAnimationFrame(frame);
+window.__kn={start,get L(){return L},get pos(){return pos},set pos(v){pos=v},upd,crossings,segX,gen,lvN,get state(){return state},get X(){return X},get moves(){return moves},hint,get geom(){return{FX,FY,FS}}};
+</script></body></html>

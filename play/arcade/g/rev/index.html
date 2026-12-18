@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>진주와 흑진주</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#06222e;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101890;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a5a,#0a222e);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:430px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(34px,9vw,50px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#c8d8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#fff,#c8d0e0);color:#102030;border:none}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:3}
+#bar.off{display:none}
+#bar button{min-height:44px;padding:4px 14px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff14;font:400 16px 'Jua',sans-serif;color:inherit}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar" class="off"><button id="bUndo">↶ 한 수 무르기</button><button id="bHint">💡 둘 곳 보기</button><button id="bMenu">☰ 처음으로</button></div>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const SK='sea_rev_v1';let save;try{save=Object.assign({w:[0,0,0],l:[0,0,0],d:[0,0,0],muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={w:[0,0,0],l:[0,0,0],d:[0,0,0],muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+// 1 = white pearl (player), 2 = black pearl (AI). board as Int8Array(64)
+const DIRS=[-9,-8,-7,-1,1,7,8,9];
+function flips(b,p,c){if(b[p])return [];const o=3-c,out=[];const x=p%8;for(const d of DIRS){const dx=d===-9||d===-1||d===7?-1:d===-7||d===1||d===9?1:0;let q=p,cx=x,run=[];while(true){q+=d;cx+=dx;if(q<0||q>63||cx<0||cx>7)break;if(b[q]===o)run.push(q);else{if(b[q]===c&&run.length)out.push(...run);break}}}return out}
+function legal(b,c){const m=[];for(let p=0;p<64;p++)if(!b[p]&&flips(b,p,c).length)m.push(p);return m}
+const WT=[100,-20,10,5,5,10,-20,100,-20,-50,-2,-2,-2,-2,-50,-20,10,-2,1,1,1,1,-2,10,5,-2,1,0,0,1,-2,5,5,-2,1,0,0,1,-2,5,10,-2,1,1,1,1,-2,10,-20,-50,-2,-2,-2,-2,-50,-20,100,-20,10,5,5,10,-20,100];
+function evalB(b){let s=0,n1=0,n2=0;for(let p=0;p<64;p++){if(b[p]===2){s+=WT[p];n2++}else if(b[p]===1){s-=WT[p];n1++}}const m=legal(b,2).length-legal(b,1).length;return s+m*5+(n1+n2>54?(n2-n1)*3:0)}
+function apply(b,p,c){const nb=b.slice();const f=flips(b,p,c);nb[p]=c;for(const q of f)nb[q]=c;return nb}
+function mm(b,c,d,a,be){const ms=legal(b,c);if(d===0)return evalB(b);if(!ms.length){const om=legal(b,3-c);if(!om.length){let n1=0,n2=0;for(const v of b){if(v===1)n1++;else if(v===2)n2++}return (n2-n1)*1000}return mm(b,3-c,d-1,a,be)}
+ if(c===2){let v=-1e9;for(const m of ms){v=Math.max(v,mm(apply(b,m,2),1,d-1,a,be));a=Math.max(a,v);if(a>=be)break}return v}else{let v=1e9;for(const m of ms){v=Math.min(v,mm(apply(b,m,1),2,d-1,a,be));be=Math.min(be,v);if(a>=be)break}return v}}
+function aiMove(b,c,lv){const ms=legal(b,c);if(!ms.length)return -1;if(lv===0){if(Math.random()<.5)return ms[Math.floor(Math.random()*ms.length)];let best=ms[0],bv=-1;for(const m of ms){const n=flips(b,m,c).length;if(n>bv){bv=n;best=m}}return best}
+ const depth=lv===1?2:5;const sign=c===2?1:-1;let best=ms[0],bv=-1e9;for(const m of ms.sort(()=>Math.random()-.5)){const v=sign*mm(apply(b,m,c),3-c,depth-1,-1e9,1e9);if(v>bv){bv=v;best=m}}return best}
+const LVN=['꼬마 게','늙은 문어','심해 고래'];
+let W,H,DPR,board,turn,lv=1,state='menu',hist=[],anim={},last=-1,hint=false,msg='',G={},T=0,gid=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;const s=Math.min(W-20,H-150,640);G.c=Math.floor(s/8);G.x=Math.floor((W-G.c*8)/2);G.y=Math.floor(60+(H-130-G.c*8)/2)}
+addEventListener('resize',resize);
+function count(){let a=0,b=0;for(const v of board){if(v===1)a++;else if(v===2)b++}return [a,b]}
+function start(l){lv=l;gid++;board=new Array(64).fill(0);board[27]=board[36]=1;board[28]=board[35]=2;turn=1;hist=[];anim={};last=-1;state='play';msg='진주(흰색)를 둘 차례예요';resize();$('ov').className='off';$('bar').className=''}
+function place(p,c){const f=flips(board,p,c);if(!f.length)return false;if(c===1)hist.push({b:board.slice(),last});board[p]=c;for(const q of f){board[q]=c;anim[q]={t:-(Math.abs(q%8-p%8)+Math.abs((q>>3)-(p>>3)))*.05,from:3-c}}anim[p]={t:0,drop:1};last=p;
+ tone(c===1?660:440,.08,'triangle',.05);f.forEach((q,i)=>tone((c===1?700:480)+i*40,.05,'sine',.03,1,.05+i*.04));return true}
+function next(){const g0=gid;const me=turn,o=3-me;if(legal(board,o).length){turn=o}else if(!legal(board,me).length){return finish()}else{msg=(o===1?'둘 곳이 없어서 차례를 넘겨요':'상대가 둘 곳이 없어 한 번 더!');tone(300,.15,'sine',.04)}
+ if(turn===2){if(legal(board,me).length||true)msg=msg.includes('넘겨')?msg:LVN[lv]+'가 생각 중…';setTimeout(()=>{if(gid!==g0||state!=='play')return;const m=aiMove(board,2,lv);if(m<0){next();return}place(m,2);msg='진주(흰색)를 둘 차례예요';next()},500+Math.random()*300)}else if(!msg.includes('한 번 더'))msg='진주(흰색)를 둘 차례예요'}
+function finish(){state='over';const [a,b]=count();const r=a>b?0:a<b?1:2;if(r===0)save.w[lv]++;else if(r===1)save.l[lv]++;else save.d[lv]++;persist();$('bar').className='off';
+ if(r===0)[0,4,7,12,16,19,24].forEach((n,i)=>tone(392*Math.pow(2,n/12),.25,'triangle',.06,1,i*.08));else tone(300,.5,'sine',.05,.6);
+ const g0=gid;setTimeout(()=>{if(gid!==g0)return;ov(`<h2>${r===0?'이겼어요! ✨':r===1?'아쉽게 졌어요':'비겼어요'}</h2><div style="font:400 36px Jua;color:#ffd66b">진주 ${a} : ${b} 흑진주</div><p>${LVN[lv]} 상대 ${save.w[lv]}승 ${save.l[lv]}패 ${save.d[lv]}무</p><button class="btn go" id="a">한 판 더</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(lv);$('b').onclick=menu})},1300)}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function menu(){state='menu';gid++;$('bar').className='off';ov(`<h1>진주와 흑진주</h1><p>흰 진주가 내 돌이에요. 상대 돌을 내 돌 두 개 사이에 끼우면 모두 내 색으로 뒤집혀요. 판이 다 차거나 둘 곳이 없으면 끝, 돌이 많은 쪽이 이겨요. 네 귀퉁이를 잡으면 아주 유리해요.</p>${LVN.map((n,i)=>`<button class="btn ${i===1?'go':''}" data-l="${i}">${n}와 겨루기<small>${save.w[i]}승 ${save.l[i]}패 ${save.d[i]}무</small></button>`).join('')}<button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ai();start(+b.dataset.l)});$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+$('bMenu').onclick=menu;$('bHint').onclick=()=>{hint=!hint;$('bHint').textContent=hint?'💡 둘 곳 숨기기':'💡 둘 곳 보기'};
+$('bUndo').onclick=()=>{if(state!=='play'||turn!==1||!hist.length)return;gid++;const h=hist.pop();board=h.b;last=h.last;anim={};turn=1;msg='한 수 물렀어요';tone(400,.1,'sine',.04,.7)};
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play'||turn!==1)return;const x=Math.floor((e.clientX-G.x)/G.c),y=Math.floor((e.clientY-G.y)/G.c);if(x<0||y<0||x>7||y>7)return;if(place(y*8+x,1))next();else tone(180,.08,'square',.02)});
+function pearl(cx,cy,r,c,sx){ctx.save();ctx.translate(cx,cy);ctx.scale(sx,1);const g=ctx.createRadialGradient(-r*.35,-r*.35,r*.1,0,0,r);if(c===1){g.addColorStop(0,'#ffffff');g.addColorStop(.6,'#e8ecf4');g.addColorStop(1,'#a8b0c8')}else{g.addColorStop(0,'#8890b0');g.addColorStop(.5,'#2a2f48');g.addColorStop(1,'#0a0c18')}ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.arc(2,3,r,0,TAU);ctx.fill();ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.fillStyle=c===1?'rgba(255,220,240,.35)':'rgba(140,200,255,.25)';ctx.beginPath();ctx.arc(-r*.3,-r*.35,r*.25,0,TAU);ctx.fill();ctx.restore()}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0c4050');g.addColorStop(1,'#031018');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<12;i++){const x=(i*157)%W,y=H-((T*12+i*233)%(H+40));ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.arc(x,y,2+i%4,0,TAU);ctx.stroke()}
+ if(!board||state==='menu')return;const c=G.c;
+ ctx.fillStyle='#1d6a5a';ctx.fillRect(G.x-8,G.y-8,c*8+16,c*8+16);ctx.fillStyle='#2a8a70';ctx.fillRect(G.x,G.y,c*8,c*8);
+ ctx.strokeStyle='rgba(0,40,30,.5)';ctx.lineWidth=1.5;for(let i=0;i<=8;i++){ctx.beginPath();ctx.moveTo(G.x+i*c,G.y);ctx.lineTo(G.x+i*c,G.y+8*c);ctx.moveTo(G.x,G.y+i*c);ctx.lineTo(G.x+8*c,G.y+i*c);ctx.stroke()}
+ ctx.fillStyle='rgba(0,40,30,.6)';for(const [a,b] of [[2,2],[6,2],[2,6],[6,6]]){ctx.beginPath();ctx.arc(G.x+a*c,G.y+b*c,4,0,TAU);ctx.fill()}
+ const lm=state==='play'&&turn===1?legal(board,1):[];
+ for(let p=0;p<64;p++){const x=G.x+(p%8+.5)*c,y=G.y+((p>>3)+.5)*c;const v=board[p];
+  if(v){const a=anim[p];let sx=1,col=v,sc=1;if(a){a.t+=dt;if(a.drop){sc=1+Math.max(0,.3-a.t*2);}else{const k=Math.max(0,Math.min(1,a.t/.3));sx=Math.abs(Math.cos(k*Math.PI))||.05;col=k<.5?a.from:v}if(a.t>.4)delete anim[p]}pearl(x,y,c*.4*sc,col,sx);if(p===last){ctx.fillStyle='#ff6b81';ctx.beginPath();ctx.arc(x,y,3.5,0,TAU);ctx.fill()}}
+  else if(lm.includes(p)){ctx.fillStyle=hint?'rgba(255,255,255,.35)':'rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(x,y,hint?c*.14:c*.08,0,TAU);ctx.fill();if(hint){ctx.fillStyle='rgba(255,255,255,.8)';ctx.font=`400 ${c*.24}px Jua`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(flips(board,p,1).length,x,y+1)}}}
+ const [a,b]=count();ctx.textBaseline='middle';ctx.font="400 22px Jua, sans-serif";ctx.textAlign='left';pearl(24,26,11,1,1);ctx.fillStyle='#fff';ctx.fillText(a,42,27);ctx.textAlign='right';pearl(W-24,26,11,2,1);ctx.fillText(b,W-42,27);ctx.textAlign='center';ctx.font="400 17px Jua, sans-serif";ctx.fillStyle='#cfe';ctx.fillText(msg,W/2,27)}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;draw(dt);requestAnimationFrame(frame)}
+window.__rv={legal,aiMove,apply,flips,get board(){return board},get turn(){return turn},get state(){return state},start,get G(){return G}};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

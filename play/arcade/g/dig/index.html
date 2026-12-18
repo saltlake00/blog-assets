@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>해저 광산 굴착기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#06243a;color:#eaf6ff;font-family:'Gowun Dodum',sans-serif;touch-action:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;left:0;right:0;top:0;padding:6px 8px;z-index:2;pointer-events:none}
+.r1{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.pill{font-family:Jua;background:#0b3a55dd;border-radius:12px;padding:4px 9px;font-size:14px;white-space:nowrap}.sp{flex:1}
+button{font-family:Jua;border:0;border-radius:12px;background:#2f7aa0;color:#fff;font-size:14px;padding:6px 11px;cursor:pointer;box-shadow:0 3px 0 #1b4f6b;pointer-events:auto}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #1b4f6b}button:disabled{opacity:.45}
+#o2{margin-top:5px;height:12px;background:#ffffff22;border-radius:6px;overflow:hidden;position:relative}#o2 i{display:block;height:100%;background:linear-gradient(90deg,#5fd3ff,#b9f3ff);width:100%}
+#o2 b{position:absolute;inset:0;font:10px Jua;text-align:center;line-height:12px;color:#03283c}
+#pad{position:absolute;left:12px;bottom:12px;width:138px;height:138px;z-index:3;display:none}
+#pad div{position:absolute;width:46px;height:46px;background:#ffffff30;border:2px solid #ffffff55;border-radius:12px;display:flex;align-items:center;justify-content:center;font:20px Jua}
+#pad .u{left:46px;top:0}#pad .d{left:46px;top:92px}#pad .l{left:0;top:46px}#pad .rr{left:92px;top:46px}
+#side{position:absolute;right:10px;bottom:12px;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:14px;font-family:Jua;z-index:4;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.ov{position:absolute;inset:0;background:#021520cc;display:none;align-items:center;justify-content:center;z-index:6;padding:12px}.ov.on{display:flex}
+.card{background:linear-gradient(#12506e,#0b3550);border:2px solid #3d9cc4;border-radius:18px;padding:16px;max-width:460px;width:100%;text-align:center;box-shadow:0 10px 30px #0008;max-height:100%;overflow:auto}
+.card h1,.card h2{font-family:Jua;font-weight:normal;margin:0 0 8px;color:#ffe9a8}.card h1{font-size:25px}.card h2{font-size:22px}
+.card p{margin:6px 0;line-height:1.5;font-size:14px}
+.shop{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0;text-align:left}
+.it{display:flex;align-items:center;gap:8px;background:#ffffff12;border-radius:12px;padding:7px 9px}.it .nm{flex:1;font-size:13px}.it .nm b{font-family:Jua;font-weight:normal;font-size:15px;display:block}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="hud"><div class="r1"><span class="pill" id="hDep">-</span><span class="pill" id="hMon">-</span><span class="pill" id="hCar">-</span><span class="pill" id="hHull">-</span><span class="sp"></span><button id="bSnd">🔊</button><button id="bHelp">?</button></div>
+<div id="o2"><i></i><b id="o2t">산소</b></div></div>
+<div id="pad"><div class="u" data-d="0,-1">▲</div><div class="d" data-d="0,1">▼</div><div class="l" data-d="-1,0">◀</div><div class="rr" data-d="1,0">▶</div></div>
+<div id="side"><button id="bShop" style="display:none">🏪 상점</button><button id="bBuoy">🎈 귀환 부표 <span id="nB">0</span></button></div>
+<div id="toast"></div>
+<div class="ov on" id="ovHelp"><div class="card"><h1>⛏️ 해저 광산 굴착기</h1>
+<p>꼬마 잠수정으로 바다 밑바닥을 파 내려가요. 보석과 진주, 화석을 모아 기지로 돌아오면 팔 수 있어요.</p>
+<p>산소가 떨어지기 전에 기지(맨 위)로 돌아와야 해요! 번 돈으로 드릴·산소통·짐칸·선체를 강화하면 더 깊이 갈 수 있어요. 깊이 240m 아래에 <b style="color:#ffe39a">전설의 보물상자</b>가 잠들어 있대요.</p>
+<p style="font-size:13px;opacity:.85">방향키·WASD, 화면을 누른 채 가고 싶은 쪽으로 (또는 화면 아래 방향 버튼). 바위가 무너지면 피하고, 빨간 용암은 닿지 마세요. 반짝이는 공기방울은 산소를 채워 줘요. 금이 간 바위 속엔 가스가 숨어 있을지도!</p>
+<div class="row"><button id="bGo">잠수 시작!</button><button id="bNew" style="background:#8a4fb0;box-shadow:0 3px 0 #5a2f78">새 바다에서 처음부터</button></div></div></div>
+<div class="ov" id="ovShop"><div class="card"><h2>🏪 바다 기지 상점</h2><p id="shopMsg"></p><div class="shop" id="shopList"></div><div class="row"><button id="bClose">다시 잠수!</button></div></div></div>
+<div class="ov" id="ovWin"><div class="card"><h1>👑 전설의 보물을 찾았어요!</h1><p id="winM"></p><div class="row"><button id="bWinC">계속 탐험하기</button><button id="bWinN" style="background:#8a4fb0;box-shadow:0 3px 0 #5a2f78">새 바다 도전</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+let AC=null,mute=localStorage.getItem('dg_mute')==='1';
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function tone(f,d=.12,ty='sine',v=.1,dl=0){if(mute||!AC||window.__dgSilent)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+function noise(d=.3,v=.15,f=400){if(mute||!AC||window.__dgSilent)return;const n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);n.buffer=b;const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=f;const g=AC.createGain();g.gain.value=v;n.connect(fl);fl.connect(g);g.connect(AC.destination);n.start()}
+$('bSnd').onclick=()=>{mute=!mute;localStorage.setItem('dg_mute',mute?'1':'0');$('bSnd').textContent=mute?'🔇':'🔊';ac()};$('bSnd').textContent=mute?'🔇':'🔊';
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// tiles: 0 empty,1 sand,2 rock,3 hard,4 granite,5 abyss,6 boulder,7 lava,8 air,9 chest,10 bedrock
+const COLS=15,ROWS=131,GOAL=120;
+const TD={1:{hp:1,t:1,c:'#d9b77a',n:'모래'},2:{hp:3,t:1,c:'#9a8670',n:'바위'},3:{hp:5,t:2,c:'#6f6a80',n:'단단한 바위'},4:{hp:7,t:3,c:'#4b4f6e',n:'화강암'},5:{hp:9,t:4,c:'#3a2a4f',n:'심해석'},8:{hp:1,t:1,c:'#7fd6f0',n:'공기방울'},9:{hp:3,t:1,c:'#c9962e',n:'보물상자'}};
+const ORES=[{n:'조개',v:3,d:1,c:'#ffd6e0'},{n:'진주',v:8,d:5,c:'#fffaf0'},{n:'소라 화석',v:15,d:18,c:'#e0c39a'},{n:'사파이어',v:35,d:32,c:'#4f8cff'},{n:'에메랄드',v:70,d:50,c:'#3ee08a'},{n:'루비',v:120,d:70,c:'#ff4f6d'},{n:'다이아몬드',v:200,d:90,c:'#e8fbff'}];
+const UP={drill:{n:'드릴',d:'더 단단한 바위를 더 빨리 뚫어요',lv:[1,2,3,4],cost:[250,1000,2500]},tank:{n:'산소통',d:'더 오래 잠수해요',lv:[40,60,85,115,150,200],cost:[100,300,700,1500,3000]},cargo:{n:'짐칸',d:'광물을 더 많이 실어요',lv:[6,10,15,22,30],cost:[80,250,600,1300]},hull:{n:'선체',d:'더 튼튼해져요',lv:[3,4,5,7],cost:[120,500,1200]}};
+let S=null,G=null,P=null,falling=[],fx=[],dir=null,state='help',T=0,toastT=0;
+function gen(seed){const r=mul(seed),g=[];for(let y=0;y<ROWS;y++){const row=[];for(let x=0;x<COLS;x++){let t=0,o=-1,gas=0;
+ if(y===0)t=0;else if(y>=ROWS-1)t=10;else{const u=r();
+  if(y<18)t=u<.72?1:2;else if(y<42)t=u<.3?1:u<.78?2:3;else if(y<68)t=u<.25?2:u<.8?3:4;else if(y<95)t=u<.25?3:u<.82?4:5;else t=u<.35?4:5;
+  const v=r();if(y>5&&v<.04)t=6;else if(y>58&&y<GOAL-2&&v<.09)t=7;else if(y>12&&v<.115)t=8;
+  if(t>=2&&t<=5&&y>28&&r()<.05)gas=1;
+  if(t>=1&&t<=5&&r()<.08+y*.0007){const el=ORES.map((o,i)=>i).filter(i=>ORES[i].d<=y);let w=el.map(i=>1+i*i*.6*(y/120));let s=w.reduce((a,b)=>a+b),q=r()*s;for(let k=0;k<el.length;k++){q-=w[k];if(q<=0){o=el[k];break}}}}
+ row.push({t,o,gas,hp:t&&TD[t]?TD[t].hp:0,seen:y<3})}g.push(row)}
+ // keep each row passable: no full lava row
+ for(let y=1;y<ROWS-1;y++){if(g[y].filter(c=>c.t===7).length>COLS-4)for(let x=0;x<COLS;x+=2)if(g[y][x].t===7){g[y][x].t=4;g[y][x].hp=TD[4].hp}}
+ const cxp=2+(r()*(COLS-4)|0);g[GOAL][cxp]={t:9,o:-1,gas:0,hp:3};for(const[dx,dy]of[[-1,0],[1,0],[0,1],[0,-1]]){const c=g[GOAL+dy][cxp+dx];if(c.t===7||c.t===6){c.t=4;c.hp=TD[4].hp}}
+ return g}
+function newGame(seed){S={seed:seed||(Math.random()*1e9|0),money:0,up:{drill:0,tank:0,cargo:0,hull:0},buoy:1,maxD:0,miles:[],won:false,trips:0,earned:0};G=gen(S.seed);home(true);save()}
+function save(){try{localStorage.setItem('dg_v1',JSON.stringify({S,G:G.map(r=>r.map(c=>[c.t,c.o,c.gas,+(c.hp.toFixed(2)),c.seen?1:0]))}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('dg_v1'));if(!d)return false;S=d.S;G=d.G.map(r=>r.map(a=>({t:a[0],o:a[1],gas:a[2],hp:a[3],seen:!!a[4]})));home(true);return true}catch(e){return false}}
+const L=k=>UP[k].lv[S.up[k]];
+function home(silent){P={x:7,y:0,px:7,py:0,act:null,t:0,o2:L('tank'),hull:L('hull'),cargo:[],inv:0};falling=[];if(!silent){}}
+function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;toastT=1.8}
+function reveal(x,y){for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const c=G[y+dy]&&G[y+dy][x+dx];if(c)c.seen=true}}
+function arrive(){P.px=P.x;P.py=P.y;if(window.__dgArrive)__dgArrive();reveal(P.x,P.y);if(P.y>S.maxD){S.maxD=P.y;for(const m of[25,50,75,100])if(P.y>=m&&!S.miles.includes(m)){S.miles.push(m);const b=m*2;S.money+=b;toast(`깊이 ${m*2}m 돌파! 보너스 ${b}원`);[523,659,784].forEach((f,i)=>tone(f,.2,'triangle',.1,i*.1))}}
+ if(P.y===0)atBase()}
+function pickOre(y,rf){const el=ORES.map((o,i)=>i).filter(i=>ORES[i].d<=y);const w=el.map(i=>1+i*i*.6*(y/120));let q=rf()*w.reduce((a,b)=>a+b);for(let k=0;k<el.length;k++){q-=w[k];if(q<=0)return el[k]}return el[el.length-1]}
+function regrow(){let n=0;for(let k=0;k<200&&n<7;k++){const y=Math.max(1,Math.floor(S.maxD*.4))+Math.floor(Math.random()*(S.maxD*.6+12)),x=Math.random()*COLS|0;const c=G[y]&&G[y][x];if(c&&c.t>=1&&c.t<=5&&c.o<0&&TD[c.t].t<=L('drill')+1){c.o=pickOre(y,Math.random);n++}}}
+function atBase(){let v=0;for(const o of P.cargo)v+=ORES[o].v;if(P.cargo.length){regrow();S.money+=v;S.earned+=v;toast(`광물 ${P.cargo.length}개를 ${v}원에 팔았어요!`);tone(880,.1,'square',.06);tone(1175,.15,'square',.06,.08)}P.cargo=[];P.o2=L('tank');P.hull=L('hull');save()}
+function hurt(n,why){if(P.inv>0)return;P.hull-=n;P.inv=1;noise(.3,.2,600);tone(140,.3,'sawtooth',.08);toast(why);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}if(P.hull<=0)rescue('선체가 망가져서 구조선이 끌어올렸어요')}
+function rescue(msg){const fee=Math.floor(S.money*.15);S.money-=fee;S.trips++;P.cargo=[];home();atBase();toast(msg+(fee?` (구조비 ${fee}원)`:''));tone(330,.3,'triangle',.1);tone(247,.4,'triangle',.1,.2);save()}
+function useBuoy(){if(state!=='play'||P.y===0||S.buoy<=0)return;S.buoy--;const c=P.cargo;home();P.cargo=c;atBase();tone(660,.1);tone(990,.2,'sine',.1,.1);toast('부표를 타고 기지로 돌아왔어요')}
+function drillT(){return .2/(1+.4*S.up.drill)}
+function tryDir(dx,dy){const tx=P.x+dx,ty=P.y+dy;if(tx<0||tx>=COLS||ty<0||ty>=ROWS)return;const c=G[ty][tx];
+ if(c.t===0){P.act={k:'move',dx,dy,dur:.12};P.t=0;return}
+ if(c.t===7){hurt(1,'앗 뜨거워! 용암이에요');return}
+ if(c.t===10){if(!P.bump){toast('더는 팔 수 없는 바닥이에요');P.bump=.6}return}
+ if(c.t===6){if(dy===0){const bx=tx+dx;if(bx>=0&&bx<COLS&&G[ty][bx].t===0){G[ty][bx].t=6;c.t=0;P.act={k:'move',dx,dy,dur:.25};P.t=0;noise(.15,.1,300);checkFall(bx,ty+1);checkAbove(tx,ty);return}}if(!P.bump){toast('바위는 옆으로 밀거나 피해 가요');P.bump=.6}return}
+ const td=TD[c.t];if(td.t>L('drill')){if(!P.bump){toast(`${td.n}! 드릴 ${td.t}단계가 필요해요`);tone(110,.12,'square',.06);P.bump=.8}return}
+ P.act={k:'dig',dx,dy,tx,ty};P.t=0}
+function finishDig(c,tx,ty){const t=c.t;c.t=0;c.hp=0;
+ if(c.o>=0){if(P.cargo.length<L('cargo')){P.cargo.push(c.o);tone(1047+c.o*120,.12,'sine',.1);tone(1568,.1,'sine',.06,.06);fx.push({x:tx,y:ty,t:1,s:'+'+ORES[c.o].n})}else{toast('짐칸이 가득 찼어요! 기지로 돌아가요');tone(220,.2,'square',.05)}c.o=-1}
+ if(t===8){P.o2=Math.min(L('tank'),P.o2+L('tank')*.4);tone(784,.1);tone(1175,.15,'sine',.1,.08);fx.push({x:tx,y:ty,t:1,s:'산소 충전!'})}
+ if(t===9){win();}
+ if(c.gas){c.gas=0;explode(tx,ty)}
+ checkAbove(tx,ty)}
+function explode(x,y){noise(.6,.3,900);tone(70,.5,'sawtooth',.1);fx.push({x,y,t:1,s:'펑!',boom:1});for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const c=G[y+dy]&&G[y+dy][x+dx];if(c&&c.t>=1&&c.t<=5){c.t=0;c.o=-1;c.hp=0}if(c)checkAbove(x+dx,y+dy)}if(Math.abs(P.x-x)<=1&&Math.abs(P.y-y)<=1)hurt(1,'가스가 터졌어요!')}
+function checkAbove(x,y){if(y-1>=1&&G[y-1][x].t===6&&!falling.some(f=>f.x===x&&f.y===y-1))falling.push({x,y:y-1,w:.6,t:0})}
+function checkFall(x,y){if(y<ROWS&&G[y][x].t===0)checkAbove(x,y)}
+function stepFalling(dt){for(const f of falling){if(f.w>0){f.w-=dt;continue}f.t+=dt;if(f.t<.1)continue;f.t=0;const b=G[f.y+1]&&G[f.y+1][f.x];
+  if(P.x===f.x&&(P.y===f.y+1||(P.act&&P.act.k==='move'&&P.x===f.x&&P.y+P.act.dy===f.y+1))){G[f.y][f.x].t=0;f.done=1;hurt(1,'쿵! 바위에 맞았어요');checkAbove(f.x,f.y);continue}
+  if(b&&b.t===0){G[f.y][f.x].t=0;b.t=6;b.o=-1;checkAbove(f.x,f.y);f.y++}else{f.done=1;noise(.2,.12,250)}}falling=falling.filter(f=>!f.done)}
+function win(){S.won=true;save();[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.3,'triangle',.12,i*.1));state='win';$('winM').innerHTML=`깊이 ${GOAL*2}m 바닥에서 반짝이는 보물상자를 열었어요!<br>번 돈 ${S.earned+5000}원 (보물 5000원 포함) · 구조된 횟수 ${S.trips}번`;S.money+=5000;$('ovWin').classList.add('on')}
+function step(dt){T+=dt;if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;if(state!=='play')return;
+ P.inv-=dt;if(P.bump)P.bump=Math.max(0,P.bump-dt);
+ if(P.y>0){P.o2-=dt*(1+(P.act&&P.act.k==='dig'?.3:0));if(P.o2<=0){rescue('산소가 바닥나서 구조선이 끌어올렸어요');return}if(P.o2<10&&Math.floor(T*2)!==Math.floor((T-dt)*2))tone(1400,.05,'square',.04)}
+ stepFalling(dt);
+ if(P.act){P.t+=dt;const a=P.act;
+  if(a.k==='move'){if(P.t>=a.dur){P.x+=a.dx;P.y+=a.dy;P.act=null;arrive()}}
+  else{const c=G[a.ty][a.tx];const want=dir&&dir[0]===a.dx&&dir[1]===a.dy;if(!want){P.act=null}else{c.hp-=dt/drillT();if(Math.floor(P.t*12)!==Math.floor((P.t-dt)*12))tone(Math.max(90,340-TD[c.t].hp*35),.05,"square",.03);
+   if(Math.random()<dt*20)fx.push({x:a.tx+.5-a.dx*.5+(Math.random()-.5)*.4,y:a.ty+.5-a.dy*.5+(Math.random()-.5)*.4,t:.4,dust:TD[c.t]?TD[c.t].c:'#fff'});
+   if(c.hp<=0){finishDig(c,a.tx,a.ty);if(state!=='play'){P.act=null;return}P.act={k:'move',dx:a.dx,dy:a.dy,dur:.1};P.t=0}}}}
+ if(!P.act&&dir)tryDir(dir[0],dir[1]);hud()}
+function hud(){$('hDep').textContent=`⬇ ${P.y*2}m`;$('hMon').textContent=`💰 ${S.money}`;$('hCar').textContent=`🎒 ${P.cargo.length}/${L('cargo')}`;$('hHull').textContent='🛡️'.repeat(Math.max(0,P.hull))+'·'.repeat(Math.max(0,L('hull')-P.hull));
+ const f=Math.max(0,P.o2/L('tank'));$('o2').firstChild.style.width=f*100+'%';$('o2').firstChild.style.background=f<.25?'linear-gradient(90deg,#ff6b6b,#ffb3b3)':'';$('o2t').textContent=`산소 ${Math.ceil(Math.max(0,P.o2))}초`;
+ $('bShop').style.display=P.y===0?'':'none';$('nB').textContent=S.buoy;$('bBuoy').disabled=P.y===0||S.buoy<=0}
+function shopOpen(){state='shop';dir=null;const L2=$('shopList');L2.innerHTML='';$('shopMsg').textContent=`가진 돈 ${S.money}원`;
+ for(const k in UP){const u=UP[k],lv=S.up[k],mx=lv>=u.cost.length,cost=u.cost[lv];const d=document.createElement('div');d.className='it';
+  d.innerHTML=`<div class="nm"><b>${u.n} ${lv+1}단계 ${mx?'(최고)':'→ '+(lv+2)+'단계'}</b>${u.d}${mx?'':` · ${fmt(k,lv)} → ${fmt(k,lv+1)}`}</div>`;const b=document.createElement('button');b.textContent=mx?'완료':cost+'원';b.disabled=mx||S.money<cost;b.onclick=()=>{buy(k);shopOpen()};d.appendChild(b);L2.appendChild(d)}
+ const d=document.createElement('div');d.className='it';d.innerHTML=`<div class="nm"><b>🎈 귀환 부표 (${S.buoy}/3)</b>어디서든 단숨에 기지로 돌아와요</div>`;const b=document.createElement('button');b.textContent='40원';b.disabled=S.buoy>=3||S.money<40;b.onclick=()=>{buy('buoy');shopOpen()};d.appendChild(b);L2.appendChild(d);$('ovShop').classList.add('on')}
+function fmt(k,l){const v=UP[k].lv[l];return k==='tank'?v+'초':k==='cargo'?v+'칸':k==='hull'?v+'칸':v+'단계'}
+function buy(k){if(k==='buoy'){if(S.buoy<3&&S.money>=40){S.money-=40;S.buoy++;tone(880,.1);save();return true}return false}const u=UP[k],lv=S.up[k];if(lv>=u.cost.length||S.money<u.cost[lv])return false;S.money-=u.cost[lv];S.up[k]++;if(P.y===0){P.o2=L('tank');P.hull=L('hull')}tone(660,.1,'triangle');tone(990,.15,'triangle',.1,.08);save();return true}
+// ---------- render
+let W=0,H=0,DPR=1,TS=32,X0=0,camY=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;TS=Math.floor(Math.min((W-40)/COLS,52));X0=Math.floor((W-TS*COLS)/2)-(W>TS*COLS+80?0:8)}
+function bandCol(y){const c=[[0,'#1f6f95'],[20,'#185a7c'],[45,'#123f60'],[70,'#0c2a45'],[100,'#0a1428']];let r=c[0][1];for(const[a,b]of c)if(y>=a)r=b;return r}
+function drawOre(o,x,y,s){const c=ORES[o].c;cx.fillStyle=c;cx.strokeStyle='#0006';cx.lineWidth=1;
+ if(o===0){cx.beginPath();cx.arc(x,y+s*.05,s*.18,Math.PI,0);cx.lineTo(x,y+s*.12);cx.fill();cx.stroke()}
+ else if(o===1){cx.beginPath();cx.arc(x,y,s*.14,0,7);cx.fill();cx.stroke();cx.fillStyle='#fff';cx.beginPath();cx.arc(x-s*.05,y-s*.05,s*.04,0,7);cx.fill()}
+ else if(o===2){cx.beginPath();for(let a=0;a<12;a+=.3){const r=s*.02*a;cx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}cx.strokeStyle=c;cx.lineWidth=2.5;cx.stroke()}
+ else{cx.beginPath();cx.moveTo(x,y-s*.2);cx.lineTo(x+s*.15,y-s*.04);cx.lineTo(x,y+s*.2);cx.lineTo(x-s*.15,y-s*.04);cx.closePath();cx.fill();cx.stroke();cx.fillStyle='#ffffff99';cx.beginPath();cx.moveTo(x,y-s*.2);cx.lineTo(x+s*.06,y-s*.04);cx.lineTo(x-s*.06,y-s*.04);cx.fill()}}
+function frame(now){const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;if(!window.__dgPause)step(dt);
+ cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#06243a';cx.fillRect(0,0,W,H);if(!P){requestAnimationFrame(frame);return}
+ let py=P.y,pxx=P.x;if(P.act&&P.act.k==='move'){const k=Math.min(1,P.t/P.act.dur);py+=P.act.dy*k;pxx+=P.act.dx*k}
+ const ty=py*TS-H*.45+TS/2;camY+=(ty-camY)*Math.min(1,dt*8);if(Math.abs(ty-camY)>H)camY=ty;
+ const shake=falling.some(f=>f.w>0)?Math.sin(T*60)*2:0;cx.save();cx.translate(X0+shake,-camY+60);
+ // sky + sea surface
+ const top0=-6*TS;const g=cx.createLinearGradient(0,top0,0,0);g.addColorStop(0,'#2aa3c6');g.addColorStop(1,'#1f6f95');cx.fillStyle=g;cx.fillRect(-X0-10,top0-H,W+20,H-top0);cx.fillStyle='#1f6f95';cx.fillRect(-X0-10,0,W+20,TS+1);
+ for(let i=0;i<6;i++){cx.fillStyle='#ffffff10';cx.beginPath();cx.moveTo(-X0+i*W/5+Math.sin(T*.5+i)*20,top0);cx.lineTo(-X0+i*W/5+60,0);cx.lineTo(-X0+i*W/5+20,0);cx.fill()}
+ // base
+ cx.fillStyle='#e6b85c';cx.fillRect(5*TS,TS*.75,5*TS,TS*.25);cx.fillStyle='#ffffff';cx.fillRect(6*TS,-TS*.6,3*TS,TS*1.35);cx.fillStyle='#ff7b6b';cx.beginPath();cx.moveTo(5.8*TS,-TS*.6);cx.lineTo(7.5*TS,-TS*1.4);cx.lineTo(9.2*TS,-TS*.6);cx.fill();cx.fillStyle='#4fc3f7';cx.fillRect(6.4*TS,-TS*.2,TS*.6,TS*.5);cx.fillRect(8*TS,-TS*.2,TS*.6,TS*.5);
+ cx.font=`${Math.max(11,TS*.38)}px Jua`;cx.textAlign='center';cx.fillStyle='#0b3a55';cx.fillText('바다 기지',7.5*TS,TS*.62);
+ const r0=Math.max(1,Math.floor((camY-60)/TS)-1),r1=Math.min(ROWS-1,Math.ceil((camY-60+H)/TS)+1);
+ for(let y=r0;y<=r1;y++){cx.fillStyle=bandCol(y);cx.fillRect(-X0-10,y*TS,W+20,TS);
+  for(let x=0;x<COLS;x++){const c=G[y][x],X=x*TS,Y=y*TS;
+   if(!c.seen&&c.t!==0){cx.fillStyle='#2a2b36';cx.fillRect(X,Y,TS+.5,TS+.5);cx.fillStyle='#ffffff0c';cx.fillRect(X+((x*5+y*3)%4)*TS*.2,Y+TS*.3,TS*.18,TS*.12);continue}
+   if(c.t===0){cx.fillStyle='#00000030';cx.fillRect(X,Y,TS,TS);continue}
+   if(c.t===10){cx.fillStyle='#111';cx.fillRect(X,Y,TS+.5,TS+.5);continue}
+   if(c.t===7){const p=.5+.5*Math.sin(T*3+x);cx.fillStyle=`rgb(${200+p*55|0},${60+p*60|0},30)`;cx.fillRect(X,Y,TS+.5,TS+.5);cx.fillStyle='#ffd54a88';cx.beginPath();cx.arc(X+TS*.3,Y+TS*(.6-p*.2),TS*.08,0,7);cx.fill();continue}
+   if(c.t===6){cx.fillStyle=bandCol(y);cx.fillRect(X,Y,TS,TS);const f=falling.find(f=>f.x===x&&f.y===y);const wob=f&&f.w>0?Math.sin(T*50)*2:0;cx.fillStyle='#8d8d8d';cx.beginPath();cx.arc(X+TS/2+wob,Y+TS/2,TS*.44,0,7);cx.fill();cx.fillStyle='#b0b0b0';cx.beginPath();cx.arc(X+TS*.4+wob,Y+TS*.4,TS*.18,0,7);cx.fill();continue}
+   if(c.t===8){cx.fillStyle='#185a7c';cx.fillRect(X,Y,TS+.5,TS+.5);const b=1+Math.sin(T*4+x)*.08;cx.fillStyle='#bff0ff';cx.globalAlpha=.85;cx.beginPath();cx.arc(X+TS/2,Y+TS/2,TS*.3*b,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(X+TS*.4,Y+TS*.4,TS*.08,0,7);cx.fill();cx.globalAlpha=1;continue}
+   if(c.t===9){cx.fillStyle='#3a2a4f';cx.fillRect(X,Y,TS+.5,TS+.5);cx.fillStyle='#c9962e';cx.fillRect(X+TS*.12,Y+TS*.3,TS*.76,TS*.55);cx.fillStyle='#ffe082';cx.fillRect(X+TS*.12,Y+TS*.3,TS*.76,TS*.12);cx.fillRect(X+TS*.44,Y+TS*.45,TS*.12,TS*.18);cx.globalAlpha=.5+.5*Math.sin(T*5);cx.fillStyle='#fff';cx.beginPath();cx.arc(X+TS*.8,Y+TS*.2,TS*.08,0,7);cx.fill();cx.globalAlpha=1;continue}
+   const td=TD[c.t];cx.fillStyle=td.c;cx.fillRect(X,Y,TS+.5,TS+.5);cx.fillStyle='#00000022';const h=(x*7+y*13)%5;cx.fillRect(X+h*TS*.15,Y+TS*.2,TS*.2,TS*.12);cx.fillRect(X+TS*.6,Y+TS*(.55+h*.05),TS*.25,TS*.1);
+   if(c.t>=3){cx.strokeStyle='#ffffff18';cx.lineWidth=1;cx.strokeRect(X+1,Y+1,TS-2,TS-2)}
+   if(c.gas){cx.strokeStyle='#c6ff7a99';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(X+TS*.2,Y+TS*.2);cx.lineTo(X+TS*.45,Y+TS*.5);cx.lineTo(X+TS*.35,Y+TS*.8);cx.stroke()}
+   if(c.hp<td.hp){cx.strokeStyle='#000a';cx.lineWidth=2;const k=1-c.hp/td.hp;cx.beginPath();cx.moveTo(X+TS/2,Y+TS/2);cx.lineTo(X+TS/2+TS*.4*k,Y+TS*.2);cx.moveTo(X+TS/2,Y+TS/2);cx.lineTo(X+TS*.15,Y+TS/2+TS*.4*k);cx.moveTo(X+TS/2,Y+TS/2);cx.lineTo(X+TS*.8,Y+TS*.85*k+TS*.1);cx.stroke()}
+   if(c.o>=0)drawOre(c.o,X+TS/2,Y+TS/2,TS)}}
+ // sub
+ const SX=pxx*TS+TS/2,SY=py*TS+TS/2,face=P.act?P.act.dx||0:0;if(face)P.face=face;const fc=P.face||1;
+ cx.save();cx.translate(SX,SY);if(P.inv>0&&Math.floor(P.inv*10)%2)cx.globalAlpha=.4;let ang=0;if(P.act&&P.act.dy)ang=P.act.dy*Math.PI/2*fc;cx.scale(fc,1);cx.rotate(ang*fc);
+ cx.fillStyle='#ffd54a';cx.beginPath();cx.ellipse(-TS*.05,0,TS*.36,TS*.26,0,0,7);cx.fill();cx.fillStyle='#ffb300';cx.fillRect(-TS*.15,-TS*.38,TS*.2,TS*.14);cx.fillStyle='#4fc3f7';cx.beginPath();cx.arc(TS*.05,-TS*.03,TS*.1,0,7);cx.fill();
+ const spin=P.act&&P.act.k==='dig'?T*40:0;cx.fillStyle='#cfd8dc';cx.beginPath();cx.moveTo(TS*.28,-TS*.13);cx.lineTo(TS*.5+Math.sin(spin)*1.5,0);cx.lineTo(TS*.28,TS*.13);cx.fill();cx.strokeStyle='#90a4ae';cx.beginPath();cx.moveTo(TS*.33,-TS*.08+Math.sin(spin)*3);cx.lineTo(TS*.42,TS*.05);cx.stroke();
+ cx.fillStyle='#ff8a65';cx.fillRect(-TS*.48,-TS*.08,TS*.08,TS*.16);cx.restore();cx.globalAlpha=1;
+ // lamp darkness
+ if(P.y>8){const dark=Math.min(.85,(P.y-8)/60);const rg=cx.createRadialGradient(SX,SY,TS*1.2,SX,SY,TS*(4.5+S.up.tank*.3));rg.addColorStop(0,'rgba(0,0,0,0)');rg.addColorStop(1,`rgba(0,4,12,${dark})`);cx.fillStyle=rg;cx.fillRect(-X0-10,camY-80,W+20,H+40)}
+ fx=fx.filter(f=>(f.t-=dt)>0);for(const f of fx){if(f.dust){cx.globalAlpha=f.t*2;cx.fillStyle=f.dust;cx.fillRect(f.x*TS-2,f.y*TS-2,4,4);continue}if(f.boom){cx.globalAlpha=f.t;cx.fillStyle='#c6ff7a';cx.beginPath();cx.arc(f.x*TS+TS/2,f.y*TS+TS/2,TS*(2.2-f.t*1.2),0,7);cx.fill()}
+  cx.globalAlpha=Math.min(1,f.t*2);cx.fillStyle='#ffe39a';cx.font=`${Math.max(13,TS*.42)}px Jua`;cx.fillText(f.s,f.x*TS+TS/2,f.y*TS-(1-f.t)*TS)}cx.globalAlpha=1;
+ cx.restore();
+ // depth gauge
+ const gx=W-14,gy0=110,gy1=H-(matchMedia('(pointer:coarse)').matches?170:110);if(gy1-gy0>80){cx.fillStyle='#0008';cx.fillRect(gx-4,gy0,8,gy1-gy0);for(const m of[25,50,75,100]){const yy=gy0+(gy1-gy0)*m/ROWS;cx.fillStyle=S.miles.includes(m)?'#7fe0a0':'#ffffff66';cx.fillRect(gx-7,yy,14,2)}
+  const ty2=gy0+(gy1-gy0)*GOAL/ROWS;cx.fillStyle='#ffd54a';cx.font='14px sans-serif';cx.textAlign='center';cx.fillText('★',gx,ty2+5);cx.fillStyle='#ffffff55';cx.fillRect(gx-3,gy0,6,(gy1-gy0)*S.maxD/ROWS);cx.fillStyle='#ffd54a';cx.beginPath();cx.arc(gx,gy0+(gy1-gy0)*py/ROWS,5,0,7);cx.fill()}
+ requestAnimationFrame(frame)}
+// ---------- input
+const KM={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};let keyStack=[];
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KM[k]){e.preventDefault();ac();if(!keyStack.includes(k))keyStack.push(k);dir=KM[keyStack[keyStack.length-1]]}if(k==='b')useBuoy()});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keyStack=keyStack.filter(q=>q!==k);dir=keyStack.length?KM[keyStack[keyStack.length-1]]:null});
+let ptr=null;function ptrDir(e){const sx=X0+(P.x+.5)*TS,sy=(P.y+.5)*TS-camY+60,dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)<TS*.5)return null;return Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]}
+cv.addEventListener('pointerdown',e=>{ac();if(state!=='play')return;ptr=e.pointerId;dir=ptrDir(e)});cv.addEventListener('pointermove',e=>{if(ptr===e.pointerId)dir=ptrDir(e)});addEventListener('pointerup',e=>{if(ptr===e.pointerId){ptr=null;dir=null}});addEventListener('pointercancel',()=>{ptr=null;dir=null});
+for(const b of document.querySelectorAll('#pad div')){const d=b.dataset.d.split(',').map(Number);b.addEventListener('pointerdown',e=>{e.preventDefault();ac();dir=d;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',()=>{dir=null});b.addEventListener('pointercancel',()=>{dir=null})}
+if(matchMedia('(pointer:coarse)').matches)$('pad').style.display='block';
+$('bShop').onclick=()=>{ac();shopOpen()};$('bClose').onclick=()=>{$('ovShop').classList.remove('on');state='play'};$('bBuoy').onclick=()=>{ac();useBuoy()};
+$('bHelp').onclick=()=>{state='help';dir=null;$('ovHelp').classList.add('on')};$('bGo').onclick=()=>{ac();$('ovHelp').classList.remove('on');state='play';tone(392,.15,'triangle');tone(587,.2,'triangle',.12,.12)};
+$('bNew').onclick=()=>{if(S&&S.maxD>3&&!confirmNew())return;newGame();$('bGo').onclick()};function confirmNew(){const b=$('bNew');if(b.dataset.c){delete b.dataset.c;return true}b.dataset.c=1;b.textContent='정말 처음부터? 한 번 더 누르기';setTimeout(()=>{delete b.dataset.c;b.textContent='새 바다에서 처음부터'},3000);return false}
+$('bWinC').onclick=()=>{$('ovWin').classList.remove('on');state='play'};$('bWinN').onclick=()=>{$('ovWin').classList.remove('on');newGame();state='play'};
+addEventListener('resize',resize);resize();if(!load())newGame();hud();if(S.maxD>0)$('bGo').textContent='이어서 잠수!';setInterval(()=>{if(state==='play')save()},5000);requestAnimationFrame(frame);
+window.__dg={get S(){return S},get G(){return G},get P(){return P},get state(){return state},set state(v){state=v},set dir(v){dir=v},get dir(){return dir},step,buy,useBuoy,newGame,UP,TD,ORES,L,drillT,COLS,ROWS,GOAL,get falling(){return falling}};
+</script></body></html>

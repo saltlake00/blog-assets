@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>산호 줄 잇기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#071e2e;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:3}
+#bar.off{display:none}
+#bar button{flex:1;max-width:130px;white-space:nowrap;min-height:46px;padding:4px 10px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff14;font:400 16px 'Jua',sans-serif;color:inherit}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101890;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:430px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(34px,9vw,50px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#ffb0c8);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#ffc0d8,#ff7aa8);color:#3a0018;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar" class="off"><button id="bClr">⌫ 모두 지우기</button><button id="bHint">💡 힌트</button><button id="bMenu">☰ 처음으로</button></div>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const COLS=['#ff6b81','#ffd66b','#5fd08a','#5aa8ff','#c79bff','#ff9a50','#4ff0e0','#f0f0f0','#c08a60','#ff8ad8','#a0e060','#7a8aff','#e0c0ff','#60c0a0'];
+const SK='sea_link_v1';let save;try{save=Object.assign({done:[0,0,0,0],best:{},muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={done:[0,0,0,0],best:{},muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+const MODES=[{n:'얕은 물',N:5},{n:'산호 숲',N:7},{n:'깊은 바다',N:9},{n:'심해',N:11}];
+let W,H,DPR,N,mi=0,ends,sol,paths,cell,ox,oy,state='menu',drag=null,T=0,t0=0,hints=0,gid=0,parts=[];
+function gen(N){// hamiltonian path by backbite, then cut
+ let P=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)P.push(y%2?[N-1-x,y]:[x,y]);
+ const idx=()=>{const m=new Map();P.forEach((c,i)=>m.set(c[0]+','+c[1],i));return m};
+ for(let it=0;it<N*N*30;it++){const atEnd=Math.random()<.5;if(!atEnd)P.reverse();const e=P[P.length-1];const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e[0]+dx,e[1]+dy]).filter(([x,y])=>x>=0&&y>=0&&x<N&&y<N);const c=nb[Math.floor(Math.random()*nb.length)];const k=P.findIndex(p=>p[0]===c[0]&&p[1]===c[1]);if(k===P.length-2)continue;const tail=P.splice(k+1);tail.reverse();P=P.concat(tail)}
+ // cut into segments 3..(N+2)
+ const segs=[];let i=0;const maxL=Math.max(4,Math.floor(N*1.3));while(i<P.length){let L=3+Math.floor(Math.random()*(maxL-2));if(P.length-i-L<3)L=P.length-i;segs.push(P.slice(i,i+L));i+=L}
+ return segs}
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;if(!N)return;cell=Math.floor(Math.min((W-20)/N,(H-140)/N,80));ox=Math.floor((W-cell*N)/2);oy=Math.floor(56+(H-130-cell*N)/2)}
+addEventListener('resize',resize);
+function start(m){mi=m;N=MODES[m].N;gid++;let segs;do{segs=gen(N)}while(segs.length>COLS.length||segs.some(s=>{// avoid trivial adjacent endpoints for long segs
+  const a=s[0],b=s[s.length-1];return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])===1&&s.length>2}));
+ sol=segs;ends=segs.map(s=>[s[0],s[s.length-1]]);paths=segs.map(()=>[]);state='play';hints=0;t0=performance.now();resize();$('ov').className='off';$('bar').className=''}
+function owner(x,y){for(let k=0;k<paths.length;k++){const i=paths[k].findIndex(c=>c[0]===x&&c[1]===y);if(i>=0)return [k,i]}return null}
+function endOf(x,y){for(let k=0;k<ends.length;k++)for(const e of ends[k])if(e[0]===x&&e[1]===y)return k;return -1}
+function complete(k){const p=paths[k];if(p.length<2)return false;const a=p[0],b=p[p.length-1];const [e1,e2]=ends[k];const is=(c,e)=>c[0]===e[0]&&c[1]===e[1];return is(a,e1)&&is(b,e2)||is(a,e2)&&is(b,e1)}
+function cellAt(e){const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);return x>=0&&y>=0&&x<N&&y<N?[x,y]:null}
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play')return;const c=cellAt(e);if(!c)return;const ek=endOf(...c);
+ if(ek>=0){paths[ek]=[c];drag={k:ek};tone(500,.05,'triangle',.03)}
+ else{const o=owner(...c);if(!o)return;paths[o[0]]=paths[o[0]].slice(0,o[1]+1);drag={k:o[0]}}
+ try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const c=cellAt(e);if(!c)return;const p=paths[drag.k];const last=p[p.length-1];if(last[0]===c[0]&&last[1]===c[1])return;
+ if(Math.abs(last[0]-c[0])+Math.abs(last[1]-c[1])!==1)return;
+ // backtrack
+ const bi=p.findIndex(q=>q[0]===c[0]&&q[1]===c[1]);if(bi>=0){paths[drag.k]=p.slice(0,bi+1);return}
+ if(complete(drag.k))return;
+ const ek=endOf(...c);if(ek>=0&&ek!==drag.k)return;
+ // cut other path
+ const o=owner(...c);if(o&&o[0]!==drag.k){paths[o[0]]=paths[o[0]].slice(0,o[1]);}
+ p.push(c);tone(420+p.length*25,.04,'sine',.025);
+ if(complete(drag.k)){const [k0,k1]=[0,4];tone(660,.15,'triangle',.05,1.3);const [x,y]=c;for(let i=0;i<10;i++)parts.push({x:ox+(x+.5)*cell,y:oy+(y+.5)*cell,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,t:0,c:COLS[drag.k]})}});
+const up=()=>{if(!drag)return;drag=null;check()};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function filled(){let n=0;for(const p of paths)n+=p.length;return n}
+function check(){if(state!=='play')return;if(paths.every((p,k)=>complete(k))){if(filled()===N*N)win();else{tone(300,.2,'sine',.04);msgT=2}}}
+let msgT=0;
+function win(){state='won';const t=Math.floor((performance.now()-t0)/1000);save.done[mi]++;const k='m'+mi;const nb=!hints&&(!save.best[k]||t<save.best[k]);if(nb)save.best[k]=t;persist();$('bar').className='off';[0,4,7,12,16,19].forEach((n,i)=>tone(523*Math.pow(2,n/12),.22,'triangle',.06,1,i*.08));
+ const g0=gid;setTimeout(()=>{if(gid!==g0)return;ov(`<h2>모든 산호를 이었어요!</h2><div style="font:400 30px Jua;color:#ffd66b">${Math.floor(t/60)}분 ${t%60}초</div><p>${nb?'가장 빠른 기록!':save.best[k]?'최고 '+fmt(save.best[k]):''}${hints?' · 힌트 '+hints+'번':''} · ${MODES[mi].n} ${save.done[mi]}판 완성</p><button class="btn go" id="a">새 판</button>${mi<3?`<button class="btn" id="n">더 큰 판: ${MODES[mi+1].n}</button>`:''}<button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(mi);if(mi<3)$('n').onclick=()=>start(mi+1);$('b').onclick=menu})},900)}
+const fmt=t=>Math.floor(t/60)+'분 '+t%60+'초';
+$('bClr').onclick=()=>{if(state!=='play')return;paths=paths.map(()=>[]);tone(300,.1,'sine',.03,.7)};
+$('bHint').onclick=()=>{if(state!=='play')return;const k=paths.findIndex((p,i)=>!complete(i)||p.some((c,j)=>!sol[i].some(s=>s[0]===c[0]&&s[1]===c[1])));if(k<0)return;
+ // set path k to solution, clearing conflicts
+ for(const c of sol[k]){const o=owner(...c);if(o&&o[0]!==k)paths[o[0]]=paths[o[0]].slice(0,o[1])}paths[k]=sol[k].map(c=>c.slice());hints++;tone(880,.2,'sine',.05,1.5);check()};
+$('bMenu').onclick=()=>menu();
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function menu(){state='menu';gid++;$('bar').className='off';ov(`<h1>산호 줄 잇기</h1><p>같은 색 산호 두 개를 손가락으로 끌어서 이어요. 줄끼리 겹칠 수 없고, 판의 모든 칸을 줄로 채우면 완성!</p>${MODES.map((m,i)=>`<button class="btn ${i===0?'go':''}" data-m="${i}">${m.n} <span style="font-size:14px;opacity:.8">${m.N}×${m.N}</span><small>${save.done[i]}판 완성${save.best['m'+i]?' · 최고 '+fmt(save.best['m'+i]):''}</small></button>`).join('')}<button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ai();start(+b.dataset.m)});$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e4a68');g.addColorStop(1,'#030e18');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<12;i++){const x=(i*157)%W,y=H-((T*12+i*233)%(H+40));ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.arc(x,y,2+i%4,0,TAU);ctx.stroke()}
+ if(!ends||state==='menu')return;
+ ctx.fillStyle='#0a2a3a';ctx.fillRect(ox-4,oy-4,cell*N+8,cell*N+8);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const o=owner(x,y);ctx.fillStyle=o?COLS[o[0]]+'33':'#0f3548';ctx.fillRect(ox+x*cell+1,oy+y*cell+1,cell-2,cell-2)}
+ paths.forEach((p,k)=>{if(p.length<2)return;ctx.strokeStyle=COLS[k];ctx.lineWidth=cell*.34;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();p.forEach((c,i)=>{const X=ox+(c[0]+.5)*cell,Y=oy+(c[1]+.5)*cell;if(i)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)});ctx.stroke()});
+ ends.forEach((pr,k)=>pr.forEach(([x,y])=>{const X=ox+(x+.5)*cell,Y=oy+(y+.5)*cell,r=cell*.36;const done=complete(k);ctx.fillStyle=COLS[k];ctx.beginPath();for(let i=0;i<10;i++){const a=i/10*TAU+T*(done?1:0),rr=i%2?r*.72:r;ctx.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(X-r*.25,Y-r*.25,r*.18,0,TAU);ctx.fill()}));
+ for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.max(0,1-p.t*2);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,3,0,TAU);ctx.fill()}ctx.globalAlpha=1;parts=parts.filter(p=>p.t<.5);
+ const nd=paths.filter((p,k)=>complete(k)).length;const pct=Math.round(filled()/(N*N)*100);ctx.textBaseline='middle';ctx.font="400 19px Jua, sans-serif";ctx.textAlign='left';ctx.fillStyle='#cfe';ctx.fillText(MODES[mi].n+' · 이음 '+nd+'/'+ends.length,12,24);ctx.textAlign='right';ctx.fillStyle='#ffd66b';ctx.fillText('채움 '+pct+'%',W-12,24);
+ if(msgT>0){msgT-=dt;ctx.textAlign='center';ctx.fillStyle='#ffe9a0';ctx.fillText('빈 칸이 남았어요! 모든 칸을 채워요',W/2,oy+cell*N+24)}}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;draw(dt);requestAnimationFrame(frame)}
+window.__lk={get state(){return state},get sol(){return sol},get paths(){return paths},start,get geo(){return {ox,oy,cell}}};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

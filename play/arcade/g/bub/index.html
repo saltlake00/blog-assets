@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>물방울 쏘기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#062a40;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101890;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px #000a}
+h1{font:400 clamp(36px,10vw,54px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#a0f0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 30px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:52px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 20px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn.go{background:linear-gradient(#a0f0ff,#3ab0e0);color:#032030;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const COLS=['#ff6b81','#ffd66b','#5fd08a','#5aa8ff','#c79bff','#ff9a50'];
+const SK='sea_bub_v1';let save;try{save=Object.assign({best:0,games:0,muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={best:0,games:0,muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+// world: width 11 bubbles (R=1 unit => diameter 2), field width 22 units (+1 for odd rows offset handled by 10 cols in odd rows)
+const COLN=11,R=1,ROWH=Math.sqrt(3);const FW=COLN*2;let DEADROW=13;
+let lockDead=0,W,H,DPR,sc,ox,oy,grid,shot,cur,nxt,aim=-Math.PI/2,state='menu',score,shots,rowOff,T=0,falling=[],pops=[],combo=0,missCount=0,colorsN=4,level=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;const s0=W/(FW+1);DEADROW=Math.max(12,Math.min(17,Math.floor((H-20)/s0/ROWH)-3));if(grid&&state==='play')DEADROW=Math.max(DEADROW,lockDead||0);sc=Math.min(s0,(H-20)/((DEADROW+3)*ROWH));ox=(W-FW*sc)/2;oy=10}
+addEventListener('resize',resize);
+// grid rows array of arrays; row r has COLN cells if (r+rowOff)%2==0 else COLN-1
+const rowLen=r=>(r+rowOff)%2?COLN-1:COLN;
+const cpos=(r,c)=>[(c*2+R+((r+rowOff)%2?R:0)),r*ROWH+R];
+function nbrs(r,c){const odd=(r+rowOff)%2;const L=[[r,c-1],[r,c+1]];if(odd){L.push([r-1,c],[r-1,c+1],[r+1,c],[r+1,c+1])}else{L.push([r-1,c-1],[r-1,c],[r+1,c-1],[r+1,c])}return L.filter(([a,b])=>a>=0&&b>=0&&b<rowLen(a))}
+const get=(r,c)=>grid[r]?grid[r][c]:undefined;
+function colorsLeft(){const s=new Set();for(const row of grid)for(const v of row)if(v>=0)s.add(v);return [...s]}
+function pickColor(){const cl=colorsLeft();if(!cl.length)return Math.floor(Math.random()*colorsN);return cl[Math.floor(Math.random()*cl.length)]}
+function newRow(){rowOff^=1;const row=[];const len=rowLen(0);for(let c=0;c<len;c++)row.push(Math.floor(Math.random()*colorsN));grid.unshift(row);
+ // shift: since rowOff flips, existing rows keep their parity
+ tone(150,.3,'sine',.05,.6)}
+function start(){ai();rowOff=0;grid=[];colorsN=4;level=1;for(let r=0;r<5;r++){const row=[];for(let c=0;c<rowLen(r);c++)row.push(Math.floor(Math.random()*colorsN));grid.push(row)}
+ score=0;shots=0;missCount=0;cur=pickColor();nxt=pickColor();shot=null;falling=[];pops=[];state='play';resize();$('ov').className='off'}
+function fire(){if(state!=='play'||shot)return;const a=Math.max(-Math.PI+.12,Math.min(-.12,aim));shot={x:FW/2,y:(DEADROW+1.6)*ROWH,vx:Math.cos(a)*34,vy:Math.sin(a)*34,c:cur};cur=nxt;nxt=pickColor();tone(500,.08,'triangle',.04,1.6)}
+function snap(x,y){// find nearest empty cell
+ let best=null,bd=1e9;const r0=Math.max(0,Math.floor((y-R)/ROWH)-1);for(let r=r0;r<=r0+2;r++){if(r<0)continue;for(let c=0;c<rowLen(r);c++){if(get(r,c)>=0)continue;const [cx,cy]=cpos(r,c);const d=(cx-x)**2+(cy-y)**2;if(d<bd){bd=d;best=[r,c]}}}return best}
+function place(r,c,col){while(grid.length<=r){const row=[];for(let k=0;k<rowLen(grid.length);k++)row.push(-1);grid.push(row)}grid[r][c]=col;
+ // match
+ const seen=new Set([r+','+c]),q=[[r,c]],grp=[];while(q.length){const [a,b]=q.pop();grp.push([a,b]);for(const [x,y] of nbrs(a,b)){const k=x+','+y;if(!seen.has(k)&&get(x,y)===col){seen.add(k);q.push([x,y])}}}
+ shots++;
+ if(grp.length>=3){combo++;for(const [a,b] of grp){const [px,py]=cpos(a,b);pops.push({x:px,y:py,c:COLS[grid[a][b]],t:0});grid[a][b]=-1}score+=grp.length*10*combo;grp.forEach((_,i)=>tone(600+i*60,.06,'sine',.04,1,i*.03));
+  // floating
+  const keep=new Set();const q2=[];for(let c2=0;c2<rowLen(0);c2++)if(get(0,c2)>=0){keep.add('0,'+c2);q2.push([0,c2])}while(q2.length){const [a,b]=q2.pop();for(const [x,y] of nbrs(a,b)){const k=x+','+y;if(!keep.has(k)&&get(x,y)>=0){keep.add(k);q2.push([x,y])}}}
+  let dropped=0;for(let a=0;a<grid.length;a++)for(let b=0;b<grid[a].length;b++)if(grid[a][b]>=0&&!keep.has(a+','+b)){const [px,py]=cpos(a,b);falling.push({x:px,y:py,vy:0,vx:(Math.random()-.5)*6,c:COLS[grid[a][b]]});grid[a][b]=-1;dropped++}
+  if(dropped){score+=dropped*30*combo;tone(880,.3,'triangle',.05,1.6,.1)}missCount=0}
+ else{combo=0;missCount++;tone(300,.06,'sine',.03)}
+ while(grid.length&&grid[grid.length-1].every(v=>v<0))grid.pop();
+ if(!grid.length||grid.every(row=>row.every(v=>v<0))){score+=1000;level++;colorsN=Math.min(6,3+level);tone(1046,.4,'triangle',.06,1.2);for(let r=0;r<5;r++)newRow();}
+ const every=Math.max(4,8-Math.floor(level/2));if(missCount>=every){missCount=0;newRow()}
+ if(grid.length>DEADROW&&grid.slice(DEADROW).some(row=>row.some(v=>v>=0)))over();
+ if(!colorsLeft().includes(cur))cur=pickColor();if(!colorsLeft().includes(nxt))nxt=pickColor()}
+function over(){state='over';save.games++;const nb=score>save.best;if(nb)save.best=score;persist();tone(200,.6,'sawtooth',.05,.4);setTimeout(()=>{if(state!=='over')return;ov(`<h2>${nb?'새 최고 기록!':'방울이 바닥까지 내려왔어요'}</h2><div style="font:400 42px Jua;color:#ffd66b">${score}점</div><p>${shots}번 쏘기 · ${level}단계 · 최고 ${save.best}점</p><button class="btn go" id="a">다시 쏘기</button>`,()=>{$('a').onclick=start})},700)}
+function step(dt){T+=dt;if(state!=='play')return;
+ if(shot){const n=6;for(let i=0;i<n;i++){shot.x+=shot.vx*dt/n;shot.y+=shot.vy*dt/n;if(shot.x<R){shot.x=R;shot.vx=Math.abs(shot.vx);tone(250,.03,'sine',.02)}if(shot.x>FW-R){shot.x=FW-R;shot.vx=-Math.abs(shot.vx);tone(250,.03,'sine',.02)}
+  let hit=shot.y<R;if(!hit){const r0=Math.max(0,Math.floor(shot.y/ROWH)-1);for(let r=r0;r<Math.min(grid.length,r0+3)&&!hit;r++)for(let c=0;c<grid[r].length;c++)if(grid[r][c]>=0){const [cx,cy]=cpos(r,c);if((cx-shot.x)**2+(cy-shot.y)**2<(R*1.75)**2){hit=true;break}}}
+  if(hit){const s=snap(shot.x,shot.y);const c=shot.c;shot=null;if(s)place(s[0],s[1],c);break}}}
+ for(const f of falling){f.vy+=40*dt;f.y+=f.vy*dt;f.x+=f.vx*dt}falling=falling.filter(f=>f.y<(DEADROW+4)*ROWH);
+ for(const p of pops)p.t+=dt;pops=pops.filter(p=>p.t<.35)}
+const S=(x,y)=>[ox+x*sc,oy+y*sc];
+function bubble(x,y,c,r){const [sx,sy]=S(x,y);const rr=(r||R)*sc*.96;const g=ctx.createRadialGradient(sx-rr*.35,sy-rr*.35,rr*.1,sx,sy,rr);g.addColorStop(0,'#fff');g.addColorStop(.25,c);g.addColorStop(1,shade(c));ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx,sy,rr,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.stroke()}
+function shade(c){const v=[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.55));return `rgb(${v})`}
+function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e4a6a');g.addColorStop(1,'#031420');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(state==='menu'||!grid)return;
+ ctx.fillStyle='rgba(255,255,255,.05)';ctx.fillRect(ox,oy,FW*sc,(DEADROW+3)*ROWH*sc);
+ const [dx,dy]=S(0,DEADROW*ROWH+R*.2);ctx.strokeStyle='rgba(255,120,140,.5)';ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(ox,dy);ctx.lineTo(ox+FW*sc,dy);ctx.stroke();ctx.setLineDash([]);
+ for(let r=0;r<grid.length;r++)for(let c=0;c<grid[r].length;c++)if(grid[r][c]>=0){const [x,y]=cpos(r,c);bubble(x,y,COLS[grid[r][c]])}
+ // aim guide
+ if(state==='play'&&!shot){const a=Math.max(-Math.PI+.12,Math.min(-.12,aim));let x=FW/2,y=(DEADROW+1.6)*ROWH,vx=Math.cos(a),vy=Math.sin(a);ctx.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<40;i++){x+=vx*1.1;y+=vy*1.1;if(x<R){x=2*R-x;vx=-vx}if(x>FW-R){x=2*(FW-R)-x;vx=-vx}if(y<R)break;let hitB=false;const r0=Math.max(0,Math.floor(y/ROWH)-1);for(let r=r0;r<Math.min(grid.length,r0+3);r++)for(let c=0;c<grid[r].length;c++)if(grid[r][c]>=0){const [cx,cy]=cpos(r,c);if((cx-x)**2+(cy-y)**2<(R*1.75)**2)hitB=true}if(hitB)break;const [sx,sy]=S(x,y);ctx.beginPath();ctx.arc(sx,sy,Math.max(1.5,sc*.15),0,TAU);ctx.fill()}}
+ // shooter (clam)
+ const [sx,sy]=S(FW/2,(DEADROW+1.6)*ROWH);ctx.fillStyle='#f0b8a0';ctx.beginPath();ctx.ellipse(sx,sy+sc*1.2,sc*2.4,sc*1.1,0,0,Math.PI);ctx.fill();
+ if(shot)bubble(shot.x,shot.y,COLS[shot.c]);else bubble(FW/2,(DEADROW+1.6)*ROWH,COLS[cur]);
+ bubble(FW/2+4,(DEADROW+2.1)*ROWH,COLS[nxt],.7);
+ for(const f of falling)bubble(f.x,f.y,f.c);
+ for(const p of pops){const [px,py]=S(p.x,p.y);ctx.strokeStyle=p.c;ctx.globalAlpha=1-p.t/.35;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,sc*(1+p.t*4),0,TAU);ctx.stroke()}ctx.globalAlpha=1;
+ ctx.textBaseline='top';ctx.font="400 22px Jua, sans-serif";ctx.textAlign='left';ctx.fillStyle='#ffd66b';ctx.fillText(score,ox+6,oy+(DEADROW+2.2)*ROWH*sc);ctx.textAlign='right';ctx.fillStyle='rgba(255,255,255,.6)';ctx.font="400 15px Jua, sans-serif";const every=Math.max(4,8-Math.floor(level/2));ctx.fillText('내려오기까지 '+(every-missCount)+'번',ox+FW*sc-6,oy+(DEADROW+2.3)*ROWH*sc)}
+function setAim(e){const [sx,sy]=S(FW/2,(DEADROW+1.6)*ROWH);aim=Math.atan2(e.clientY-sy,e.clientX-sx)}
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play')return;setAim(e)});
+cv.addEventListener('pointermove',e=>{if(state!=='play')return;setAim(e)});
+cv.addEventListener('pointerup',e=>{if(state!=='play')return;setAim(e);fire()});
+addEventListener('keydown',e=>{if(state!=='play')return;if(e.code==='ArrowLeft')aim-=.06;if(e.code==='ArrowRight')aim+=.06;if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();fire()}});
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function menu(){state='menu';ov(`<h1>물방울 쏘기</h1><p>조준하고 손을 떼면 방울이 날아가요. 같은 색 셋 이상이 붙으면 터지고, 매달린 곳이 없어진 방울은 한꺼번에 떨어져요. 벽에 튕겨서도 맞힐 수 있어요. 빗나가면 천장이 한 줄씩 내려와요.</p><p style="color:#ffd66b">최고 ${save.best}점</p><button class="btn go" id="a">쏘기 시작</button><button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{$('a').onclick=start;$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+let lt=performance.now();function frame(now){const dt=Math.min(.033,(now-lt)/1000);lt=now;step(dt);draw();requestAnimationFrame(frame)}
+window.__bb={get dead(){return DEADROW},get state(){return state},get grid(){return grid},get cur(){return cur},get shot(){return shot},get score(){return score},setAim:a=>aim=a,fire,step,start,cpos,get level(){return level}};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>산호초 네 줄 잇기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#062436;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101890;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:430px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(32px,9vw,48px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#ffd0a0);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#ffd0a0,#ff9a50);color:#3a1800;border:none}
+#mb{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;min-height:44px;padding:4px 14px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff14;font:400 16px 'Jua',sans-serif;color:inherit}
+#mb.off{display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<button id="mb" class="off">☰ 처음으로</button>
+<div id="ov"></div>
+<script>
+function ga(n){const c=n.charCodeAt(n.length-1);return n+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?'이':'가')}
+
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const C=7,R=6;
+const SK='sea_c4_v1';let save;try{save=Object.assign({w:[0,0,0],l:[0,0,0],d:[0,0,0],muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={w:[0,0,0],l:[0,0,0],d:[0,0,0],muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+const LVN=['아기 해마','바다거북','늙은 고래'],DEP=[2,5,8];
+// board[c][r] r=0 bottom
+let W,H,DPR,B,turn,mode=0,lv=1,state='menu',G={},drop=null,hover=-1,winLine=null,T=0,gid=0,moves=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;G.c=Math.floor(Math.min((W-20)/C,(H-150)/R,90));G.x=(W-G.c*C)/2;G.y=80+(H-150-G.c*R)/2}
+addEventListener('resize',resize);
+const height=(b,c)=>{let r=0;while(r<R&&b[c][r])r++;return r};
+function lineAt(b,c,r){const p=b[c][r];if(!p)return null;for(const [dc,dr] of [[1,0],[0,1],[1,1],[1,-1]]){const cells=[[c,r]];for(const s of [1,-1]){let cc=c+dc*s,rr=r+dr*s;while(cc>=0&&cc<C&&rr>=0&&rr<R&&b[cc][rr]===p){cells.push([cc,rr]);cc+=dc*s;rr+=dr*s}}if(cells.length>=4)return cells}return null}
+function evalWin(b){// heuristic from player 2 perspective
+ let s=0;const W4=[];for(let c=0;c<C;c++)for(let r=0;r<R;r++)for(const [dc,dr] of [[1,0],[0,1],[1,1],[1,-1]]){const ec=c+dc*3,er=r+dr*3;if(ec<0||ec>=C||er<0||er>=R)continue;let a=0,o=0;for(let k=0;k<4;k++){const v=b[c+dc*k][r+dr*k];if(v===2)a++;else if(v===1)o++}if(a&&o)continue;if(a)s+=a===3?50:a===2?6:1;if(o)s-=o===3?60:o===2?6:1}
+ for(let r=0;r<R;r++){if(b[3][r]===2)s+=4;else if(b[3][r]===1)s-=4}return s}
+const ORDER=[3,2,4,1,5,0,6];
+function negamax(b,d,a,be,p,lastC){if(lastC>=0){const r=height(b,lastC)-1;if(lineAt(b,lastC,r))return -100000-d}if(ORDER.every(c=>height(b,c)>=R))return 0;if(d===0){const e=evalWin(b);return p===2?e:-e}
+ let best=-1e9;for(const c of ORDER){const h=height(b,c);if(h>=R)continue;b[c][h]=p;const v=-negamax(b,d-1,-be,-a,3-p,c);b[c][h]=0;if(v>best)best=v;if(v>a)a=v;if(a>=be)break}return best}
+function aiMove(b,p,depth){let best=-1,bv=-1e9;const order=ORDER.slice();if(depth<=2)order.sort(()=>Math.random()-.5);for(const c of order){const h=height(b,c);if(h>=R)continue;b[c][h]=p;const v=-negamax(b,depth-1,-1e9,1e9,3-p,c)+(Math.random()*(depth<=2?30:.5));b[c][h]=0;if(v>bv){bv=v;best=c}}return best}
+function start(m,l){mode=m;lv=l;gid++;B=[...Array(C)].map(()=>new Array(R).fill(0));turn=1;winLine=null;drop=null;moves=0;state='play';resize();$('ov').className='off';$('mb').className=''}
+function play(c){if(state!=='play'||drop)return false;const h=height(B,c);if(h>=R){tone(180,.08,'square',.02);return false}drop={c,r:h,p:turn,y:-1,v:0};return true}
+function landed(){const {c,r,p}=drop;B[c][r]=p;drop=null;moves++;tone(p===1?520:390,.1,'triangle',.06);tone(160,.08,'sine',.05);
+ const ln=lineAt(B,c,r);if(ln){winLine=ln;return end(p)}if(ORDER.every(cc=>height(B,cc)>=R))return end(0);
+ turn=3-turn;if(mode===0&&turn===2){const g0=gid;setTimeout(()=>{if(gid!==g0||state!=='play')return;play(aiMove(B,2,DEP[lv]))},350)}}
+function end(p){state='over';if(mode===0){if(p===1)save.w[lv]++;else if(p===2)save.l[lv]++;else save.d[lv]++;persist()}
+ if(p===1||mode===1&&p)[0,4,7,12,16,19].forEach((n,i)=>tone(392*Math.pow(2,n/12),.25,'triangle',.06,1,i*.08));else if(p===2)tone(250,.6,'sine',.05,.5);
+ const g0=gid;setTimeout(()=>{if(gid!==g0)return;$('mb').className='off';const t=mode===1?(p?(p===1?'주황 산호':'파랑 산호')+' 승리!':'비겼어요'):p===1?'네 줄을 이었어요! 🪸':p===2?ga(LVN[lv])+' 이겼어요':'비겼어요';ov(`<h2>${t}</h2><p>${moves}수${mode===0?' · '+LVN[lv]+' 상대 '+save.w[lv]+'승 '+save.l[lv]+'패 '+save.d[lv]+'무':''}</p><button class="btn go" id="a">한 판 더</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(mode,lv);$('b').onclick=menu})},1500)}
+function colAt(x){const c=Math.floor((x-G.x)/G.c);return c>=0&&c<C?c:-1}
+cv.addEventListener('pointermove',e=>{hover=colAt(e.clientX)});
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play')return;if(mode===0&&turn!==1)return;const c=colAt(e.clientX);if(c>=0)play(c)});
+addEventListener('keydown',e=>{const k=+e.key;if(k>=1&&k<=7&&state==='play'&&(mode===1||turn===1))play(k-1)});
+$('mb').onclick=()=>menu();
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function menu(){state='menu';gid++;$('mb').className='off';ov(`<h1>산호초 네 줄 잇기</h1><p>위에서 산호 조각을 떨어뜨리면 맨 아래 빈 칸까지 내려가요. 가로·세로·대각선으로 내 산호 네 개를 먼저 이으면 이겨요. 내 산호는 주황색이에요.</p>${LVN.map((n,i)=>`<button class="btn ${i===1?'go':''}" data-l="${i}">${n}와 겨루기<small>${save.w[i]}승 ${save.l[i]}패 ${save.d[i]}무</small></button>`).join('')}<button class="btn" id="two">한 화면 둘이서</button><button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ai();start(0,+b.dataset.l)});$('two').onclick=()=>{ai();start(1,1)};$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+const COL={1:['#ffb070','#e06a20'],2:['#7ac8ff','#2a70c0']};
+function piece(x,y,r,p,glow){const g=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.3,COL[p][0]);g.addColorStop(1,COL[p][1]);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;for(let i=0;i<3;i++){const a=i/3*TAU+(p===1?0:.5);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6);ctx.stroke()}if(glow){ctx.strokeStyle=`rgba(255,255,200,${.6+.4*Math.sin(T*8)})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,r+3,0,TAU);ctx.stroke()}}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#145a7a');g.addColorStop(1,'#03121e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(!B||state==='menu')return;const c=G.c;
+ if(drop){drop.v+=40*dt;drop.y+=drop.v*dt*1;const target=R-1-drop.r;if(drop.y>=target){drop.y=target;landed()}}
+ // pieces behind board
+ for(let cc=0;cc<C;cc++)for(let r=0;r<R;r++)if(B[cc][r]){const glow=winLine&&winLine.some(([a,b])=>a===cc&&b===r);piece(G.x+(cc+.5)*c,G.y+(R-1-r+.5)*c,c*.4,B[cc][r],glow)}
+ if(drop)piece(G.x+(drop.c+.5)*c,G.y+(drop.y+.5)*c,c*.4,drop.p,false);
+ // board with holes (rock)
+ ctx.save();ctx.beginPath();ctx.rect(G.x-8,G.y-4,c*C+16,c*R+12);for(let cc=0;cc<C;cc++)for(let r=0;r<R;r++){const x=G.x+(cc+.5)*c,y=G.y+(r+.5)*c;ctx.moveTo(x+c*.42,y);ctx.arc(x,y,c*.42,0,TAU,true)}const bg=ctx.createLinearGradient(0,G.y,0,G.y+c*R);bg.addColorStop(0,'#3a7a8a');bg.addColorStop(1,'#1a4a5a');ctx.fillStyle=bg;ctx.fill('evenodd');ctx.restore();
+ ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=2;ctx.strokeRect(G.x-8,G.y-4,c*C+16,c*R+12);
+ // hover preview
+ if(state==='play'&&!drop&&(mode===1||turn===1)&&hover>=0&&height(B,hover)<R){ctx.globalAlpha=.6;piece(G.x+(hover+.5)*c,G.y-c*.55,c*.38,turn,false);ctx.globalAlpha=1}
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font="400 20px Jua, sans-serif";ctx.fillStyle=turn===1?'#ffb070':'#7ac8ff';const who=mode===0?(turn===1?'내 차례 (주황)':LVN[lv]+' 생각 중…'):(turn===1?'주황 차례':'파랑 차례');if(state==='play')ctx.fillText(who,W/2,30)}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;draw(dt);requestAnimationFrame(frame)}
+window.__c4={aiMove,height,lineAt,get B(){return B},get state(){return state},get turn(){return turn},get drop(){return drop},start,play,get G(){return G},C,R};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

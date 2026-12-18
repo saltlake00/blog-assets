@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>북촌 콘타 모형</title>
+<meta name="description" content="서울 종로 북촌·창덕궁 일대를 열린 지리 데이터로 만든 3D 건축 모형(콘타 모형) 디오라마. 등고선 판을 쌓은 코르크 지형 위에 흰 우드락 건물이 서 있고, 돌려 보고 건물을 눌러 높이와 출처를 볼 수 있다. 높이 과장, 해의 방향, 길 표시를 바꿀 수 있다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e4da,#1c1a17);--ink:light-dark(#2a2420,#eee7dc);--soft:light-dark(#6d6158,#b5aa9c);--panel:light-dark(#f7f3ec,#2a2622);--line:light-dark(#d4cabb,#433c35);--acc:#d9481c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{padding:18px 20px 8px;max-width:1240px;margin:auto}
+h1{font:700 clamp(30px,5vw,46px)/1.05 "Gowun Dodum",sans-serif;margin:0 0 6px}
+header p{margin:0;color:var(--soft);max-width:70ch}
+main{max-width:1240px;margin:auto;padding:8px 16px 24px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;height:min(72vh,720px);min-height:380px;border-radius:6px;overflow:hidden;background:light-dark(#d9d2c5,#14120f)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft)}
+aside{display:flex;flex-direction:column;gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.box h2{font-size:16px;margin:0 0 8px}
+label{display:flex;align-items:center;gap:10px;min-height:40px}
+input[type=range]{flex:1;accent-color:var(--acc)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-height:40px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:5px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}
+#info dt{color:var(--soft)}#info dd{margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font-size:24px;line-height:1.1}
+.stats span{font-size:13px;color:var(--soft)}
+.note{font-size:13px;color:var(--soft)}
+.note a{color:inherit}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px;border:1px solid #0003}
+</style>
+</head>
+<body>
+<header>
+<h1>북촌 콘타 모형</h1>
+<p>종로 북촌·창덕궁 일대 1.1km 네모를 열린 데이터만으로 깎은 건축 모형입니다. 4m마다 코르크 판을 한 장씩 쌓았고, 그 위에 건물 2,270동을 우드락처럼 세웠습니다. 끌어서 돌리고, 건물을 눌러 보세요.</p>
+</header>
+<main>
+<div id="stage"><div id="wait">모형 재료를 받는 중…</div></div>
+<aside>
+<div class="box" id="info"><h2>고른 건물</h2><p class="note">건물을 누르면 여기에 나옵니다.</p></div>
+<div class="box">
+<h2>모형 손보기</h2>
+<div class="seg" role="group" aria-label="높이 과장">
+<button id="ex1" aria-pressed="false">지형 1배</button><button id="ex2" aria-pressed="true">2배</button><button id="ex3" aria-pressed="false">3배</button>
+</div>
+<label>해 방향 <input id="sun" type="range" min="0" max="360" value="140"></label>
+<label><input id="roads" type="checkbox" checked> 길 표시</label>
+<label><input id="src" type="checkbox"> 높이 출처로 칠하기</label>
+<p class="note" id="legend" hidden><span class="sw" style="background:#e4b33a"></span>실측 높이 <span class="sw" style="background:#8fb3d9"></span>층수×3.2m <span class="sw" style="background:#f6f3ec"></span>면적으로 추정</p>
+</div>
+<div class="box stats" id="stats"></div>
+<p class="note">재료: 건물·길 <a href="https://overturemaps.org/">Overture Maps</a> 2026-12-16판(대부분 © OpenStreetMap 기여자, ODbL), 땅 높이 <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>(z15, 약 3m 격자). 높이가 없는 건물은 바닥 면적으로 어림했습니다(250㎡ 미만 4.5m, 900㎡ 미만 8m, 그 위 12.8m). 실제 건물과 다를 수 있습니다.</p>
+</aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CORK=['#c9a679','#bf9a6c'],FOAM='#f6f3ec',SRC={h:'#e4b33a',f:'#8fb3d9',e:FOAM};
+let S,ex=2,sel=-1,colorBySrc=false;
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,5,8000);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.47;ctl.minDistance=60;ctl.maxDistance=3200;
+scene.add(new THREE.HemisphereLight(0xfff6e8,0x6b5a48,0.55));
+const sun=new THREE.DirectionalLight(0xfff1dc,0.95);sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.4;
+scene.add(sun,sun.target);
+// 모형은 (동, 북, 위) 좌표로 만들고 통째로 눕힌다.
+const model=new THREE.Group();model.rotation.x=-Math.PI/2;scene.add(model);
+const terrain=new THREE.Group(),bldG=new THREE.Group(),roadG=new THREE.Group();model.add(terrain,bldG,roadG);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.92});
+const shape=rings=>{const s=new THREE.Shape(rings[0].map(p=>new THREE.Vector2(p[0],p[1])));for(const h of rings.slice(1))s.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p[0],p[1]))));return s};
+let bMesh,hiMesh,ranges=[];
+
+function buildTerrain(){
+  terrain.clear();
+  const st=S.step;
+  const plinth=new THREE.Mesh(new THREE.BoxGeometry(S.W+16,S.H+16,10),mat('#5a4330'));
+  plinth.position.set(S.W/2,S.H/2,-5);plinth.receiveShadow=true;terrain.add(plinth);
+  const baseB=new THREE.Mesh(new THREE.BoxGeometry(S.W,S.H,st*ex),mat(CORK[0]));
+  baseB.position.set(S.W/2,S.H/2,st*ex/2);baseB.receiveShadow=baseB.castShadow=true;terrain.add(baseB);
+  S.layers.forEach((L,i)=>{
+    if(!L.poly.length)return;
+    const g=new THREE.ExtrudeGeometry(L.poly.map(shape),{depth:st*ex,bevelEnabled:false,curveSegments:1});
+    const m=new THREE.Mesh(g,mat(CORK[(i+1)%2]));
+    m.position.z=(L.z-S.base)*ex;m.castShadow=m.receiveShadow=true;terrain.add(m);
+  });
+}
+function bTop(b){return (b.b-S.base)*ex}
+function buildBlds(){
+  bldG.clear();ranges=[];
+  const pos=[],nor=[],col=[];let n=0;const c=new THREE.Color();
+  S.blds.forEach((b,i)=>{
+    let r=b.r;
+    const g=new THREE.ExtrudeGeometry(shape([r]),{depth:b.h,bevelEnabled:false});
+    g.translate(0,0,bTop(b));
+    const p=g.attributes.position.array,q=g.attributes.normal.array;
+    c.set(colorBySrc?SRC[b.s]:FOAM);
+    for(let k=0;k<p.length;k++){pos.push(p[k]);nor.push(q[k])}
+    for(let k=0;k<p.length/3;k++)col.push(c.r,c.g,c.b);
+    ranges.push(n);n+=p.length/3;g.dispose();
+  });
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  bMesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85}));
+  bMesh.castShadow=bMesh.receiveShadow=true;bldG.add(bMesh);
+  if(sel>=0)highlight(sel);
+}
+function buildRoads(){
+  roadG.clear();
+  const big=[],small=[];
+  for(const r of S.roads){
+    const arr=/footway|steps|path|pedestrian/.test(r.c)?small:big;
+    for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];arr.push(a[0],a[1],(a[2]-S.base)*ex+0.3,b[0],b[1],(b[2]-S.base)*ex+0.3)}
+  }
+  for(const [arr,color,op] of [[big,0x4a3b30,0.85],[small,0x7d6a58,0.55]]){
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
+    roadG.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color,transparent:true,opacity:op})));
+  }
+  roadG.visible=$('roads').checked;
+}
+function highlight(i){
+  if(hiMesh){bldG.remove(hiMesh);hiMesh.geometry.dispose()}
+  hiMesh=null;if(i<0)return;
+  const b=S.blds[i];
+  const g=new THREE.ExtrudeGeometry(shape([b.r]),{depth:b.h+0.2,bevelEnabled:false});g.translate(0,0,bTop(b)-0.1);
+  hiMesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xd9481c,roughness:0.6}));hiMesh.castShadow=true;bldG.add(hiMesh);
+}
+const why={h:'실측 높이(지도 자료)',f:'층수 × 3.2m',e:'면적으로 어림 (추정)'};
+function showInfo(i){
+  if(i<0){$('info').innerHTML='<h2>고른 건물</h2><p class="note">건물을 누르면 여기에 나옵니다.</p>';return}
+  const b=S.blds[i];
+  $('info').innerHTML=`<h2>${esc(b.n||'이름 없는 건물')}</h2><dl>
+<dt>높이</dt><dd>${esc(b.h)}m</dd><dt>근거</dt><dd>${why[b.s]}</dd>
+${b.fl?`<dt>층수</dt><dd>${esc(b.fl)}층</dd>`:''}
+<dt>바닥 면적</dt><dd>${esc(b.a.toLocaleString())}㎡</dd>
+<dt>종류</dt><dd>${esc(b.c||'모름')}</dd>
+<dt>놓인 땅</dt><dd>해발 약 ${esc(b.b)}m 판</dd></dl>`;
+}
+function setSun(){
+  const a=$('sun').value*Math.PI/180,R=1500;
+  const cx=S.W/2,cz=-S.H/2;
+  sun.position.set(cx+Math.sin(a)*R,900,cz+Math.cos(a)*R);sun.target.position.set(cx,0,cz);
+  const d=Math.max(S.W,S.H)*0.75,sc=sun.shadow.camera;sc.left=-d;sc.right=d;sc.top=d;sc.bottom=-d;sc.near=100;sc.far=4000;sc.updateProjectionMatrix();
+}
+function stats(){
+  const n=S.blds.length,real=S.blds.filter(b=>b.s!=='e').length;
+  const top=S.base+S.step*(S.layers.length+1);
+  $('stats').innerHTML=`<div><b>${n.toLocaleString()}</b><span>건물</span></div><div><b>${real}</b><span>높이 자료 있음</span></div><div><b>${Math.round(S.base)}–${Math.round(top)}m</b><span>해발</span></div>`;
+}
+function rebuild(){buildTerrain();buildBlds();buildRoads()}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  const r=renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+  const hit=ray.intersectObject(bMesh)[0];
+  let i=-1;if(hit){const v=hit.face.a;let lo=0,hi=ranges.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(ranges[m]<=v)lo=m;else hi=m-1}i=lo}
+  sel=i;highlight(i);showInfo(i);
+});
+for(const k of [1,2,3])$('ex'+k).onclick=()=>{ex=k;for(const j of [1,2,3])$('ex'+j).setAttribute('aria-pressed',j===k);rebuild()};
+$('sun').oninput=setSun;
+$('roads').onchange=()=>roadG.visible=$('roads').checked;
+$('src').onchange=()=>{colorBySrc=$('src').checked;$('legend').hidden=!colorBySrc;buildBlds()};
+fetch('scene.json').then(r=>r.json()).then(d=>{
+  S=d;$('wait').remove();stage.append(renderer.domElement);
+  rebuild();setSun();stats();resize();
+  ctl.target.set(S.W/2,30,-S.H/2);cam.position.set(S.W*1.15,S.W*0.95,S.H*0.75);ctl.update();
+  new ResizeObserver(resize).observe(stage);
+  (function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)})();
+}).catch(e=>{$('wait').textContent='모형 재료를 못 받았습니다: '+e.message});
+}
+</script>
+</body>
+</html>

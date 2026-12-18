@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>산호초 수 더하기</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:radial-gradient(ellipse at top,#1b6a8c,#061a2a 75%);color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;overflow:hidden;user-select:none;touch-action:manipulation}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:52px 8px 10px}
+#top{display:flex;gap:8px;font-family:'Jua';font-size:16px}
+#top span{background:#0b2233cc;border:1px solid #2a5570;border-radius:12px;padding:5px 12px}
+#bd{display:grid;gap:2px;background:#0a2a3e;padding:3px;border-radius:10px;box-shadow:0 8px 24px #0008}
+.k{position:relative;background:#173a52}
+.k svg{position:absolute;inset:0;width:100%;height:100%}
+.k b{position:absolute;font-family:'Jua';font-weight:normal;color:#ffd58a;line-height:1}
+.k .dn{left:12%;bottom:6%}.k .rt{right:8%;top:8%}
+.w{background:#fdf6e3;color:#14324a;font-family:'Jua';display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:3px}
+.w.sel{background:#ffe3a8;box-shadow:inset 0 0 0 3px #ff9a4a}
+.w.hl{background:#eef6ea}
+.w.bad{color:#e0443a}
+.w.okrun{background:#d8f5e0}
+.w.win{animation:pop .5s}
+@keyframes pop{50%{transform:scale(1.15);background:#bff0d8}}
+.w .nt{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;font-size:.34em;color:#5a7a90;padding:2px;align-items:center;justify-items:center}
+#pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:min(96vw,420px)}
+#pad button{font-family:'Jua';font-size:20px;padding:8px 0;border-radius:12px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+#pad button.on{background:#ffb36a;color:#3a1d00}
+#info{font-size:13px;color:#a9c6dc;min-height:18px;text-align:center}
+#menuB{position:fixed;left:10px;top:8px;z-index:5;font-family:'Jua';font-size:15px;padding:6px 12px;border-radius:12px;border:1px solid #3a6f92;background:#0b2233dd;color:#e8f4ff;cursor:pointer}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#010509bb;z-index:10;padding:16px}
+.box{background:linear-gradient(#123049,#0a1c2c);border:1px solid #2f5f7f;border-radius:22px;padding:22px 20px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 40px #000a;max-height:94vh;overflow:auto}
+.box h1{font-family:'Jua';font-size:29px;color:#ffd58a;margin-bottom:6px}
+.box h2{font-family:'Jua';font-size:27px;color:#ffd58a;margin-bottom:6px}
+.box p{font-size:14px;color:#a9c6dc;line-height:1.6;margin-bottom:12px}
+.btn{display:block;width:100%;font-family:'Jua';font-size:18px;padding:11px;margin:7px 0;border-radius:14px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+.btn.main{background:linear-gradient(#ffc27a,#ff9a4a);color:#3a1d00;border:none}
+.btn small{display:block;font-family:'Gowun Dodum';font-size:12px;opacity:.8}
+.small{font-size:12px;color:#7d9bb3}
+.hide{display:none!important}
+</style></head><body>
+<button id="menuB">☰ 처음으로</button>
+<div id="app">
+ <div id="top"><span id="hL">쉬움</span><span id="hT">0:00</span></div>
+ <div id="bd"></div>
+ <div id="info"></div>
+ <div id="pad"></div>
+</div>
+<div class="ov" id="menu"><div class="box">
+ <h1>🔢 산호초 수 더하기</h1>
+ <p>하얀 칸에 1~9를 채워요. 산호 칸의 숫자는 그 오른쪽(▶) 또는 아래쪽(▼)으로 이어진 칸들의 합이에요.<br>한 줄 안에서는 같은 숫자를 두 번 쓸 수 없어요.</p>
+ <button class="btn main" data-d="0">쉬움<small>5×5 작은 판</small></button>
+ <button class="btn" data-d="1">보통<small>7×7</small></button>
+ <button class="btn" data-d="2">어려움<small>9×9</small></button>
+ <button class="btn" data-d="3">오늘의 퍼즐<small>매일 하나, 7×7</small></button>
+ <p class="small" id="rec"></p>
+</div></div>
+<div class="ov hide" id="end"><div class="box">
+ <h2>모든 합이 맞았어요!</h2><p id="eP"></p>
+ <button class="btn main" id="eRe">새 퍼즐</button><button class="btn" id="eMenu">처음 화면</button>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,t='sine',v=.1,sl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=t;o.frequency.value=f;if(sl)o.frequency.exponentialRampToValueAtTime(sl,a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}
+function mul(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const SIZES=[6,8,10];
+function gen(N,R){for(let att=0;att<400;att++){
+ const B=[];for(let y=0;y<N;y++){B.push([]);for(let x=0;x<N;x++)B[y].push(y===0||x===0)}
+ const dens=.18;for(let y=1;y<N;y++)for(let x=1;x<N;x++){if(R()<dens){B[y][x]=true;const y2=N-y,x2=N-x;if(y2>=1&&x2>=1)B[y2][x2]=true}}
+ // remove singletons & cap run length 7
+ let changed=true,g=0;while(changed&&g++<50){changed=false;for(let y=1;y<N;y++)for(let x=1;x<N;x++){if(B[y][x])continue;const hl=(!B[y][x-1]||(x+1<N&&!B[y][x+1])),vl=(!B[y-1][x]||(y+1<N&&!B[y+1][x]));if(!hl||!vl){B[y][x]=true;changed=true}}
+  for(let y=1;y<N;y++){let run=0;for(let x=1;x<=N;x++){if(x<N&&!B[y][x])run++;else{if(run>7){B[y][x-4]=true;changed=true}run=0}}}
+  for(let x=1;x<N;x++){let run=0;for(let y=1;y<=N;y++){if(y<N&&!B[y][x])run++;else{if(run>7){B[y-4][x]=true;changed=true}run=0}}}}
+ let whites=0;for(let y=1;y<N;y++)for(let x=1;x<N;x++)if(!B[y][x])whites++;if(whites<(N-1)*(N-1)*.55)continue;
+ // runs
+ const hr=[],vr=[];const hid=B.map(r=>r.map(()=>-1)),vid=B.map(r=>r.map(()=>-1));
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(B[y][x]&&x+1<N&&!B[y][x+1]){const cells=[];let k=x+1;while(k<N&&!B[y][k]){cells.push([k,y]);hid[y][k]=hr.length;k++}hr.push({x,y,cells})}
+  if(B[y][x]&&y+1<N&&!B[y+1][x]){const cells=[];let k=y+1;while(k<N&&!B[k][x]){cells.push([x,k]);vid[k][x]=vr.length;k++}vr.push({x,y,cells})}}
+ // fill by backtracking
+ const S=B.map(r=>r.map(()=>0));const cells=[];for(let y=1;y<N;y++)for(let x=1;x<N;x++)if(!B[y][x])cells.push([x,y]);
+ let steps=0;const ok=(i)=>{if(i===cells.length)return true;if(steps++>200000)return false;const [x,y]=cells[i];const used=new Set();for(const [a,b] of hr[hid[y][x]].cells)if(S[b][a])used.add(S[b][a]);for(const [a,b] of vr[vid[y][x]].cells)if(S[b][a])used.add(S[b][a]);
+  const ds=[1,2,3,4,5,6,7,8,9].filter(d=>!used.has(d));for(let j=ds.length-1;j>0;j--){const q=Math.floor(R()*(j+1));[ds[j],ds[q]]=[ds[q],ds[j]]}for(const d of ds){S[y][x]=d;if(ok(i+1))return true}S[y][x]=0;return false};
+ if(!ok(0))continue;
+ for(const r of hr)r.sum=r.cells.reduce((a,[x,y])=>a+S[y][x],0);for(const r of vr)r.sum=r.cells.reduce((a,[x,y])=>a+S[y][x],0);
+ return {N,B,S,hr,vr,hid,vid}}return null}
+let save={done:[0,0,0],best:[0,0,0]};try{Object.assign(save,JSON.parse(localStorage.getItem('kk_save')||'{}'))}catch(e){}
+function wsave(){try{localStorage.setItem('kk_save',JSON.stringify(save))}catch(e){}}
+function daySeed(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+let G=null,gid=0;
+function start(d){gid++;const daily=d===3;const N=daily?8:SIZES[d];const R=mul(daily?daySeed()*7:Math.floor(Math.random()*1e9));const g=gen(N,R);
+ G={d,daily,...g,V:g.B.map(r=>r.map(()=>0)),NT:g.B.map(r=>r.map(()=>new Set())),sel:null,note:false,t0:performance.now(),over:false,hist:[]};
+ for(let y=1;y<N;y++)for(let x=1;x<N;x++)if(!G.B[y][x]){G.sel=[x,y];break}
+ build();hide('menu');hide('end');$('hL').textContent=daily?'오늘의 퍼즐':['쉬움','보통','어려움'][d]}
+let CS=40;
+function build(){const N=G.N;CS=Math.floor(Math.min((innerWidth-24)/N,(innerHeight-260)/N,64));const bd=$('bd');bd.style.gridTemplateColumns=`repeat(${N},${CS}px)`;bd.style.gridAutoRows=CS+'px';bd.innerHTML='';
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const el=document.createElement('div');el.id=`c${x}_${y}`;
+  if(G.B[y][x]){el.className='k';const h=G.hr.find(r=>r.x===x&&r.y===y),v=G.vr.find(r=>r.x===x&&r.y===y);const fs=Math.round(CS*.3);
+   if(h||v)el.innerHTML=`<svg viewBox="0 0 10 10" preserveAspectRatio="none"><line x1="0" y1="0" x2="10" y2="10" stroke="#2f6f92" stroke-width=".4"/></svg>`+(v?`<b class="dn" style="font-size:${fs}px">${v.sum}</b>`:'')+(h?`<b class="rt" style="font-size:${fs}px">${h.sum}</b>`:'');
+   else el.style.background='#0f2a3c'}
+  else{el.className='w';el.style.fontSize=Math.round(CS*.6)+'px';el.onclick=()=>{ac();G.sel=[x,y];render();tone(500,.03,'triangle',.04)}}
+  bd.appendChild(el)}
+ const pad=$('pad');pad.innerHTML='';for(let i=1;i<=9;i++){const b=document.createElement('button');b.textContent=i;b.onclick=()=>put(i);pad.appendChild(b)}
+ const e=document.createElement('button');e.textContent='⌫';e.onclick=()=>put(0);pad.appendChild(e);
+ const n=document.createElement('button');n.textContent='✏️';n.id='bNote';n.onclick=()=>{G.note=!G.note;render()};pad.appendChild(n);
+ const u=document.createElement('button');u.textContent='↶';u.onclick=undo;pad.appendChild(u);
+ render()}
+function put(v){if(!G||G.over||!G.sel)return;ac();const [x,y]=G.sel;if(G.note&&v){G.V[y][x]=0;const s=G.NT[y][x];s.has(v)?s.delete(v):s.add(v);render();tone(700,.03,'sine',.04);return}
+ G.hist.push([x,y,G.V[y][x],new Set(G.NT[y][x])]);G.V[y][x]=v;G.NT[y][x].clear();tone(v?380+v*40:250,.05,'triangle',.06);
+ // auto-advance in run
+ render();check()}
+function undo(){if(!G||!G.hist.length||G.over)return;const [x,y,v,nt]=G.hist.pop();G.V[y][x]=v;G.NT[y][x]=nt;G.sel=[x,y];render()}
+function runState(r){const vals=r.cells.map(([x,y])=>G.V[y][x]);const filled=vals.every(v=>v);const dup=vals.some((v,i)=>v&&vals.indexOf(v)!==i);const sum=vals.reduce((a,b)=>a+b,0);return {filled,dup,sum,ok:filled&&!dup&&sum===r.sum,over:sum>r.sum||(filled&&sum!==r.sum)}}
+function render(){const N=G.N;const [sx,sy]=G.sel||[-1,-1];const hrS=G.hr.map(runState),vrS=G.vr.map(runState);
+ for(let y=1;y<N;y++)for(let x=1;x<N;x++){if(G.B[y][x])continue;const el=$(`c${x}_${y}`);const h=G.hid[y][x],v=G.vid[y][x];
+  const inSel=G.sel&&((h===G.hid[sy][sx])||(v===G.vid[sy][sx]));
+  const bad=G.V[y][x]&&(hrS[h].dup&&G.hr[h].cells.filter(([a,b])=>G.V[b][a]===G.V[y][x]).length>1||vrS[v].dup&&G.vr[v].cells.filter(([a,b])=>G.V[b][a]===G.V[y][x]).length>1||hrS[h].over||vrS[v].over);
+  el.className='w'+(x===sx&&y===sy?' sel':inSel?' hl':'')+(bad?' bad':'')+(hrS[h].ok&&vrS[v].ok&&!(x===sx&&y===sy)?' okrun':'');
+  if(G.V[y][x])el.textContent=G.V[y][x];else if(G.NT[y][x].size){el.innerHTML='<div class="nt">'+[1,2,3,4,5,6,7,8,9].map(d=>`<span>${G.NT[y][x].has(d)?d:''}</span>`).join('')+'</div>'}else el.textContent=''}
+ const nb=$('bNote');if(nb)nb.classList.toggle('on',G.note);
+ if(G.sel){const h=G.hr[G.hid[sy][sx]],v=G.vr[G.vid[sy][sx]];$('info').textContent=`가로 합 ${h.sum} (${h.cells.length}칸) · 세로 합 ${v.sum} (${v.cells.length}칸)`+combos(h)+''}}
+function combos(r){// show possible digit sets if unique combination
+ const n=r.cells.length,s=r.sum;const res=[];const rec=(st,k,left,acc)=>{if(k===0){if(left===0)res.push(acc.slice());return}for(let d=st;d<=9;d++){if(d>left)break;acc.push(d);rec(d+1,k-1,left-d,acc);acc.pop()}};rec(1,n,s,[]);return res.length===1?` · 가로 숫자는 꼭 {${res[0].join(',')}}`:''}
+function check(){for(const r of G.hr)if(!runState(r).ok)return;for(const r of G.vr)if(!runState(r).ok)return;G.over=true;const sec=Math.round((performance.now()-G.t0)/1000);
+ if(!G.daily){save.done[G.d]++;if(!save.best[G.d]||sec<save.best[G.d])save.best[G.d]=sec}else save.daily=daySeed();wsave();
+ document.querySelectorAll('.w').forEach((el,i)=>{el.style.animationDelay=(i*.015)+'s';el.classList.add('win')});[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.09),i*90));const my=gid;
+ setTimeout(()=>{if(gid!==my)return;$('eP').textContent=`${G.daily?'오늘의 퍼즐':['쉬움','보통','어려움'][G.d]} · ${fmt(sec)}`+(!G.daily&&save.best[G.d]===sec?' · 새 최고 기록!':'');$('eRe').textContent=G.daily?'다른 퍼즐 (보통)':'새 퍼즐';show('end')},1400)}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+setInterval(()=>{if(G&&!G.over)$('hT').textContent=fmt(Math.floor((performance.now()-G.t0)/1000))},500);
+addEventListener('keydown',e=>{if(!G||G.over)return;if(/^Digit[1-9]$/.test(e.code)||/^Numpad[1-9]$/.test(e.code)){put(+e.code.slice(-1))}else if(e.code==='Backspace'||e.code==='Delete'||e.code==='Digit0')put(0);else if(/Arrow/.test(e.code)&&G.sel){e.preventDefault();let [x,y]=G.sel;const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.code];for(let k=0;k<G.N;k++){x+=d[0];y+=d[1];if(x<1||y<1||x>=G.N||y>=G.N)break;if(!G.B[y][x]){G.sel=[x,y];render();break}}}});
+addEventListener('resize',()=>{if(G)build()});
+function show(id){$(id).classList.remove('hide')}function hide(id){$(id).classList.add('hide')}
+document.querySelectorAll('#menu .btn').forEach(b=>b.onclick=()=>{ac();start(+b.dataset.d)});
+$('eRe').onclick=()=>start(G.daily?1:G.d);
+function openMenu(){gid++;$('rec').textContent=`푼 퍼즐 쉬움 ${save.done[0]} · 보통 ${save.done[1]} · 어려움 ${save.done[2]}`+(save.daily===daySeed()?' · 오늘의 퍼즐 완료!':'');show('menu');hide('end')}
+$('menuB').onclick=openMenu;$('eMenu').onclick=openMenu;
+window.__kk={get G(){return G},gen,start,put,runState};
+openMenu();
+</script></body></html>

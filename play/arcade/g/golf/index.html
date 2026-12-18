@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>해저 진주 골프</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#031820;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#021018b0;backdrop-filter:blur(3px);z-index:5;overflow:auto}
+#ov.off{display:none}
+.panel{background:linear-gradient(#124a5a,#062430);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:460px;width:100%;text-align:center;box-shadow:0 20px 50px #000a}
+h1{font:400 clamp(36px,10vw,54px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#9ff0d8);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbd4;margin:8px 0;line-height:1.5}
+.btn{min-height:48px;padding:8px 20px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer}
+.btn.go{background:linear-gradient(#9ff0d8,#3ac0a0);color:#03261f;border:none;box-shadow:0 4px 0 #1a7a64}
+table{width:100%;border-collapse:collapse;margin:10px 0;font:400 15px 'Jua'}
+td,th{border:1px solid #ffffff22;padding:4px 2px}
+th{color:#9cc;font-weight:400}
+.u{color:#7affb0}.o{color:#ff9a8a}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;const rnd=(a,b)=>a+Math.random()*(b-a);const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const SK='pearl_golf_v1';let save;try{save=Object.assign({best:null,holeBest:{},muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={best:null,holeBest:{},muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+// course in 400x640 logical units. walls: rects [x,y,w,h]; sand: rects (slow); cur: currents {x,y,w,h,dx,dy}; bump: round bumpers [x,y,r]; mov: moving blocks {x,y,w,h,ax,ay,sp}
+const HOLES=[
+ {n:'첫 물결',par:2,start:[200,560],cup:[200,110],walls:[],sand:[],cur:[],bump:[],mov:[]},
+ {n:'산호 기둥',par:3,start:[80,560],cup:[320,100],walls:[[0,300,260,24]],sand:[],cur:[],bump:[[300,420,22],[110,190,22]],mov:[]},
+ {n:'모래 웅덩이',par:3,start:[200,580],cup:[200,90],walls:[[60,380,110,20],[230,380,110,20]],sand:[[120,180,160,110]],cur:[],bump:[],mov:[]},
+ {n:'해류 통로',par:3,start:[70,570],cup:[330,90],walls:[[150,200,24,440]],sand:[],cur:[{x:0,y:0,w:150,h:640,dx:0,dy:-120},{x:174,y:0,w:226,h:200,dx:140,dy:0}],bump:[],mov:[]},
+ {n:'움직이는 바위',par:3,start:[200,580],cup:[200,80],walls:[[0,320,120,22],[280,320,120,22]],sand:[],cur:[],bump:[],mov:[{x:150,y:180,w:100,h:22,ax:120,ay:0,sp:1.4}]},
+ {n:'갈지자',par:4,start:[60,590],cup:[340,70],walls:[[0,470,300,22],[100,330,300,22],[0,190,300,22]],sand:[[300,500,100,140]],cur:[],bump:[],mov:[]},
+ {n:'범퍼 숲',par:3,start:[200,590],cup:[200,70],walls:[],sand:[],cur:[],bump:[[120,450,20],[280,450,20],[200,360,24],[110,260,20],[290,260,20],[200,170,22]],mov:[]},
+ {n:'소용돌이',par:4,start:[60,580],cup:[200,320],walls:[[120,220,160,16],[120,420,160,16],[120,236,16,184]],sand:[],cur:[{x:280,y:220,w:120,h:216,dx:0,dy:-90},{x:120,y:120,w:280,h:100,dx:-100,dy:0},{x:0,y:120,w:120,h:340,dx:0,dy:90}],bump:[[340,520,22]],mov:[]},
+ {n:'진주 왕관',par:4,start:[200,600],cup:[200,60],walls:[[0,520,150,20],[250,520,150,20],[90,380,220,20],[0,240,140,20],[260,240,140,20]],sand:[[150,110,100,70]],cur:[{x:150,y:260,w:100,h:120,dx:0,dy:-80}],bump:[[200,460,18]],mov:[{x:150,y:150,w:100,h:18,ax:110,ay:0,sp:1.8}]},
+ {n:'좁은 틈',par:3,start:[200,590],cup:[200,80],walls:[[0,300,180,24],[220,300,180,24]],sand:[],cur:[],bump:[[90,180,20],[310,180,20]],mov:[]},
+ {n:'모래 사막',par:4,start:[60,590],cup:[340,80],walls:[],sand:[[0,200,400,90],[0,380,260,80]],cur:[],bump:[[300,420,22]],mov:[]},
+ {n:'두 갈래 해류',par:3,start:[200,600],cup:[200,70],walls:[[180,180,40,330]],sand:[],cur:[{x:0,y:180,w:180,h:330,dx:0,dy:-110},{x:220,y:180,w:180,h:330,dx:0,dy:110}],bump:[],mov:[]},
+ {n:'바위 시계추',par:3,start:[200,600],cup:[200,70],walls:[],sand:[],cur:[],bump:[],mov:[{x:150,y:470,w:100,h:20,ax:140,ay:0,sp:1.2},{x:150,y:320,w:100,h:20,ax:140,ay:0,sp:-1.6},{x:150,y:170,w:100,h:20,ax:140,ay:0,sp:2}]},
+ {n:'산호 미로',par:4,start:[40,600],cup:[360,60],walls:[[80,460,320,20],[0,340,320,20],[80,220,320,20],[0,100,300,20]],sand:[],cur:[],bump:[],mov:[]},
+ {n:'말미잘 정원',par:3,start:[60,600],cup:[340,70],walls:[[0,150,250,18]],sand:[[260,240,140,100]],cur:[],bump:[[150,520,18],[250,480,18],[100,400,18],[200,380,20],[300,400,18],[140,280,18],[330,190,18]],mov:[]},
+ {n:'역류',par:4,start:[200,600],cup:[200,60],walls:[[0,260,150,20],[250,260,150,20]],sand:[],cur:[{x:150,y:120,w:100,h:300,dx:0,dy:140},{x:0,y:420,w:400,h:60,dx:90,dy:0}],bump:[[60,150,20],[340,150,20]],mov:[]},
+ {n:'섬 한 바퀴',par:4,start:[200,600],cup:[200,190],walls:[[100,240,200,20],[100,240,20,240],[280,240,20,240],[100,460,200,20],[140,120,120,16]],sand:[],cur:[{x:0,y:0,w:100,h:640,dx:0,dy:-80},{x:300,y:0,w:100,h:640,dx:0,dy:-80}],bump:[],mov:[]},
+ {n:'용왕의 진주',par:5,start:[40,610],cup:[360,50],walls:[[0,520,320,18],[80,410,320,18],[0,300,320,18],[80,190,320,18]],sand:[[320,520,80,90],[0,60,120,120]],cur:[{x:0,y:418,w:80,h:102,dx:0,dy:-90},{x:320,y:208,w:80,h:92,dx:0,dy:-90}],bump:[[200,470,16],[200,250,16]],mov:[{x:160,y:100,w:90,h:16,ax:100,ay:0,sp:1.7}]},
+];
+const FW=400,FH=640,BR=8,CR=14;
+let W,H,DPR,S,OX,OY;function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;const top=56;S=Math.min((W-12)/FW,(H-top-12)/FH);OX=(W-FW*S)/2;OY=top+(H-top-FH*S)/2}
+addEventListener('resize',resize);resize();
+let rs=0,rn=9,state='menu',hi=0,hole,ball,strokes=0,card=[],aim=null,T=0,parts=[],sinkT=0,lastSafe=null,banner=null;
+function load(i){hi=i;hole=HOLES[i];ball={x:hole.start[0],y:hole.start[1],vx:0,vy:0,moving:false};lastSafe=[ball.x,ball.y];strokes=0;state='play';banner={s:(i+1)+'번 홀 · '+hole.n+' · 기준 '+hole.par+'타',t:2};closeOv()}
+function newRound(s0,n0){rs=s0;rn=n0;card=[];load(rs)}
+function toL(e){return [(e.clientX-OX)/S,(e.clientY-OY)/S]}
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play'||ball.moving)return;const [x,y]=toL(e);aim={sx:x,sy:y,x,y}});
+addEventListener('pointermove',e=>{if(!aim)return;const [x,y]=toL(e);aim.x=x;aim.y=y});
+addEventListener('pointerup',()=>{if(!aim)return;const dx=aim.sx-aim.x,dy=aim.sy-aim.y;const d=Math.hypot(dx,dy);aim=null;if(d<8)return;const pw=Math.min(d,170)/170;const sp=pw*820;ball.vx=dx/d*sp;ball.vy=dy/d*sp;ball.moving=true;strokes++;lastSafe=[ball.x,ball.y];tone(300+pw*300,.08,'triangle',.06,.7)});
+function rectHit(b,r,rx,ry){// circle vs rect collision response
+ const cx=clamp(b.x,rx,rx+r[2]),cy=clamp(b.y,ry,ry+r[3]);const dx=b.x-cx,dy=b.y-cy;const d2=dx*dx+dy*dy;if(d2>=BR*BR)return false;
+ let nx,ny,d=Math.sqrt(d2);if(d<.001){// center inside
+  const l=b.x-rx,rr=rx+r[2]-b.x,t=b.y-ry,bb=ry+r[3]-b.y;const m=Math.min(l,rr,t,bb);nx=m===l?-1:m===rr?1:0;ny=m===t?-1:m===bb?1:0;d=0}else{nx=dx/d;ny=dy/d}
+ b.x+=nx*(BR-d);b.y+=ny*(BR-d);const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=1.8*vn*nx;b.vy-=1.8*vn*ny}return true}
+function update(dt){T+=dt;for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=200*dt}parts=parts.filter(p=>p.t<p.life);if(banner){banner.t-=dt;if(banner.t<=0)banner=null}
+ if(!hole)return;for(const m of hole.mov){m.cx=m.x+Math.sin(T*m.sp)*m.ax;m.cy=m.y+Math.sin(T*m.sp)*m.ay}
+ if(state==='sink'){sinkT-=dt;if(sinkT<=0)holeDone();return}
+ if(state!=='play'||!ball.moving)return;
+ const steps=4,sdt=dt/steps;
+ for(let s=0;s<steps;s++){
+  let fr=1.1;for(const r of hole.sand)if(ball.x>r[0]&&ball.x<r[0]+r[2]&&ball.y>r[1]&&ball.y<r[1]+r[3])fr=4.2;
+  for(const c of hole.cur)if(ball.x>c.x&&ball.x<c.x+c.w&&ball.y>c.y&&ball.y<c.y+c.h){ball.vx+=c.dx*sdt*1.6;ball.vy+=c.dy*sdt*1.6;fr=Math.min(fr,.8)}
+  const k=Math.exp(-fr*sdt);ball.vx*=k;ball.vy*=k;ball.x+=ball.vx*sdt;ball.y+=ball.vy*sdt;
+  // borders
+  if(ball.x<BR){ball.x=BR;ball.vx=Math.abs(ball.vx)*.8;bonk()}if(ball.x>FW-BR){ball.x=FW-BR;ball.vx=-Math.abs(ball.vx)*.8;bonk()}if(ball.y<BR){ball.y=BR;ball.vy=Math.abs(ball.vy)*.8;bonk()}if(ball.y>FH-BR){ball.y=FH-BR;ball.vy=-Math.abs(ball.vy)*.8;bonk()}
+  for(const w of hole.walls)if(rectHit(ball,w,w[0],w[1]))bonk();
+  for(const m of hole.mov)if(rectHit(ball,[0,0,m.w,m.h],m.cx,m.cy)){bonk();const v=Math.cos(T*m.sp)*m.sp*m.ax;ball.vx+=v*.5}
+  for(const [bx,by,r] of hole.bump){const dx=ball.x-bx,dy=ball.y-by,d=Math.hypot(dx,dy);if(d<r+BR){const nx=dx/d,ny=dy/d;ball.x=bx+nx*(r+BR);ball.y=by+ny*(r+BR);const vn=ball.vx*nx+ball.vy*ny;if(vn<0){ball.vx-=2.2*vn*nx;ball.vy-=2.2*vn*ny}const sp=Math.hypot(ball.vx,ball.vy);if(sp<260){ball.vx=ball.vx/sp*260;ball.vy=ball.vy/sp*260}tone(700,.08,'sine',.06,1.4);for(let i=0;i<6;i++)parts.push({x:bx+nx*r,y:by+ny*r,vx:nx*rnd(40,120),vy:ny*rnd(40,120),t:0,life:.4,c:'#ff9ad5'})}}
+  // cup
+  const cd=Math.hypot(ball.x-hole.cup[0],ball.y-hole.cup[1]);const sp=Math.hypot(ball.vx,ball.vy);
+  if(cd<CR-2&&sp<520){state='sink';sinkT=.9;ball.moving=false;ball.x=hole.cup[0];ball.y=hole.cup[1];tone(523,.15,'triangle',.07);tone(784,.25,'triangle',.06,1,.1);for(let i=0;i<20;i++)parts.push({x:ball.x,y:ball.y,vx:rnd(-120,120),vy:rnd(-200,-40),t:0,life:rnd(.5,1),c:['#4ff0d0','#ffd66b','#fff'][i%3]});return}
+  if(cd<CR+6&&sp<520){// gentle pull
+   ball.vx+=(hole.cup[0]-ball.x)*sdt*14;ball.vy+=(hole.cup[1]-ball.y)*sdt*14}
+ }
+ if(Math.hypot(ball.vx,ball.vy)<6){let inCur=false;for(const c of hole.cur)if(ball.x>c.x&&ball.x<c.x+c.w&&ball.y>c.y&&ball.y<c.y+c.h)inCur=true;if(!inCur){ball.vx=ball.vy=0;ball.moving=false;if(strokes>=hole.par+5){banner={s:'이번 홀은 여기까지',t:1.4};card.push(strokes+1);setTimeout(()=>nextHole(),900);state='wait'}}}
+}
+let bonkT=0;function bonk(){const n=performance.now();if(n-bonkT<60)return;bonkT=n;tone(260,.05,'square',.03)}
+function holeDone(){card.push(strokes);const d=strokes-hole.par;const name=strokes===1?'한 번에 쏙!':d<=-2?'이글!':d===-1?'버디!':d===0?'파':d===1?'보기':'+'+d;banner={s:name,t:1.3,big:1};if(!save.holeBest[hi]||strokes<save.holeBest[hi])save.holeBest[hi]=strokes;persist();
+ if(strokes===1||d<0)[0,4,7,12,16].forEach((n,i)=>tone(523*Math.pow(2,n/12),.2,'triangle',.06,1,i*.08));state='wait';setTimeout(nextHole,1300)}
+function nextHole(){if(state!=='wait')return;if(hi+1<rs+rn)load(hi+1);else finish()}
+function scoreTable(){let out='';for(let s0=rs;s0<rs+rn;s0+=9){const HS=HOLES.slice(s0,s0+9),C=card.slice(s0-rs,s0-rs+9);const tot=C.reduce((a,b)=>a+b,0),par=HS.reduce((a,h)=>a+h.par,0);out+=`<table><tr><th>홀</th>${HS.map((_,i)=>`<th>${s0+i+1}</th>`).join('')}<th>계</th></tr><tr><th>기준</th>${HS.map(h=>`<td>${h.par}</td>`).join('')}<td>${par}</td></tr><tr><th>타수</th>${HS.map((h,i)=>C[i]==null?'<td></td>':`<td class="${C[i]<h.par?'u':C[i]>h.par?'o':''}">${C[i]}</td>`).join('')}<td>${tot}</td></tr></table>`}return out}
+function finish(){state='over';const tot=card.reduce((a,b)=>a+b,0),par=HOLES.slice(rs,rs+rn).reduce((a,h)=>a+h.par,0);const key='r'+rs+'_'+rn;save.bests=save.bests||{};const nb=save.bests[key]==null||tot<save.bests[key];if(nb)save.bests[key]=tot;save.best=save.bests[key];persist();
+ ov(`<h2>${rn}홀 완주!</h2><div style="font:400 36px Jua;color:#ffd66b">${tot}타 <span style="font-size:22px;color:${tot<=par?'#7affb0':'#ff9a8a'}">(${tot-par>=0?'+':''}${tot-par})</span></div>${scoreTable()}${nb?'<p style="color:#7affb0">최고 기록!</p>':`<p>최고 ${save.bests[key]}타</p>`}<button class="btn go" id="a">다시 한 바퀴</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>newRound(rs,rn);$('b').onclick=menu})}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function closeOv(){$('ov').className='off'}
+function menu(){state='menu';hole=HOLES[0];ball={x:200,y:560,vx:0,vy:0};ov(`<h1>해저 진주 골프</h1><p>진주를 뒤로 끌었다 놓아서 조개 구멍에 넣어요. 멀리 끌수록 세게 나가요. 해류는 진주를 밀고, 모래는 느리게 하고, 분홍 말미잘은 튕겨 내요.</p>${(()=>{const b=save.bests||{};const par=(a,n)=>HOLES.slice(a,a+n).reduce((x,h)=>x+h.par,0);const R=[[0,9,'앞 9홀'],[9,9,'뒤 9홀'],[0,18,'18홀 완주']];return R.map(([a,n,l],i)=>`<button class="btn ${i===0?'go':''}" data-r="${a},${n}" style="width:calc(100% - 10px)">${l} <span style="font-size:14px;opacity:.8">기준 ${par(a,n)}타${b['r'+a+'_'+n]!=null?' · 최고 '+b['r'+a+'_'+n]:''}</span></button>`).join('')})()}<button class="btn" id="m">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{ai();const [a,n]=el.dataset.r.split(',').map(Number);newRound(a,n)});$('m').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+// ===== draw =====
+function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#031820';ctx.fillRect(0,0,W,H);if(!hole)return;
+ ctx.save();ctx.translate(OX,OY);ctx.scale(S,S);
+ // seabed felt
+ const g=ctx.createLinearGradient(0,0,0,FH);g.addColorStop(0,'#127a7a');g.addColorStop(1,'#0a5a62');ctx.fillStyle=g;ctx.beginPath();ctx.roundRect?ctx.roundRect(0,0,FW,FH,18):ctx.rect(0,0,FW,FH);ctx.fill();
+ ctx.save();ctx.clip();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(180,255,240,.05)';ctx.lineWidth=6;for(let k=0;k<8;k++){ctx.beginPath();for(let x=0;x<=FW;x+=16)ctx.lineTo(x,k*90+Math.sin(x*.03+T*1.2+k)*10);ctx.stroke()}ctx.restore();
+ ctx.strokeStyle='#e8d8a8';ctx.lineWidth=6;ctx.beginPath();ctx.roundRect?ctx.roundRect(0,0,FW,FH,18):ctx.rect(0,0,FW,FH);ctx.stroke();
+ for(const r of hole.sand){ctx.fillStyle='#d8c08a';ctx.beginPath();ctx.roundRect?ctx.roundRect(r[0],r[1],r[2],r[3],24):ctx.rect(...r);ctx.fill();ctx.fillStyle='rgba(150,120,60,.35)';for(let i=0;i<30;i++)ctx.fillRect(r[0]+((i*37)%r[2]),r[1]+((i*53)%r[3]),2,2)}
+ for(const c of hole.cur){ctx.fillStyle='rgba(120,200,255,.12)';ctx.fillRect(c.x,c.y,c.w,c.h);const a=Math.atan2(c.dy,c.dx);ctx.strokeStyle='rgba(200,240,255,.45)';ctx.lineWidth=2;const sp=Math.hypot(c.dx,c.dy);for(let i=0;i<Math.ceil(c.w*c.h/3500);i++){const px=c.x+((i*71)%c.w),py=c.y+((i*113)%c.h);const off=(T*sp*.4)%40;const x=c.x+(((px-c.x)+Math.cos(a)*off)%c.w+c.w)%c.w,y=c.y+(((py-c.y)+Math.sin(a)*off)%c.h+c.h)%c.h;ctx.beginPath();ctx.moveTo(x-Math.cos(a)*7,y-Math.sin(a)*7);ctx.lineTo(x+Math.cos(a)*7,y+Math.sin(a)*7);ctx.lineTo(x+Math.cos(a+2.5)*4+Math.cos(a)*3,y+Math.sin(a+2.5)*4+Math.sin(a)*3);ctx.stroke()}}
+ // cup: open clam
+ const [cx,cy]=hole.cup;ctx.fillStyle='#e8d0c0';ctx.beginPath();ctx.ellipse(cx,cy-12,22,12,0,Math.PI,TAU);ctx.fill();ctx.fillStyle='#021018';ctx.beginPath();ctx.arc(cx,cy,CR,0,TAU);ctx.fill();ctx.strokeStyle='#f0e0d0';ctx.lineWidth=3;ctx.stroke();
+ ctx.strokeStyle='#ff6b81';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx,cy-44);ctx.stroke();ctx.fillStyle='#ff6b81';ctx.beginPath();ctx.moveTo(cx,cy-44);ctx.lineTo(cx+20+Math.sin(T*3)*3,cy-38);ctx.lineTo(cx,cy-32);ctx.fill();
+ // walls: coral reef bars
+ const wall=(x,y,w,h)=>{ctx.fillStyle='#c0506a';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x+4,y+3,w-8,Math.min(5,h/3));ctx.fillStyle='#ff8aa0';for(let i=0;i<Math.max(w,h)/18;i++){const px=w>h?x+9+i*18:x+w/2,py=w>h?y+h/2:y+9+i*18;ctx.beginPath();ctx.arc(px,py,3,0,TAU);ctx.fill()}};
+ for(const w of hole.walls)wall(...w);for(const m of hole.mov)wall(m.cx,m.cy,m.w,m.h);
+ for(const [bx,by,r] of hole.bump){ctx.fillStyle='#ff9ad5';for(let i=0;i<10;i++){const a=i/10*TAU+Math.sin(T*2)*.1;ctx.beginPath();ctx.ellipse(bx+Math.cos(a)*r*.7,by+Math.sin(a)*r*.7,r*.35,r*.15,a,0,TAU);ctx.fill()}ctx.fillStyle='#ffd0e8';ctx.beginPath();ctx.arc(bx,by,r*.55,0,TAU);ctx.fill()}
+ // start mat
+ ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(hole.start[0],hole.start[1],16,0,TAU);ctx.fill();
+ // aim
+ if(aim&&state==='play'&&!ball.moving){const dx=aim.sx-aim.x,dy=aim.sy-aim.y;const d=Math.min(Math.hypot(dx,dy),170);if(d>8){const ux=dx/Math.hypot(dx,dy),uy=dy/Math.hypot(dx,dy);const pw=d/170;ctx.strokeStyle=`hsl(${120-pw*120},90%,60%)`;ctx.lineWidth=4;ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(ball.x,ball.y);ctx.lineTo(ball.x+ux*d*1.2,ball.y+uy*d*1.2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=`hsl(${120-pw*120},90%,60%)`;ctx.beginPath();ctx.arc(ball.x+ux*d*1.2,ball.y+uy*d*1.2,5,0,TAU);ctx.fill()}}
+ // ball pearl
+ if(state!=='menu'||true){const sh=state==='sink'?Math.max(0,sinkT/.9):1;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(ball.x+2,ball.y+4,BR*sh,BR*.6*sh,0,0,TAU);ctx.fill();const gg=ctx.createRadialGradient(ball.x-3,ball.y-3,1,ball.x,ball.y,BR*sh+.1);gg.addColorStop(0,'#fff');gg.addColorStop(1,'#d8e8f0');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(ball.x,ball.y,BR*sh+.1,0,TAU);ctx.fill()}
+ for(const p of parts){ctx.globalAlpha=Math.max(0,1-p.t/p.life);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,3,0,TAU);ctx.fill()}ctx.globalAlpha=1;
+ if(banner){ctx.globalAlpha=Math.min(1,banner.t*2);ctx.fillStyle='#fff';ctx.font=`400 ${banner.big?44:22}px Jua, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=5;ctx.strokeText(banner.s,FW/2,FH*.45);ctx.fillText(banner.s,FW/2,FH*.45);ctx.globalAlpha=1}
+ ctx.restore();
+ if(state!=='menu'){ctx.font="400 20px Jua, sans-serif";ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#cfe';ctx.fillText((hi+1)+'번 홀 · '+hole.n,OX+4,28);ctx.textAlign='right';ctx.fillStyle='#ffd66b';ctx.fillText(strokes+'타 (기준 '+hole.par+') · 합계 '+(card.reduce((a,b)=>a+b,0)+strokes),OX+FW*S-4,28)}}
+let lt=performance.now();function frame(now){const dt=Math.min(.033,(now-lt)/1000);lt=now;update(dt);draw();requestAnimationFrame(frame)}
+window.__gf={get state(){return state},get ball(){return ball},get hole(){return hole},get hi(){return hi},get card(){return card},get strokes(){return strokes},newRound,load,get rs(){return rs},step:(n,dt)=>{for(let i=0;i<n;i++)update(dt)},shoot:(dx,dy,pw)=>{const d=Math.hypot(dx,dy);const sp=pw*820;ball.vx=dx/d*sp;ball.vy=dy/d*sp;ball.moving=true;strokes++}};
+menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

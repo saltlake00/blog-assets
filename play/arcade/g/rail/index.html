@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>해저 기차 선로 잇기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b3550;color:#eaf6ff;font-family:'Gowun Dodum',sans-serif;touch-action:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#top{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;z-index:2;pointer-events:none}
+.pill{font-family:Jua;background:#0b3a55cc;border-radius:14px;padding:5px 10px;font-size:15px}.sp{flex:1}
+button{font-family:Jua;border:0;border-radius:12px;background:#d9822b;color:#fff;font-size:15px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 #94541a;pointer-events:auto}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #94541a}
+#bot{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;justify-content:center;z-index:2;pointer-events:none}
+#msg{position:absolute;left:10px;right:10px;text-align:center;font-size:14px;z-index:2;pointer-events:none}
+.ov{position:absolute;inset:0;background:#021520cc;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}.ov.on{display:flex}
+.card{background:linear-gradient(#12506e,#0b3550);border:2px solid #f0b060;border-radius:18px;padding:18px;max-width:460px;width:100%;text-align:center;box-shadow:0 10px 30px #0008;max-height:100%;overflow:auto}
+.card h1,.card h2{font-family:Jua;font-weight:normal;margin:0 0 8px;color:#ffe9a8}.card h1{font-size:25px}.card h2{font-size:23px}
+.card p{margin:6px 0;line-height:1.5;font-size:14px}.small{font-size:13px;opacity:.85}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
+#grid button{padding:7px 2px;font-size:16px;line-height:1.1}#grid button small{display:block;font-size:10px;font-family:'Gowun Dodum';margin-top:2px}
+#grid button.lock{background:#4a5a6a;box-shadow:0 3px 0 #2a3a4a;opacity:.7}#grid .wide{grid-column:span 6;background:#2e9a8a;box-shadow:0 3px 0 #1d6b60}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="top"><span class="pill" id="pLv">-</span><span class="pill" id="pT">-</span><span class="sp"></span><button id="bMenu">단계</button><button id="bSnd">🔊</button></div>
+<div id="msg"></div>
+<div id="bot"><button id="bUndo">↩️ 되돌리기</button><button id="bClr">🧹 지우기</button><button id="bHint">💡 힌트</button></div>
+<div class="ov on" id="ovMenu"><div class="card"><h1>🚂 해저 기차 선로 잇기</h1>
+<p>바닷속 잠수함 기차가 출발역(왼쪽 화살표)에서 도착역(아래쪽 화살표)까지 갈 수 있게 선로를 이어 주세요!</p>
+<p class="small">칸 끝 숫자는 그 가로줄·세로줄에 선로가 놓인 칸 수예요. 선로는 한 줄로 이어지고, 갈라지거나 고리가 생기면 안 돼요. 칸에서 칸으로 끌어서 선로를 놓고, 다시 끌면 지워져요. 빈칸을 누르면 ✖ 표시를 할 수 있어요.</p>
+<div id="grid"></div><div class="small" id="sum"></div></div></div>
+<div class="ov" id="ovWin"><div class="card"><h2>칙칙폭폭! 선로 완성!</h2><p id="wS" style="font-size:30px;margin:4px"></p><p id="wM"></p>
+<div class="row"><button id="bNext">다음 선로</button><button id="bM2">단계 고르기</button></div></div></div>
+<script>
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const DR=[-1,0,1,0],DC=[0,1,0,-1];
+function walk(n,r){const L=Math.floor(n*n*.42),M=Math.floor(n*n*.7);for(let t=0;t<5000;t++){const sr=1+(r()*(n-2)|0);let cur=sr*n,vis=new Uint8Array(n*n);vis[cur]=1;const path=[cur];
+  while(path.length<M){const cr=cur/n|0,cc=cur%n;if(path.length>=L&&cr===n-1&&r()<.5)return{path,sr};const opts=[];for(let d=0;d<4;d++){const nr=cr+DR[d],nc=cc+DC[d];if(nr<0||nc<0||nr>=n||nc>=n)continue;const v=nr*n+nc;if(vis[v])continue;
+    // avoid touching path (keeps loops wide): count visited neighbors of v other than cur
+    let adj=0;for(let e=0;e<4;e++){const ar=nr+DR[e],acx=nc+DC[e];if(ar<0||acx<0||ar>=n||acx>=n)continue;const a=ar*n+acx;if(a!==cur&&vis[a])adj++}if(adj>0&&r()<.85)continue;opts.push(v)}
+   if(!opts.length)break;cur=opts[r()*opts.length|0];vis[cur]=1;path.push(cur)}
+  const last=path[path.length-1];if(path.length>=L&&(last/n|0)===n-1)return{path,sr}}return null}
+function dirTo(n,a,b){const ar=a/n|0,ac=a%n,br=b/n|0,bc=b%n;for(let d=0;d<4;d++)if(ar+DR[d]===br&&ac+DC[d]===bc)return d;return -1}
+function pieces(n,path){const P=new Map();path.forEach((c,i)=>{const a=i===0?3:dirTo(n,c,path[i-1]),b=i===path.length-1?2:dirTo(n,c,path[i+1]);P.set(c,[a,b])});return P}
+function solve(n,rows,cols,start,end,giv,lim,nodeLim){const vis=new Uint8Array(n*n),rc=new Array(n).fill(0),cc=new Array(n).fill(0);const total=rows.reduce((a,b)=>a+b,0);let cnt=0,sol=null,nodes=0,len=0;const path=[];
+ const givArr=[...giv.keys()];
+ function reachOK(head){// flood from head through allowed cells
+  const seen=new Uint8Array(n*n);const st=[head];seen[head]=1;const rr=new Uint8Array(n),cr=new Uint8Array(n);let gotEnd=false;
+  while(st.length){const u=st.pop();const ur=u/n|0,uc=u%n;rr[ur]=1;cr[uc]=1;if(u===end)gotEnd=true;for(let d=0;d<4;d++){const nr=ur+DR[d],nc=uc+DC[d];if(nr<0||nc<0||nr>=n||nc>=n)continue;const v=nr*n+nc;if(seen[v]||vis[v])continue;if(rc[nr]>=rows[nr]||cc[nc]>=cols[nc])continue;seen[v]=1;st.push(v)}}
+  if(!gotEnd)return false;for(let i=0;i<n;i++){if(rc[i]<rows[i]&&!rr[i])return false;if(cc[i]<cols[i]&&!cr[i])return false}for(const g of givArr)if(!vis[g]&&!seen[g])return false;return true}
+ function rec(head,entry){if(cnt>=lim||nodes>nodeLim)return;nodes++;
+  if(head===end){if(entry===2)return;const gp=giv.get(end);if(gp&&!(gp.includes(entry)&&gp.includes(2)))return;if(len!==total)return;for(let i=0;i<n;i++)if(rc[i]!==rows[i]||cc[i]!==cols[i])return;for(const g of givArr)if(!vis[g])return;cnt++;if(!sol)sol=path.slice();return}
+  const gp=giv.get(head);const hr=head/n|0,hc=head%n;
+  if(total-len<Math.abs((end/n|0)-hr)+Math.abs(end%n-hc))return;
+  for(let d=0;d<4;d++){if(d===entry)continue;if(gp&&!(gp.includes(entry)&&gp.includes(d)))continue;const nr=hr+DR[d],nc=hc+DC[d];if(nr<0||nc<0||nr>=n||nc>=n)continue;const v=nr*n+nc;if(vis[v])continue;if(rc[nr]>=rows[nr]||cc[nc]>=cols[nc])continue;
+   const g2=giv.get(v);const back=(d+2)%4;if(g2&&!g2.includes(back))continue;
+   vis[v]=1;rc[nr]++;cc[nc]++;len++;path.push(v);if(reachOK(v)||v===end)rec(v,back);path.pop();vis[v]=0;rc[nr]--;cc[nc]--;len--;if(cnt>=lim)return}}
+ const sr=start/n|0,sc=start%n;vis[start]=1;rc[sr]++;cc[sc]++;len=1;path.push(start);rec(start,3);return{cnt,sol,nodes,timeout:nodes>nodeLim}}
+function gen(n,seed){const r=mul(seed);for(let att=0;att<60;att++){const w=walk(n,r);if(!w)continue;const path=w.path,P=pieces(n,path);const rows=new Array(n).fill(0),cols=new Array(n).fill(0);for(const c of path){rows[c/n|0]++;cols[c%n]++}
+  const start=path[0],end=path[path.length-1];const giv=new Map([[start,P.get(start)],[end,P.get(end)]]);const solSet=new Set(path);
+  for(let k=0;k<14;k++){const res=solve(n,rows,cols,start,end,giv,2,250000);if(!res.timeout&&res.cnt===1)return{n,rows,cols,path,giv:[...giv.entries()],start,end,att};
+   let cand;if(res.cnt>=2&&!res.timeout){// alt solution: find cell of path not in alt... use second solution? we only have first; re-run to get distinct: pick sol cell where pieces differ from found alt
+     const alt=res.sol;const altSet=new Set(alt);const altP=pieces(n,alt);cand=path.filter(c=>!giv.has(c)&&(!altSet.has(c)||altP.get(c).sort().join()!==P.get(c).slice().sort().join()));if(!cand.length)cand=path.filter(c=>!giv.has(c))}else cand=path.filter(c=>!giv.has(c));
+   const c=cand[r()*cand.length|0];giv.set(c,P.get(c))}}return null}
+
+
+const LV=[{"n":6,"r":[0,0,4,4,4,3],"c":[2,2,1,4,2,4],"p":[12,18,19,25,26,27,21,15,16,17,23,29,35,34,33],"g":[[12,[3,2]],[33,[1,2]]]},{"n":6,"r":[5,3,3,3,3,5],"c":[3,5,3,3,4,4],"p":[18,19,13,7,6,0,1,2,3,4,10,16,17,23,29,35,34,33,27,26,32,31],"g":[[18,[3,1]],[31,[1,2]]]},{"n":6,"r":[4,3,3,5,2,2],"c":[3,5,3,2,3,3],"p":[18,12,13,7,1,2,3,4,10,11,17,23,22,21,20,26,25,31,30],"g":[[18,[3,0]],[30,[1,2]]]},{"n":6,"r":[3,3,5,2,1,3],"c":[1,1,2,5,4,4],"p":[12,13,14,8,9,3,4,5,11,17,16,22,21,27,33,34,35],"g":[[12,[3,1]],[35,[3,2]]]},{"n":6,"r":[6,2,2,1,1,6],"c":[4,2,2,2,2,6],"p":[12,6,0,1,2,3,4,5,11,17,23,29,35,34,33,32,31,30],"g":[[12,[3,0]],[30,[1,2]]]},{"n":6,"r":[4,3,2,2,1,3],"c":[3,2,2,5,3,0],"p":[12,6,0,1,2,3,9,10,16,22,21,27,33,32,31],"g":[[12,[3,0]],[31,[1,2]]]},{"n":6,"r":[3,3,3,2,1,4],"c":[2,5,4,4,1,0],"p":[12,6,7,1,2,3,9,15,14,20,19,25,31,32,33,34],"g":[[12,[3,0]],[34,[3,2]]]},{"n":6,"r":[4,3,3,1,1,3],"c":[3,1,1,3,3,4],"p":[12,6,0,1,2,3,9,10,16,17,23,29,35,34,33],"g":[[12,[3,0]],[33,[1,2]]]},{"n":8,"r":[3,5,2,4,5,2,2,3],"c":[6,3,5,4,4,4,0,0],"p":[48,40,32,33,25,24,16,8,9,10,11,3,4,5,13,21,29,28,36,35,34,42,50,58,59,60],"g":[[48,[3,0]],[60,[3,2]]]},{"n":8,"r":[5,2,3,2,7,2,4,1],"c":[3,2,6,3,3,2,4,3],"p":[32,33,34,26,18,10,2,3,4,5,6,14,22,23,31,39,38,37,36,44,43,51,50,49,48,56],"g":[[32,[3,1]],[56,[0,2]]]},{"n":8,"r":[3,3,4,4,2,4,4,2],"c":[2,1,2,5,4,3,6,3],"p":[16,24,25,26,18,19,11,12,4,5,6,14,22,30,38,39,47,55,54,53,45,44,43,51,59,60],"g":[[16,[3,2]],[60,[3,2]],[14,[0,2]]]},{"n":8,"r":[3,2,3,6,2,2,3,6],"c":[4,2,2,5,2,4,4,4],"p":[48,40,32,24,25,26,27,19,11,3,4,5,13,21,22,30,31,39,47,55,54,62,61,60,59,58,57],"g":[[48,[3,0]],[57,[1,2]]]},{"n":8,"r":[2,4,3,4,4,6,1,4],"c":[2,1,3,3,5,7,2,5],"p":[32,40,41,42,34,35,27,28,29,21,20,12,4,5,13,14,15,23,31,39,47,46,45,53,61,60,59,58],"g":[[32,[3,2]],[58,[1,2]]]},{"n":8,"r":[7,4,5,6,4,3,4,4],"c":[7,4,7,2,4,6,3,4],"p":[8,0,1,2,10,18,17,16,24,32,40,48,49,57,58,50,42,34,35,27,28,20,12,4,5,6,7,15,23,31,30,29,37,45,53,61,62],"g":[[8,[3,0]],[62,[3,2]]]},{"n":8,"r":[6,4,2,3,5,5,1,1],"c":[6,3,3,3,2,3,3,4],"p":[24,16,8,9,10,2,3,4,5,6,7,15,23,31,30,38,37,45,44,43,35,34,33,41,40,48,56],"g":[[24,[3,0]],[56,[0,2]]]},{"n":8,"r":[6,6,4,3,2,3,1,1],"c":[5,2,1,2,2,3,4,7],"p":[40,32,24,16,8,9,1,2,3,11,12,20,21,13,5,6,7,15,23,31,30,38,46,47,55,63],"g":[[40,[3,0]],[63,[0,2]]]},{"n":10,"r":[3,4,3,3,3,7,6,5,6,4],"c":[2,5,6,5,5,4,4,3,6,4],"p":[70,80,81,91,92,82,83,84,74,75,65,66,56,55,54,53,63,62,61,51,41,42,32,22,23,13,14,4,5,6,16,17,27,37,38,48,58,59,69,79,78,88,98,99],"g":[[70,[3,2]],[99,[3,2]],[84,[3,0]],[42,[3,0]]]},{"n":10,"r":[4,2,4,4,6,5,4,4,4,5],"c":[3,3,7,4,5,6,5,6,3,0],"p":[50,40,30,31,21,22,23,13,3,4,5,6,16,26,36,37,47,57,58,68,78,77,87,97,96,95,85,84,74,64,65,55,45,44,43,42,52,62,72,82,92,91],"g":[[50,[3,0]],[91,[1,2]],[78,[0,3]]]},{"n":10,"r":[3,5,6,2,2,5,3,7,5,4],"c":[3,2,4,6,4,3,3,5,6,6],"p":[80,70,60,61,51,52,53,43,33,23,13,14,15,25,26,27,17,7,8,9,19,29,28,38,48,58,59,69,79,78,77,87,86,96,95,94,84,74,73,72,82,92],"g":[[80,[3,0]],[92,[0,2]],[8,[3,1]],[53,[3,0]],[9,[3,2]],[26,[3,1]]]},{"n":10,"r":[9,3,5,1,3,5,9,1,3,4],"c":[6,4,5,3,3,3,5,4,5,5],"p":[20,10,11,1,2,3,4,5,6,7,8,9,19,29,28,27,26,36,46,47,48,58,59,69,68,67,66,65,64,63,62,52,51,50,60,70,80,81,82,92,93,94,95],"g":[[20,[3,0]],[95,[3,2]]]},{"n":10,"r":[3,6,2,5,3,6,2,7,6,7],"c":[6,3,5,4,4,2,6,8,5,4],"p":[30,40,50,51,52,42,32,33,23,13,14,15,16,6,7,8,18,17,27,37,36,46,56,57,58,68,69,79,89,99,98,97,87,77,76,75,74,84,94,93,92,82,81,71,70,80,90],"g":[[30,[3,2]],[90,[0,2]]]},{"n":10,"r":[9,5,5,5,4,2,6,3,4,3],"c":[4,4,7,1,4,5,6,5,4,6],"p":[80,81,82,72,62,52,42,32,31,30,20,10,11,1,2,3,4,5,15,16,6,7,8,9,19,29,28,27,26,36,37,47,48,49,59,69,68,67,66,65,75,74,84,94,95,96],"g":[[80,[3,1]],[96,[3,2]]]},{"n":10,"r":[4,5,7,4,3,4,3,5,2,5],"c":[1,3,1,7,5,2,7,3,6,7],"p":[20,21,11,1,2,3,4,14,24,23,33,43,53,63,73,74,75,76,66,56,46,36,26,27,17,18,19,29,39,38,48,58,59,69,79,89,88,98,97,96,95,94],"g":[[20,[3,1]],[94,[1,2]]]},{"n":10,"r":[4,2,4,3,4,2,4,4,7,8],"c":[3,1,1,4,7,7,2,6,7,4],"p":[70,80,90,91,92,93,83,84,74,75,65,64,54,44,43,33,34,24,25,15,5,6,7,8,18,28,27,37,47,48,58,68,69,79,89,99,98,97,87,86,85,95],"g":[[70,[3,2]],[95,[0,2]],[27,[1,2]],[5,[2,1]],[43,[1,0]]]}];
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+let AC=null,mute=localStorage.getItem('rl_mute')==='1';
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function tone(f,d=.12,ty='sine',v=.1,dl=0){if(mute||!AC||window.__rlSilent)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+$('bSnd').onclick=()=>{mute=!mute;localStorage.setItem('rl_mute',mute?'1':'0');$('bSnd').textContent=mute?'🔇':'🔊';ac()};$('bSnd').textContent=mute?'🔇':'🔊';
+let SV={};try{SV=JSON.parse(localStorage.getItem('rl_v1'))||{}}catch(e){}SV.lv=SV.lv||{};SV.daily=SV.daily||{};
+let Q=null,E=new Set(),X=new Set(),giv=new Map(),solE=new Set(),hist=[],cur=0,isDaily=false,state='menu',t0=0,hints=0,T=0,train=null,gid=0;
+function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+const ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+function nb(a,d){const n=Q.n,r=(a/n|0)+DR[d],c=a%n+DC[d];if(r<0||c<0||r>=n||c>=n)return -1;return r*n+c}
+function load(q){Q=q;giv=new Map(q.g.map(([k,v])=>[k,v]));E=new Set();X=new Set();solE=new Set();for(let i=0;i+1<q.p.length;i++)solE.add(ek(q.p[i],q.p[i+1]));
+ for(const[c,ds]of giv)for(const d of ds){const m=nb(c,d);if(m>=0)E.add(ek(c,m))}}
+function start(i,daily){gid++;isDaily=!!daily;cur=i||0;if(daily){const g=gen(8,today());load({n:8,r:g.rows,c:g.cols,p:g.path,g:g.giv})}else load(LV[cur]);hist=[];hints=0;t0=performance.now();state='play';train=null;
+ $('ovMenu').classList.remove('on');$('ovWin').classList.remove('on');$('pLv').textContent=daily?'오늘의 선로':`${cur+1}단계 · ${Q.n}×${Q.n}`;resize();msg('');tone(392,.15,'triangle');tone(587,.2,'triangle',.1,.12)}
+function msg(s){$('msg').textContent=s}
+function deg(c){let k=0;for(let d=0;d<4;d++){const m=nb(c,d);if(m>=0&&E.has(ek(c,m)))k++}if(c===Q.p[0])k++;if(c===Q.p[Q.p.length-1])k++;return k}
+function locked(a,b){const ga=giv.get(a),gb=giv.get(b);const d=dirTo(Q.n,a,b);return (ga&&ga.includes(d))||(gb&&gb.includes((d+2)%4))}
+function toggle(a,b,rec=true){if(state!=='play')return false;const k=ek(a,b);if(E.has(k)){if(locked(a,b))return false;E.delete(k);if(rec)hist.push(['e',k,1]);tone(300,.05,'triangle',.05);return true}
+ if(deg(a)>=2||deg(b)>=2||giv.has(a)&&!giv.get(a).includes(dirTo(Q.n,a,b))||giv.has(b)&&!giv.get(b).includes(dirTo(Q.n,b,a))){tone(150,.08,'square',.04);return false}
+ E.add(k);X.delete(a);X.delete(b);if(rec)hist.push(['e',k,0]);tone(520+((a+b)%7)*40,.06,'triangle',.06);check();return true}
+function cellsUsed(){const s=new Set();for(const k of E){const[a,b]=k.split('-').map(Number);s.add(a);s.add(b)}s.add(Q.p[0]);s.add(Q.p[Q.p.length-1]);return s}
+function counts(){const n=Q.n,R=new Array(n).fill(0),C=new Array(n).fill(0);for(const c of cellsUsed()){R[c/n|0]++;C[c%n]++}return{R,C}}
+function check(){if(E.size!==solE.size)return;for(const k of solE)if(!E.has(k))return;win()}
+function win(){state='won';const sec=Math.round((performance.now()-t0)/1000),st=hints===0?3:hints<=2?2:1;if(isDaily)SV.daily[today()]=Math.max(SV.daily[today()]||0,st);else if(st>(SV.lv[cur]||0))SV.lv[cur]=st;localStorage.setItem('rl_v1',JSON.stringify(SV));
+ train={t:0};[392,523,659,784].forEach((f,i)=>tone(f,.3,'square',.05,i*.12));const g=gid;
+ setTimeout(()=>{if(g!==gid)return;$('wS').textContent='⭐'.repeat(st)+'☆'.repeat(3-st);$('wM').textContent=`${Math.floor(sec/60)}분 ${sec%60}초 · 힌트 ${hints}번`+(st<3?' · 힌트 없이 풀면 별 셋':'');$('bNext').style.display=!isDaily&&cur<LV.length-1?'':'none';$('ovWin').classList.add('on')},Q.p.length*120+900)}
+function undo(){const h=hist.pop();if(!h||state!=='play')return;if(h[0]==='e'){if(h[2])E.add(h[1]);else E.delete(h[1])}else if(h[0]==='x'){if(h[2])X.add(h[1]);else X.delete(h[1])}else if(h[0]==='set'){E=new Set(h[1]);X=new Set(h[2])}tone(400,.06)}
+function hint(){if(state!=='play')return;const p=Q.p;let idx=-1;for(let i=0;i+1<p.length;i++)if(!E.has(ek(p[i],p[i+1]))){idx=i;break}
+ hist.push(['set',[...E],[...X]]);// remove wrong edges first
+ const wrong=[...E].filter(k=>!solE.has(k));if(wrong.length){for(const k of wrong)E.delete(k);hints++;msg(`틀린 선로 ${wrong.length}개를 걷어냈어요`);tone(660,.1);return}
+ if(idx<0)return;const a=p[idx],b=p[idx+1];E.add(ek(a,b));X.delete(a);X.delete(b);hints++;flashC=[a,b];msg('💡 선로 한 칸을 놓아 줬어요');tone(880,.1);tone(1320,.15,'sine',.08,.08);check()}
+let flashC=null;
+// ---- render
+let W=0,H=0,DPR=1,CS=40,OX=0,OY=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;const tp=$('top').offsetHeight+30,bt=$('bot').offsetHeight+8;const n=Q?Q.n:8;CS=Math.floor(Math.min((W-50)/(n+1),(H-tp-bt-30)/(n+1.2),62));OX=(W-CS*n)/2-CS*.3;OY=tp+CS*.9+(H-tp-bt-CS*(n+1.2))/2;$('msg').style.top=(tp-24)+'px'}
+function cxy(c){return[OX+(c%Q.n+.5)*CS,OY+((c/Q.n|0)+.5)*CS]}
+function frame(now){const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;T+=dt;
+ cx.setTransform(DPR,0,0,DPR,0,0);const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a6f95');g.addColorStop(1,'#062338');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='#ffffff14';for(let i=0;i<40;i++){const x=(i*173)%W,y=(H-(i*91+T*12*(1+i%3))%H);cx.beginPath();cx.arc(x,y,1.5+(i%3),0,7);cx.fill()}
+ if(Q&&state!=='menu'){const n=Q.n,{R,C}=counts(),used=cellsUsed();if(state==='play')$('pT').textContent=`⏱ ${Math.floor((performance.now()-t0)/1000)}초`;
+  for(let i=0;i<n*n;i++){const[x,y]=cxy(i);cx.fillStyle=((i%n)+(i/n|0))%2?'#d9c79a':'#e3d2a6';cx.fillRect(x-CS/2,y-CS/2,CS,CS);if(X.has(i)){cx.strokeStyle='#8a6a4a';cx.lineWidth=2;const m=CS*.3;cx.beginPath();cx.moveTo(x-m,y-m);cx.lineTo(x+m,y+m);cx.moveTo(x+m,y-m);cx.lineTo(x-m,y+m);cx.stroke()}
+   if(giv.has(i)){cx.fillStyle='#00000018';cx.fillRect(x-CS/2,y-CS/2,CS,CS)}if(flashC&&flashC.includes(i)&&Math.floor(T*4)%2){cx.strokeStyle='#ffd76a';cx.lineWidth=3;cx.strokeRect(x-CS/2+2,y-CS/2+2,CS-4,CS-4)}}
+  cx.strokeStyle='#00000022';cx.lineWidth=1;for(let i=0;i<=n;i++){cx.beginPath();cx.moveTo(OX+i*CS,OY);cx.lineTo(OX+i*CS,OY+n*CS);cx.moveTo(OX,OY+i*CS);cx.lineTo(OX+n*CS,OY+i*CS);cx.stroke()}
+  // track drawing: per cell segments from center to edges
+  const segs=c=>{const o=[];for(let d=0;d<4;d++){const m=nb(c,d);if(m>=0&&E.has(ek(c,m)))o.push(d)}if(c===Q.p[0])o.push(3);if(c===Q.p[Q.p.length-1])o.push(2);return o};
+  for(const c of used){const s=segs(c);const[x,y]=cxy(c);const gv=giv.has(c);
+   const line=(w,col)=>{cx.strokeStyle=col;cx.lineWidth=w;cx.lineCap='round';if(s.length===2&&(s[0]+2)%4!==s[1]){const[a,b]=s;const ax=x+DC[a]*CS/2,ay=y+DR[a]*CS/2,bx=x+DC[b]*CS/2,by=y+DR[b]*CS/2;cx.beginPath();cx.moveTo(ax,ay);cx.quadraticCurveTo(x,y,bx,by);cx.stroke()}else for(const d of s){cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+DC[d]*CS/2,y+DR[d]*CS/2);cx.stroke()}};
+   line(CS*.34,gv?'#5a4030':'#7a5a40');line(CS*.18,gv?'#c0c8d0':'#dfe6ec');cx.setLineDash([2,CS*.18]);line(CS*.3,'#7a5a40');cx.setLineDash([]);line(CS*.06,gv?'#c0c8d0':'#dfe6ec')}
+  // clues
+  cx.font=`${Math.max(12,CS*.38)}px Jua`;cx.textAlign='center';cx.textBaseline='middle';
+  for(let i=0;i<n;i++){cx.fillStyle=C[i]===Q.c[i]?'#7fe0a0':C[i]>Q.c[i]?'#ff6b6b':'#fff';cx.fillText(Q.c[i],OX+(i+.5)*CS,OY-CS*.45);cx.fillStyle=R[i]===Q.r[i]?'#7fe0a0':R[i]>Q.r[i]?'#ff6b6b':'#fff';cx.fillText(Q.r[i],OX+n*CS+CS*.45,OY+(i+.5)*CS)}
+  // stations
+  const s0=Q.p[0],e0=Q.p[Q.p.length-1];{const[x,y]=cxy(s0);cx.fillStyle='#ff8a3a';cx.beginPath();cx.moveTo(x-CS*.5,y-CS*.3);cx.lineTo(x-CS*.5,y+CS*.3);cx.lineTo(x-CS*.5-CS*.35,y);cx.fill();cx.font=`${Math.max(10,CS*.25)}px Jua`;cx.fillStyle='#fff';cx.fillText('출발',x-CS*.75,y-CS*.45)}
+  {const[x,y]=cxy(e0);cx.fillStyle='#3ecf8e';cx.beginPath();cx.moveTo(x-CS*.3,y+CS*.5);cx.lineTo(x+CS*.3,y+CS*.5);cx.lineTo(x,y+CS*.85);cx.fill();cx.fillStyle='#fff';cx.fillText('도착',x,y+CS*1.05)}
+  // train
+  if(train){train.t+=dt*8;const k=Math.min(Q.p.length-1,train.t),i=Math.floor(k),f=k-i;const a=cxy(Q.p[i]),b=cxy(Q.p[Math.min(Q.p.length-1,i+1)]);const x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+   cx.save();cx.translate(x,y);cx.rotate(ang);cx.fillStyle='#ffd54a';cx.beginPath();cx.ellipse(0,0,CS*.42,CS*.24,0,0,7);cx.fill();cx.fillStyle='#4fc3f7';cx.beginPath();cx.arc(CS*.12,-CS*.02,CS*.09,0,7);cx.fill();cx.fillStyle='#ffb300';cx.fillRect(-CS*.12,-CS*.36,CS*.14,CS*.14);cx.restore();
+   if(Math.random()<.3){bub.push({x,y,t:1})}}
+  bub=bub.filter(b=>(b.t-=dt)>0);for(const b of bub){cx.strokeStyle=`rgba(255,255,255,${b.t})`;cx.lineWidth=1.5;cx.beginPath();cx.arc(b.x,b.y-(1-b.t)*25,3,0,7);cx.stroke()}}
+ requestAnimationFrame(frame)}
+let bub=[];
+// input
+let drag=null;function at(e){const c=Math.floor((e.clientX-OX)/CS),r=Math.floor((e.clientY-OY)/CS);if(!Q||c<0||r<0||c>=Q.n||r>=Q.n)return -1;return r*Q.n+c}
+cv.addEventListener('pointerdown',e=>{ac();if(state!=='play')return;const i=at(e);if(i<0)return;drag={last:i,moved:false,start:i};cv.setPointerCapture(e.pointerId);flashC=null});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const i=at(e);if(i<0||i===drag.last)return;const d=dirTo(Q.n,drag.last,i);if(d<0){drag.last=i;return}toggle(drag.last,i);drag.moved=true;drag.last=i});
+cv.addEventListener('pointerup',e=>{if(!drag)return;const i=drag.start;if(!drag.moved&&state==='play'){if(deg(i)>0&&!giv.has(i)){const ks=[...E].filter(k=>k.split('-').map(Number).includes(i)&&!locked(...k.split('-').map(Number)));if(ks.length){hist.push(['set',[...E],[...X]]);ks.forEach(k=>E.delete(k));tone(250,.08,'triangle',.05)}}else if(!giv.has(i)&&deg(i)===0){if(X.has(i)){X.delete(i);hist.push(['x',i,1])}else{X.add(i);hist.push(['x',i,0])}tone(350,.04,'triangle',.04)}}drag=null});
+$('bUndo').onclick=undo;$('bClr').onclick=()=>{if(state!=='play')return;hist.push(['set',[...E],[...X]]);load(Q);hist.length&&0;tone(200,.15,'triangle')};$('bHint').onclick=()=>{ac();hint()};
+addEventListener('keydown',e=>{if(e.key==='z'&&(e.ctrlKey||e.metaKey))undo()});
+function menu(){gid++;state='menu';$('ovWin').classList.remove('on');const gd=$('grid');gd.innerHTML='';let tot=0;LV.forEach((l,i)=>{const r=SV.lv[i]||0;tot+=r;const lock=i>0&&!SV.lv[i-1]&&!SV.lv[i];const b=document.createElement('button');b.innerHTML=(i+1)+'<small>'+(lock?'🔒':r?'⭐'.repeat(r):l.n+'×'+l.n)+'</small>';if(lock)b.className='lock';else b.onclick=()=>{ac();start(i)};gd.appendChild(b)});
+ const d=document.createElement('button');d.className='wide';const dd=SV.daily[today()];d.innerHTML=`📅 오늘의 선로 <small>${dd?'⭐'.repeat(dd)+' 오늘 완성':'매일 새로운 8×8 선로'}</small>`;d.onclick=()=>{ac();start(0,true)};gd.appendChild(d);$('sum').textContent=`모은 별 ${tot} / ${LV.length*3}`;$('ovMenu').classList.add('on')}
+$('bMenu').onclick=()=>{ac();menu()};$('bM2').onclick=menu;$('bNext').onclick=()=>start(cur+1);
+addEventListener('resize',resize);resize();menu();requestAnimationFrame(frame);
+window.__rl={start,LV,solve,gen,get Q(){return Q},get E(){return E},toggle,get state(){return state},hint,counts,cxy,get CS(){return CS}};
+</script></body></html>

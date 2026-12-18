@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>바다 낱말 그물</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#06243a;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101898;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 50px #000a}
+h1{font:400 clamp(36px,10vw,54px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#8fe0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#9fe8ff,#3ab0e0);color:#032030;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const WORDS=['고래','상어','문어','오징어','해파리','불가사리','성게','말미잘','산호','미역','다시마','조개','진주','소라','꽃게','새우','가재','해마','거북','물개','펭귄','갈매기','등대','파도','물결','모래','바위','해변','섬','항구','배','돛단배','잠수함','닻','그물','낚시','낚싯대','미끼','고등어','참치','연어','멸치','갈치','오징어','홍합','굴','전복','해삼','바다','밀물','썰물','갯벌','수평선','노을','소금','부표','등불','심해','해류','암초','열대어','가오리','복어','돌고래','범고래','해초','플랑크톤','물고기','선장','항해','나침반','지도','보물','해적','모래성','조약돌','수영','튜브','구명조끼','파라솔'];
+const FILL='가나다라마바사아자차카타파하고도로모보소오조호구두루무부수우주후기니디리미비시이지히개네데레메베세에제해물불술굴줄달별말발살알잘할';
+const SK='sea_words_v1';let save;try{save=Object.assign({best:{},done:0,muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={best:{},done:0,muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+const MODES=[{n:'얕은 물',N:7,k:6,dirs:[[1,0],[0,1]]},{n:'산호 숲',N:9,k:9,dirs:[[1,0],[0,1],[1,1],[1,-1]]},{n:'깊은 바다',N:11,k:13,dirs:[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]]}];
+const HUES=['#ff8ab0','#ffd66b','#7affb0','#7cc8ff','#c79bff','#ffa060','#4ff0d0','#ff6b81'];
+let W,H,DPR,cell,ox,oy,N,grid,words,found,sel=null,state='menu',mi=0,t0=0,elapsed=0,T=0,parts=[],listY;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;if(N){const port=H>W;const listH=port?Math.min(170,H*.25):0;const top=56;cell=Math.floor(Math.min((W-(port?16:260))/N,(H-top-listH-16)/N,64));ox=port?Math.floor((W-cell*N)/2):Math.floor((W-260-cell*N)/2);oy=top+4;listY=port?oy+cell*N+14:top}}
+addEventListener('resize',resize);
+function build(m){const M=MODES[m];N=M.N;for(let attempt=0;attempt<50;attempt++){grid=[...Array(N)].map(()=>new Array(N).fill(''));const pool=[...new Set(WORDS)].filter(w=>w.length>=2&&w.length<=N).sort(()=>Math.random()-.5);words=[];
+ for(const w of pool){if(words.length>=M.k)break;const ch=[...w];let placed=false;for(let t=0;t<120&&!placed;t++){const [dx,dy]=M.dirs[Math.floor(Math.random()*M.dirs.length)];const x=Math.floor(Math.random()*N),y=Math.floor(Math.random()*N);const ex=x+dx*(ch.length-1),ey=y+dy*(ch.length-1);if(ex<0||ey<0||ex>=N||ey>=N)continue;let ok=true;for(let i=0;i<ch.length;i++){const c=grid[y+dy*i][x+dx*i];if(c&&c!==ch[i]){ok=false;break}}if(!ok)continue;for(let i=0;i<ch.length;i++)grid[y+dy*i][x+dx*i]=ch[i];words.push({w,x,y,dx,dy,len:ch.length});placed=true}}
+ if(words.length>=M.k)break}
+ // fill with syllables, mostly from the words' own syllables to confuse
+ const used=words.flatMap(w=>[...w.w]);for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!grid[y][x])grid[y][x]=Math.random()<.45?used[Math.floor(Math.random()*used.length)]:FILL[Math.floor(Math.random()*FILL.length)];
+ // remove accidental duplicates of words? ignore
+ words.sort((a,b)=>a.w.length-b.w.length||a.w.localeCompare(b.w))}
+function start(m){mi=m;build(m);found=[];sel=null;state='play';t0=performance.now();elapsed=0;resize();closeOv()}
+function cellAt(e){const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);return x>=0&&y>=0&&x<N&&y<N?[x,y]:null}
+function line(a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const n=Math.max(Math.abs(dx),Math.abs(dy));if(n===0)return [a];if(dx&&dy&&Math.abs(dx)!==Math.abs(dy)){// snap to nearest of 8 directions
+  const ang=Math.atan2(dy,dx);const s=Math.round(ang/(Math.PI/4))*(Math.PI/4);const sx=Math.round(Math.cos(s)),sy=Math.round(Math.sin(s));const out=[];for(let i=0;i<=n;i++){const x=a[0]+sx*i,y=a[1]+sy*i;if(x<0||y<0||x>=N||y>=N)break;out.push([x,y])}return out}
+ const sx=Math.sign(dx),sy=Math.sign(dy);const out=[];for(let i=0;i<=n;i++)out.push([a[0]+sx*i,a[1]+sy*i]);return out}
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play')return;const c=cellAt(e);if(!c)return;sel={a:c,b:c};tone(600,.04,'triangle',.03)});
+addEventListener('pointermove',e=>{if(!sel)return;const c=cellAt(e);if(c&&(c[0]!==sel.b[0]||c[1]!==sel.b[1])){sel.b=c;tone(700+line(sel.a,sel.b).length*60,.03,'sine',.02)}});
+addEventListener('pointerup',()=>{if(!sel)return;const cells=line(sel.a,sel.b);sel=null;if(cells.length<2)return;const str=cells.map(([x,y])=>grid[y][x]).join('');const rev=[...str].reverse().join('');
+ const w=words.find(w=>!found.includes(w)&&(w.w===str||w.w===rev)&&(()=>{// matches location
+   const s=cells[0],e=cells[cells.length-1];const ws=[w.x,w.y],we=[w.x+w.dx*(w.len-1),w.y+w.dy*(w.len-1)];return s[0]===ws[0]&&s[1]===ws[1]&&e[0]===we[0]&&e[1]===we[1]||s[0]===we[0]&&s[1]===we[1]&&e[0]===ws[0]&&e[1]===ws[1]})())
+  ||words.find(w=>!found.includes(w)&&(w.w===str||w.w===rev));
+ if(w){found.push(w);w.cells=cells;w.hue=HUES[found.length%HUES.length];const n=found.length;[0,4,7].forEach((k,i)=>tone(523*Math.pow(2,(k+n)/12),.15,'triangle',.05,1,i*.06));for(const [x,y] of cells)for(let i=0;i<4;i++)parts.push({x:ox+(x+.5)*cell,y:oy+(y+.5)*cell,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,t:0,c:w.hue});
+  if(found.length===words.length)setTimeout(win,600)}else tone(200,.1,'square',.03)});
+function win(){state='won';const t=Math.floor(elapsed);const k='m'+mi;const nb=!save.best[k]||t<save.best[k];if(nb)save.best[k]=t;save.done++;persist();[0,4,7,12,16].forEach((n,i)=>tone(523*Math.pow(2,n/12),.22,'triangle',.06,1,i*.08));
+ ov(`<h2>낱말을 모두 건졌어요!</h2><div style="font:400 34px Jua;color:#ffd66b">${Math.floor(t/60)}분 ${t%60}초</div><p>${nb?'가장 빠른 기록!':'최고 '+Math.floor(save.best[k]/60)+'분 '+save.best[k]%60+'초'} · 지금까지 ${save.done}판</p><button class="btn go" id="a">새 그물</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(mi);$('b').onclick=menu})}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function closeOv(){$('ov').className='off'}
+function menu(){state='menu';ov(`<h1>바다 낱말 그물</h1><p>글자 그물 속에 숨은 바다 낱말을 찾아요. 첫 글자부터 마지막 글자까지 쭉 끌어서 그물로 건져 올려요.</p>${MODES.map((m,i)=>`<button class="btn ${i===0?'go':''}" data-m="${i}">${m.n} <span style="font-size:14px;opacity:.8">${m.N}×${m.N} · 낱말 ${m.k}개 · ${m.dirs.length===2?'→ ↓':m.dirs.length===4?'→ ↓ 대각선':'모든 방향'}</span><small>${save.best['m'+i]?'최고 '+Math.floor(save.best['m'+i]/60)+'분 '+save.best['m'+i]%60+'초':'아직 기록 없음'}</small></button>`).join('')}<button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ai();start(+b.dataset.m)});$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+function capsule(cells,col,alpha){const a=cells[0],b=cells[cells.length-1];ctx.strokeStyle=col;ctx.globalAlpha=alpha;ctx.lineWidth=cell*.72;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ox+(a[0]+.5)*cell,oy+(a[1]+.5)*cell);ctx.lineTo(ox+(b[0]+.5)*cell,oy+(b[1]+.5)*cell);ctx.stroke();ctx.globalAlpha=1}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e5a7a');g.addColorStop(1,'#041826');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<16;i++){const x=(i*131)%W,y=H-((T*14+i*211)%(H+40));ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.arc(x,y,2+i%4,0,TAU);ctx.stroke()}
+ if(!grid||state==='menu')return;
+ ctx.fillStyle='rgba(240,230,200,.95)';ctx.beginPath();ctx.roundRect?ctx.roundRect(ox-6,oy-6,cell*N+12,cell*N+12,14):ctx.rect(ox-6,oy-6,cell*N+12,cell*N+12);ctx.fill();
+ // net lines
+ ctx.strokeStyle='rgba(120,90,50,.18)';ctx.lineWidth=1;for(let i=0;i<=N;i++){ctx.beginPath();ctx.moveTo(ox+i*cell,oy);ctx.lineTo(ox+i*cell,oy+N*cell);ctx.moveTo(ox,oy+i*cell);ctx.lineTo(ox+N*cell,oy+i*cell);ctx.stroke()}
+ for(const w of found)capsule(w.cells,w.hue,.55);
+ if(sel)capsule(line(sel.a,sel.b),'#3ab0e0',.5);
+ ctx.font=`400 ${cell*.56}px Jua, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#2a2010';for(let y=0;y<N;y++)for(let x=0;x<N;x++)ctx.fillText(grid[y][x],ox+(x+.5)*cell,oy+(y+.5)*cell+1);
+ for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.max(0,1-p.t*2);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,3,0,TAU);ctx.fill()}ctx.globalAlpha=1;parts=parts.filter(p=>p.t<.5);
+ // header
+ ctx.font="400 20px Jua, sans-serif";ctx.textAlign='left';ctx.fillStyle='#cfe';ctx.fillText(MODES[mi].n+' · '+found.length+'/'+words.length,12,28);ctx.textAlign='right';ctx.fillStyle='#ffd66b';const t=Math.floor(elapsed);ctx.fillText(Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),W-12,28);
+ // word list
+ const port=H>W;const lx=port?12:ox+cell*N+24,lw=port?W-24:W-lx-12;ctx.font="400 17px Jua, sans-serif";ctx.textAlign='left';let x=lx,y=listY+12;for(const w of words){const tw=ctx.measureText(w.w).width+18;if(x+tw>lx+lw){x=lx;y+=28}const f=found.includes(w);ctx.fillStyle=f?w.hue+'55':'rgba(255,255,255,.1)';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y-11,tw-6,24,10):ctx.rect(x,y-11,tw-6,24);ctx.fill();ctx.fillStyle=f?'rgba(255,255,255,.55)':'#fff';ctx.fillText(w.w,x+6,y+1);if(f){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+4,y+1);ctx.lineTo(x+tw-10,y+1);ctx.stroke()}x+=tw}}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;if(state==='play')elapsed=(now-t0)/1000;draw(dt);requestAnimationFrame(frame)}
+window.__wd={get geo(){return {ox,oy,cell}},get state(){return state},get words(){return words},get grid(){return grid},start,get found(){return found}};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

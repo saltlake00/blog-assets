@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>산호와 해초 잇기</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:radial-gradient(ellipse at top,#1d6f8f,#071b2b 75%);color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;overflow:hidden;user-select:none;touch-action:manipulation}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;padding:8px;gap:7px}
+h1{font-family:'Jua';font-weight:normal;font-size:22px;color:#ffe2a6;text-shadow:0 2px 0 #0006}
+#st{font-family:'Jua';font-size:17px;background:#0b2233cc;border:1px solid #2a5570;border-radius:14px;padding:6px 16px;text-align:center}
+#st .co{color:#ff8a7a}#st .se{color:#7fe0a0}
+#wrap{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas{display:block}
+#ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+button{font-family:'Jua';font-size:16px;border:none;border-radius:12px;padding:8px 13px;background:#ffcf6e;color:#3a2410;box-shadow:0 3px 0 #b07a22;cursor:pointer}
+button.s{background:#2f6d8e;color:#e8f4ff;box-shadow:0 3px 0 #173d52}
+button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.4}
+.ov{position:fixed;inset:0;background:#031019cc;display:none;align-items:center;justify-content:center;z-index:9;padding:14px}
+.ov.on{display:flex}
+.card{background:linear-gradient(#123d57,#0b2536);border:2px solid #3b7ea3;border-radius:18px;padding:18px;max-width:450px;width:100%;max-height:94vh;overflow:auto;text-align:center}
+.card h2{font-family:'Jua';font-weight:normal;color:#ffe2a6;font-size:24px;margin-bottom:8px}
+.card p{line-height:1.55;margin:6px 0;font-size:15px}
+.opts{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
+.opts button{font-size:15px;padding:7px 11px}
+.opts button.sel{background:#7fd6a2;color:#123;box-shadow:0 3px 0 #3c8f5e}
+</style></head><body>
+<div id="app">
+<h1>🪸 산호와 해초 잇기</h1>
+<div id="st">준비</div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="ctl"><button class="s" id="bUndo">↶ 무르기</button><button class="s" id="bHint">💡 힌트</button><button class="s" id="bNew">새 게임</button><button class="s" id="bHelp">규칙</button><button class="s" id="bSnd">🔊</button></div>
+</div>
+<div class="ov on" id="ovStart"><div class="card"><h2>🪸 산호와 해초 잇기</h2>
+<p><span style="color:#ff8a7a">산호</span>는 <b>빨간 두 가장자리</b>를, <span style="color:#7fe0a0">해초</span>는 <b>초록 두 가장자리</b>를 이으면 이겨요. 육각 칸에 번갈아 하나씩 심어요. 비기는 일은 없어요.</p>
+<p><b>상대</b></p><div class="opts" id="oMode"><button class="sel" data-v="ai">거북 할아버지</button><button data-v="2p">둘이서</button></div>
+<div id="aiBox"><p><b>실력</b></p><div class="opts" id="oLv"><button data-v="0">느긋</button><button class="sel" data-v="1">보통</button><button data-v="2">노련</button></div>
+<p><b>먼저 두기</b></p><div class="opts" id="oFirst"><button class="sel" data-v="0">내가 먼저 (산호)</button><button data-v="1">거북 먼저 (나는 해초)</button></div></div>
+<p><b>판 크기</b></p><div class="opts" id="oSize"><button data-v="7">7×7</button><button class="sel" data-v="9">9×9</button><button data-v="11">11×11</button></div>
+<p id="rec" style="font-size:13px;color:#9cc"></p>
+<button id="bGo">시작하기</button></div></div>
+<div class="ov" id="ovHelp"><div class="card"><h2>규칙</h2>
+<p>산호(빨강)는 판의 빨간 두 가장자리를, 해초(초록)는 초록 두 가장자리를 자기 칸으로 이어야 해요. 세로 화면에서는 판이 돌아가 있어요.</p>
+<p>육각 칸은 여섯 이웃과 맞닿아요. 판이 꽉 차기 전에 반드시 한쪽이 이기게 되어 있어요.</p>
+<p><b>요령:</b> 한 칸 건너 대각으로 놓는 '다리' 모양은 사이의 두 칸 중 하나를 상대가 막아도 다른 하나로 이을 수 있어요.</p>
+<button id="bHC">알겠어요</button></div></div>
+<div class="ov" id="ovEnd"><div class="card"><h2 id="eT"></h2><p id="eS"></p><button id="bAgain">한 판 더</button> <button class="s" id="bLook">판 보기</button></div></div>
+<script>
+let AC=null,SND=true;function ac(){if(!SND)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,t='sine',v=.1,sl=0,dl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+dl;o.type=t;o.frequency.setValueAtTime(f,t0);if(sl)o.frequency.exponentialRampToValueAtTime(sl,t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}
+const $=id=>document.getElementById(id);
+const SV=JSON.parse(localStorage.getItem('hex_v1')||'{"w":[0,0,0],"l":[0,0,0],"snd":true}');SND=SV.snd!==false;function save(){localStorage.setItem('hex_v1',JSON.stringify(SV))}
+let N=9,B,G=null,gid=0;const NAME=['','산호','해초'];
+function nb(i){const r=(i/N)|0,c=i%N,o=[];if(c>0)o.push(i-1);if(c<N-1)o.push(i+1);if(r>0){o.push(i-N);if(c<N-1)o.push(i-N+1)}if(r<N-1){o.push(i+N);if(c>0)o.push(i+N-1)}return o}
+let NB=[];
+function newGame(mode,lv,first,size){gid++;N=size;NB=[];for(let i=0;i<N*N;i++)NB.push(nb(i));
+ G={mode,lv,ai:mode==='ai'?(first===0?2:1):0,b:new Int8Array(N*N),turn:1,hist:[],over:0,path:null,last:-1,hintC:-1,think:false};resize();status();
+ if(G.ai===1)aiMove()}
+function winner(b){// check P1 top-bottom
+ for(const p of [1,2]){const seen=new Uint8Array(N*N),st=[];for(let k=0;k<N;k++){const i=p===1?k:k*N;if(b[i]===p){seen[i]=1;st.push(i)}}
+  while(st.length){const i=st.pop();if(p===1?((i/N)|0)===N-1:i%N===N-1)return p;for(const n of NB[i])if(!seen[n]&&b[n]===p){seen[n]=1;st.push(n)}}}
+ return 0}
+function winPath(b,p){// BFS shortest path through own stones from start edge to end edge
+ const prev=new Int32Array(N*N).fill(-2),q=[];for(let k=0;k<N;k++){const i=p===1?k:k*N;if(b[i]===p){prev[i]=-1;q.push(i)}}
+ while(q.length){const i=q.shift();if(p===1?((i/N)|0)===N-1:i%N===N-1){const path=[];let c=i;while(c!==-1){path.push(c);c=prev[c]}return path}for(const n of NB[i])if(prev[n]===-2&&b[n]===p){prev[n]=i;q.push(n)}}return null}
+function status(){const s=$('st');$('bUndo').disabled=!G.hist.length||G.think;$('bHint').disabled=!!(G.think||G.over||(G.mode==='ai'&&G.turn===G.ai));$('bSnd').textContent=SND?'🔊':'🔇';if(G.over){s.innerHTML=`<span class="${G.over===1?'co':'se'}">${NAME[G.over]}</span> 승리!`;return}
+ const who=G.mode==='ai'?(G.turn===G.ai?'거북 할아버지':'나'):NAME[G.turn];
+ s.innerHTML=`<span class="${G.turn===1?'co':'se'}">${NAME[G.turn]}</span> 차례 · ${who}`+(G.think?' (생각 중…)':'')+` <small style="opacity:.7">${G.turn===1?'빨간 변 잇기':'초록 변 잇기'}</small>`;
+}
+function place(i,byAI){if(G.over||G.b[i])return false;G.b[i]=G.turn;G.hist.push(i);G.last=i;G.hintC=-1;
+ tone(G.turn===1?520:390,.09,'triangle',.08);tone(G.turn===1?780:585,.07,'sine',.04,0,.04);
+ const w=winner(G.b);if(w){G.over=w;G.path=winPath(G.b,w);status();const g=gid;setTimeout(()=>{if(g===gid)end()},900);
+  (w===G.ai?[523,415,349]:[523,659,784,1047]).forEach((f,k)=>tone(f,.25,'triangle',.07,0,k*.11));return true}
+ G.turn=3-G.turn;status();if(G.mode==='ai'&&G.turn===G.ai)aiMove();return true}
+function end(){let t,s='';if(G.mode==='ai'){const me=3-G.ai;if(G.over===me){SV.w[G.lv]++;t='이겼어요! 🎉'}else{SV.l[G.lv]++;t='거북 할아버지가 이겼어요'}save();s=`${['느긋','보통','노련'][G.lv]} 상대 전적 ${SV.w[G.lv]}승 ${SV.l[G.lv]}패 · ${G.hist.length}수`}
+ else{t=NAME[G.over]+'가 이겼어요!';s=G.hist.length+'수 만에 이었어요'}
+ $('eT').textContent=t;$('eS').textContent=s;$('ovEnd').classList.add('on')}
+// AI: flat Monte Carlo with all-moves-as-first + bridge response
+function mc(b,toMove,me,P){const empt=[];for(let i=0;i<N*N;i++)if(!b[i])empt.push(i);const E=empt.length;const w=new Float64Array(N*N),pl=new Float64Array(N*N);const bb=new Int8Array(b);
+ for(let k=0;k<P;k++){for(let j=E-1;j>0;j--){const r=(Math.random()*(j+1))|0;const t=empt[j];empt[j]=empt[r];empt[r]=t}
+  for(let j=0;j<E;j++)bb[empt[j]]=(j&1)?3-toMove:toMove;const win=winner(bb)===me;
+  for(let j=0;j<E;j++){const c=empt[j];if(bb[c]===me){pl[c]++;if(win)w[c]++}}}
+ const sc=[];for(const c of empt)sc.push([c,pl[c]?w[c]/pl[c]:0]);sc.sort((a,b)=>b[1]-a[1]);return sc}
+function bridgeSave(b,me,last){if(last<0)return-1;// opponent stone at last: did it intrude a bridge of mine?
+ for(const a of NB[last])if(b[a]===me)for(const c of NB[last])if(c!==a&&!b[c]){ // candidate other carrier c: need stone d of mine adjacent to both last and c, forming bridge a-d with carriers last,c
+   for(const d of NB[c])if(d!==a&&b[d]===me&&NB[d].includes(last)&&NB[a].includes(c)&&!NB[a].includes(d))return c}
+ // edge template: my stone on row 1 from my edge with two carriers to edge
+ return-1}
+function chooseMove(b,me,lv,last,nmoves){const P=[250,5000,50000][lv]*(N<=7?.7:1);const ctr=((N/2)|0)*N+((N/2)|0);
+ if(nmoves===0)return lv===0?ctr+((Math.random()*3|0)-1):ctr;
+ const emp=[];for(let i=0;i<N*N;i++)if(!b[i])emp.push(i);
+ for(const c of emp){b[c]=me;const w=winner(b);b[c]=0;if(w===me)return c}
+ if(lv>0)for(const c of emp){b[c]=3-me;const w=winner(b);b[c]=0;if(w===3-me)return c}
+ if(lv>0){const bs=bridgeSave(b,me,last);if(bs>=0)return bs}
+ if(nmoves===1&&b[ctr]===0&&lv>0)return ctr;
+ const sc=mc(b,me,me,P);if(lv===0){const k=Math.min(sc.length,4);return sc[(Math.random()*k)|0][0]}return sc[0][0]}
+function aiMove(){G.think=true;status();const g=gid;setTimeout(()=>{if(g!==gid)return;const mv=chooseMove(G.b,G.ai,G.lv,G.last,G.hist.length);G.think=false;place(mv,true)},350)}
+function scoreOf(sc,c){for(const s of sc)if(s[0]===c)return s[1];return 0}
+function hint(){if(G.over||G.think)return;const sc=mc(G.b,G.turn,G.turn,3000);G.hintC=sc[0][0];tone(880,.12,'sine',.05)}
+function undo(){if(G.think||!G.hist.length)return;gid++;G.over=0;G.path=null;$('ovEnd').classList.remove('on');
+ const k=G.mode==='ai'?(G.turn===G.ai?1:2):1;for(let j=0;j<k&&G.hist.length;j++){const i=G.hist.pop();G.b[i]=0;G.turn=3-G.turn}
+ if(G.mode==='ai'&&G.turn===G.ai&&G.hist.length===0){G.last=-1;status();aiMove();return}
+ G.last=G.hist.length?G.hist[G.hist.length-1]:-1;G.hintC=-1;tone(300,.07,'sine',.05,200);status()}
+// render
+const cv=$('cv'),cx=cv.getContext('2d');let S=20,OX=0,OY=0,DPR=1,CW=0,CH=0,ROT=false;
+function resize(){if(!G)return;const r=$('wrap').getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);
+ const kw=Math.sqrt(3)*(1.5*N-.5)+1.8,kh=1.5*(N-1)+2+1.8;const s0=Math.min(r.width/kw,r.height/kh),s1=Math.min(r.width/kh,r.height/kw);ROT=s1>s0*1.15;S=ROT?s1:s0;CW=S*(ROT?kh:kw);CH=S*(ROT?kw:kh);
+ cv.width=CW*DPR;cv.height=CH*DPR;cv.style.width=CW+'px';cv.style.height=CH+'px';OX=S*.9+Math.sqrt(3)*S/2;OY=S*.9+S}
+function pos(i){const r=(i/N)|0,c=i%N,W=Math.sqrt(3)*S;return[OX+W*(c+r/2),OY+1.5*S*r]}
+function hexPath(x,y,s){cx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;cx.lineTo(x+s*Math.cos(a),y+s*Math.sin(a))}cx.closePath()}
+const COL={1:['#ff7a6a','#c8423a'],2:['#62d68c','#2c8f55']};
+function drawEdges(){const W=Math.sqrt(3)*S;const corner=(i,k)=>{const[x,y]=pos(i);const a=Math.PI/3*k+Math.PI/6;return[x+S*1.35*Math.cos(a),y+S*1.35*Math.sin(a)]};
+ const tl=pos(0),tr=pos(N-1),bl=pos(N*(N-1)),br=pos(N*N-1);const ext=1.25;
+ const P={tl:[tl[0]-W*.5*ext,tl[1]-S*ext],tr:[tr[0]+W*.5*ext,tr[1]-S*ext],bl:[bl[0]-W*.5*ext,bl[1]+S*ext],br:[br[0]+W*.5*ext,br[1]+S*ext]};
+ P.tl=[tl[0]-W*.95,tl[1]-S*1.1];P.tr=[tr[0]+W*.45,tr[1]-S*1.1];P.bl=[bl[0]-W*.45,bl[1]+S*1.1];P.br=[br[0]+W*.95,br[1]+S*1.1];
+ const ctr=[(P.tl[0]+P.br[0])/2,(P.tl[1]+P.br[1])/2];
+ const tri=(a,b,c)=>{cx.beginPath();cx.moveTo(...a);cx.lineTo(...b);cx.lineTo(...c);cx.closePath();cx.fill()};
+ cx.fillStyle='#ff7a6a';tri(P.tl,P.tr,ctr);tri(P.bl,P.br,ctr);cx.fillStyle='#62d68c';tri(P.tl,P.bl,ctr);tri(P.tr,P.br,ctr)}
+function frame(t){requestAnimationFrame(frame);if(!G)return;cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,CW,CH);if(ROT){cx.translate(CW,0);cx.rotate(Math.PI/2)}drawEdges();
+ const onPath=new Set(G.path||[]);
+ for(let i=0;i<N*N;i++){const[x,y]=pos(i);hexPath(x,y,S*.98);cx.fillStyle=(((i/N)|0)+i%N)%2?'#e9d6a8':'#e2cd9c';cx.fill();cx.strokeStyle='#b59a68';cx.lineWidth=1;cx.stroke();
+  const v=G.b[i];if(v){const c=COL[v];const g=cx.createRadialGradient(x-S*.2,y-S*.25,S*.1,x,y,S*.7);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);cx.fillStyle=g;cx.beginPath();cx.arc(x,y,S*.66,0,7);cx.fill();
+   cx.strokeStyle='#ffffff99';cx.lineWidth=Math.max(1,S*.07);cx.lineCap='round';cx.beginPath();
+   if(v===1){cx.moveTo(x,y+S*.4);cx.lineTo(x,y-S*.3);cx.moveTo(x,y-S*.02);cx.lineTo(x-S*.25,y-S*.3);cx.moveTo(x,y+S*.12);cx.lineTo(x+S*.26,y-S*.18)}else{cx.moveTo(x-S*.12,y+S*.4);cx.quadraticCurveTo(x-S*.35,y,x-S*.05,y-S*.38);cx.moveTo(x+S*.12,y+S*.4);cx.quadraticCurveTo(x+S*.35,y,x+S*.1,y-S*.32)}cx.stroke();
+   if(onPath.has(i)){cx.strokeStyle=`rgba(255,240,150,${.6+.4*Math.sin(t/150+i)})`;cx.lineWidth=S*.14;cx.beginPath();cx.arc(x,y,S*.72,0,7);cx.stroke()}}
+  if(i===G.last&&!G.over){cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y,S*.14,0,7);cx.fill()}
+  if(i===G.hintC){cx.strokeStyle=`rgba(255,230,120,${.5+.5*Math.sin(t/120)})`;cx.lineWidth=S*.12;hexPath(x,y,S*.8);cx.stroke()}
+  if(i===hov&&!v&&!G.over&&!(G.mode==='ai'&&G.turn===G.ai)){cx.globalAlpha=.4;cx.fillStyle=COL[G.turn][0];cx.beginPath();cx.arc(x,y,S*.6,0,7);cx.fill();cx.globalAlpha=1}}}
+let hov=-1;function cellAt(e){const r=cv.getBoundingClientRect();let mx=e.clientX-r.left,my=e.clientY-r.top;if(ROT){const t=mx;mx=my;my=CW-t}let best=-1,bd=1e9;for(let i=0;i<N*N;i++){const[x,y]=pos(i);const d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;best=i}}return bd<S*S?best:-1}
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')hov=cellAt(e)});cv.addEventListener('pointerleave',()=>hov=-1);
+cv.addEventListener('pointerdown',e=>{ac();if(!G||G.over||G.think)return;if(G.mode==='ai'&&G.turn===G.ai)return;const i=cellAt(e);if(i>=0)place(i)});
+// ui
+let sel={mode:'ai',lv:1,first:0,size:9};
+function opts(id,k){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel[k]=k==='mode'?b.dataset.v:+b.dataset.v;$('aiBox').style.display=sel.mode==='ai'?'':'none'})}
+opts('oMode','mode');opts('oLv','lv');opts('oFirst','first');opts('oSize','size');
+function rec(){$('rec').textContent='전적 · 느긋 '+SV.w[0]+'승 '+SV.l[0]+'패 · 보통 '+SV.w[1]+'승 '+SV.l[1]+'패 · 노련 '+SV.w[2]+'승 '+SV.l[2]+'패'}rec();
+$('bGo').onclick=()=>{ac();$('ovStart').classList.remove('on');newGame(sel.mode,sel.lv,sel.first,sel.size)};
+$('bNew').onclick=$('bAgain').onclick=()=>{$('ovEnd').classList.remove('on');rec();$('ovStart').classList.add('on')};
+$('bLook').onclick=()=>$('ovEnd').classList.remove('on');
+$('bUndo').onclick=undo;$('bHint').onclick=hint;$('bHelp').onclick=()=>$('ovHelp').classList.add('on');$('bHC').onclick=()=>$('ovHelp').classList.remove('on');
+$('bSnd').onclick=()=>{SND=!SND;SV.snd=SND;save();status()};
+addEventListener('resize',resize);newGame('ai',1,0,9);requestAnimationFrame(frame);
+window.__hx={chooseMove,get G(){return G},get N(){return N},newGame,place,mc,winner,undo};
+</script></body></html>

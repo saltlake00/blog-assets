@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>바다 원카드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1a7a8c,#0a3a55 60%,#052235);color:#eaf6ff;font-family:'Gowun Dodum',sans-serif;user-select:none}
+#app{position:absolute;inset:0;display:flex;flex-direction:column}
+#bar{display:flex;gap:6px;padding:8px;align-items:center}.sp{flex:1}
+.pill{font-family:Jua;background:#0b3a55cc;border-radius:14px;padding:5px 10px;font-size:14px}
+button{font-family:Jua;border:0;border-radius:12px;background:#2f7aa0;color:#fff;font-size:15px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 #1b4f6b}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #1b4f6b}button:disabled{opacity:.4}
+#opps{display:flex;justify-content:center;gap:8px;padding:0 6px;flex-wrap:wrap}
+.opp{background:#0b3a5599;border-radius:14px;padding:6px 10px;min-width:96px;text-align:center;border:2px solid transparent;transition:.2s}
+.opp.turn{border-color:#ffe39a;box-shadow:0 0 12px #ffe39a88}.opp .em{font-size:26px}.opp .nm{font-family:Jua;font-size:14px}.opp .ct{font-size:13px;opacity:.9}
+.opp .backs{height:22px;position:relative;margin:2px auto 0;width:80px}.opp .backs i{position:absolute;top:0;width:15px;height:21px;border-radius:3px;background:linear-gradient(135deg,#2f8fb0,#155a78);border:1px solid #bfe9ff88}
+.opp .sh{font-family:Jua;color:#ff9f6b;font-size:13px;height:16px}
+#mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:0}
+#table{display:flex;gap:18px;align-items:center;margin-bottom:16px}
+#deck{position:relative;cursor:pointer}.cnt{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:12px;opacity:.85}
+#info{display:flex;gap:8px;align-items:center;font-family:Jua;flex-wrap:wrap;justify-content:center}
+#atk{background:#d9534f;border-radius:12px;padding:4px 10px;display:none}#atk.on{display:inline-block;animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+#log{font-size:14px;min-height:20px;text-align:center;padding:0 10px}
+.card{width:64px;height:92px;border-radius:9px;background:#fffdf7;color:#123;position:relative;box-shadow:0 3px 8px #0006;flex:none;transition:transform .15s,opacity .15s;font-family:Jua}
+.card .rk{position:absolute;left:6px;top:3px;font-size:18px;line-height:1}.card .rk2{position:absolute;right:6px;bottom:3px;font-size:18px;line-height:1;transform:rotate(180deg)}
+.card .st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px}
+.card.red{color:#d43d4d}.card.blk{color:#1d3557}
+.card.back{background:linear-gradient(135deg,#2f8fb0,#155a78);border:2px solid #bfe9ff88}.card.back::after{content:'🌊';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.8}
+.card.joker.blk{background:linear-gradient(160deg,#fff,#cfd8e3)}.card.joker.red{background:linear-gradient(160deg,#fff,#ffd6e0)}
+.card.big{width:78px;height:112px}.card.big .st{font-size:38px}.card.big .rk,.card.big .rk2{font-size:22px}
+.pop{animation:pop .25s}@keyframes pop{from{transform:scale(1.3) rotate(-8deg)}}
+#hand{display:flex;justify-content:center;padding:10px 8px 6px;min-height:112px;align-items:flex-end;overflow:visible}
+#hand .card{cursor:pointer}#hand .card.ok{transform:translateY(-12px);box-shadow:0 0 0 3px #ffe39a,0 6px 12px #0008}#hand .card.no{opacity:.55}
+#ctrl{display:flex;gap:8px;justify-content:center;padding:0 0 12px}
+#bShout{background:#e07a2f;box-shadow:0 3px 0 #9a4d14;font-size:17px}
+.ov{position:absolute;inset:0;background:#021520cc;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}.ov.on{display:flex}
+.box{background:linear-gradient(#12506e,#0b3550);border:2px solid #3d9cc4;border-radius:18px;padding:18px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 30px #0008;max-height:100%;overflow:auto}
+.box h1,.box h2{font-family:Jua;font-weight:normal;margin:0 0 8px;color:#ffe9a8}.box h1{font-size:26px}
+.box p{margin:6px 0;line-height:1.5;font-size:14px}.small{font-size:13px;opacity:.85}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#suits button{font-size:30px;padding:8px 14px}
+</style></head><body><div id="app">
+<div id="bar"><span class="pill" id="pWin">-</span><span class="sp"></span><button id="bMenu">메뉴</button><button id="bSnd">🔊</button></div>
+<div id="opps"></div>
+<div id="mid"><div id="table"><div id="deck"><div class="card back big"></div><div class="cnt" id="dCnt"></div></div><div id="disc"></div></div>
+ <div id="info"><span class="pill" id="iSuit">-</span><span class="pill" id="iDir">-</span><span id="atk"></span></div><div id="log"></div></div>
+<div id="hand"></div>
+<div id="ctrl"><button id="bDraw">🂠 카드 받기</button><button id="bShout">원카드!</button></div>
+</div>
+<div class="ov on" id="ovMenu"><div class="box"><h1>🃏 바다 원카드</h1>
+<p>바닥 카드와 <b>무늬나 숫자가 같은 카드</b>를 내요. 손에 든 카드를 먼저 다 내면 이겨요!</p>
+<p class="small">🔥 공격: 2는 +2, A는 +3, 검은 고래 조커 +5, 무지개 조커 +7. 같은 무늬나 숫자의 더 센 공격 카드로 막을 수 있어요. J 다음 사람 건너뛰기, Q 방향 바꾸기, K 한 번 더, 7 무늬 바꾸기. 카드가 한 장 남으면 '원카드!'를 외쳐야 해요. 다른 물고기가 안 외치면 눌러서 잡을 수도 있어요.</p>
+<div class="row"><button id="b2">물고기 둘과 하기</button><button id="b3">물고기 셋과 하기</button></div><p class="small" id="sum"></p></div></div>
+<div class="ov" id="ovSuit"><div class="box"><h2>바꿀 무늬를 골라요</h2><div class="row" id="suits"></div></div></div>
+<div class="ov" id="ovEnd"><div class="box"><h2 id="eT"></h2><p id="eS" style="font-size:34px;margin:4px"></p><p id="eM"></p><div class="row"><button id="bAgain">한 판 더</button><button id="bM2">메뉴</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let AC=null,mute=localStorage.getItem('oc_mute')==='1';
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function tone(f,d=.12,ty='sine',v=.12,dl=0){if(mute||!AC||window.__ocSilent)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+const sPlay=()=>{tone(520,.06,'triangle',.1);tone(780,.08,'sine',.06,.03)},sDraw=()=>tone(300,.08,'triangle',.08),sAtk=()=>{tone(220,.15,'sawtooth',.07);tone(330,.15,'sawtooth',.06,.08)};
+$('bSnd').onclick=()=>{mute=!mute;localStorage.setItem('oc_mute',mute?'1':'0');$('bSnd').textContent=mute?'🔇':'🔊';ac();tone(660)};$('bSnd').textContent=mute?'🔇':'🔊';
+// ---------- engine
+const SU=['🐚','⭐','🐟','🦑'],SUN=['조개','불가사리','물고기','오징어'],RED=[true,true,false,false];
+const RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+function power(c){return c.j?(c.j==='b'?5:7):c.r===2?2:c.r===1?3:0}
+function mkDeck(R){const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r});d.push({j:'b'},{j:'c'});for(let i=d.length-1;i>0;i--){const k=R()*(i+1)|0;[d[i],d[k]]=[d[k],d[i]]}return d}
+function newG(n,R=Math.random){const deck=mkDeck(R),hands=[];for(let p=0;p<n;p++)hands.push(deck.splice(0,7));let top;do{top=deck.shift();if(top.j||power(top)||[7,11,12,13].includes(top.r)){deck.push(top);top=null}}while(!top);
+ return{deck,disc:[top],hands,turn:0,dir:1,pending:0,suit:top.s,anyOk:false,winner:-1,n,shout:new Array(n).fill(false),R,turns:0,again:false}}
+const topC=G=>G.disc[G.disc.length-1];
+function canPlay(G,c){const t=topC(G);if(G.pending>0){const pc=power(c);if(!pc||pc<power(t))return false;if(c.j||t.j)return true;return c.s===G.suit||c.r===t.r}
+ if(G.anyOk)return true;if(c.j)return c.j==='b'?!RED[G.suit]:RED[G.suit];return c.s===G.suit||(!t.j&&c.r===t.r)}
+function nextP(G,k=1){let t=G.turn;for(let i=0;i<k;i++)t=(t+G.dir+G.n)%G.n;return t}
+function refill(G){if(G.deck.length)return;const t=G.disc.pop();const R=G.R;G.deck=G.disc;G.disc=[t];for(let i=G.deck.length-1;i>0;i--){const k=R()*(i+1)|0;[G.deck[i],G.deck[k]]=[G.deck[k],G.deck[i]]}}
+function play(G,p,i,suit){const c=G.hands[p][i];if(p!==G.turn||!c||!canPlay(G,c))return false;G.hands[p].splice(i,1);G.disc.push(c);G.turns++;G.again=false;
+ if(!c.j)G.suit=c.s;G.anyOk=!!c.j&&G.pending===0&&!power(c);if(power(c)){G.pending+=power(c);G.anyOk=false}
+ if(c.r===7)G.suit=suit==null?G.suit:suit;if(G.hands[p].length!==1)G.shout[p]=false;
+ if(G.hands[p].length===0){G.winner=p;return true}
+ if(c.r===11)G.turn=nextP(G,2);else if(c.r===12){G.dir*=-1;G.turn=G.n===2?G.turn:nextP(G,1)}else if(c.r===13){G.again=true}else G.turn=nextP(G,1);
+ return true}
+function draw(G,p){if(p!==G.turn)return 0;const n=G.pending>0?G.pending:1;let got=0;for(let k=0;k<n;k++){refill(G);if(!G.deck.length)break;G.hands[p].push(G.deck.pop());got++}G.pending=0;G.shout[p]=false;G.turns++;G.again=false;G.turn=nextP(G,1);if(G.turns>=400||(!G.deck.length&&G.disc.length<2&&got===0)){let b=0;G.hands.forEach((h,i)=>{if(h.length<G.hands[b].length)b=i});G.winner=b;G.timeout=true}return got}
+// ---------- AI
+const AIS=[{nm:'꼬마 복어',em:'🐡',smart:0,aggr:.3,forget:.25},{nm:'영리한 문어',em:'🐙',smart:1,aggr:.5,forget:.05},{nm:'성급한 상어',em:'🦈',smart:.5,aggr:.9,forget:.12}];
+function aiMove(G,p,per){const H=G.hands[p];const opts=H.map((c,i)=>({c,i})).filter(o=>canPlay(G,o.c));if(!opts.length)return{draw:1};
+ const cnt=[0,0,0,0];H.forEach(c=>{if(!c.j)cnt[c.s]++});const nxt=G.hands[nextP(G,1)].length;
+ const sc=o=>{const c=o.c;let s=Math.random()*(1-per.smart)*3;if(G.pending>0)return -power(c)+s;// defend with weakest
+  if(power(c))s+=per.aggr*3+(nxt<=2?4:0)-(c.j&&per.smart>.5&&H.length>3?3:0);if(c.r===11||c.r===12)s+=nxt<=2?3:.5;if(c.r===13)s+=H.length>2?2:-1;if(!c.j)s+=cnt[c.s]*.6*per.smart;if(c.r===7)s+=H.length<=3?1.5:-1;return s};
+ opts.sort((a,b)=>sc(b)-sc(a));const o=opts[0];let suit=null;if(o.c.r===7){const c2=cnt.slice();if(!o.c.j)c2[o.c.s]--;suit=c2.indexOf(Math.max(...c2))}return{i:o.i,suit}}
+// ---------- UI
+let G=null,opp=[],gid=0,busy=false,stats=JSON.parse(localStorage.getItem('oc_v1')||'{"w":0,"g":0}'),logT='',endShown=false;
+function cardEl(c,big){const d=document.createElement('div');d.className='card'+(big?' big':'');if(c.j){d.classList.add('joker',c.j==='b'?'blk':'red');d.innerHTML=`<div class="rk">${c.j==='b'?'+5':'+7'}</div><div class="st">${c.j==='b'?'🐋':'🌈'}</div><div class="rk2">${c.j==='b'?'+5':'+7'}</div>`}
+ else{d.classList.add(RED[c.s]?'red':'blk');d.innerHTML=`<div class="rk">${RK[c.r]}</div><div class="st">${SU[c.s]}</div><div class="rk2">${RK[c.r]}</div>`}return d}
+function log(s){$('log').textContent=s}
+function start(n){gid++;G=newG(n+1);opp=AIS.slice(0,n);if(n===2)opp=[AIS[0],AIS[1]];endShown=false;busy=false;$('ovMenu').classList.remove('on');$('ovEnd').classList.remove('on');log('내 차례부터 시작해요');render(true);tone(523,.12,'triangle');tone(659,.12,'triangle',.1,.1)}
+function render(pop){const me=0;$('pWin').textContent=`이긴 판 ${stats.w} / ${stats.g}`;
+ $('opps').innerHTML=opp.map((o,k)=>{const p=k+1,n=G.hands[p].length;let b='';for(let i=0;i<Math.min(n,12);i++)b+=`<i style="left:${i*(65/Math.max(1,Math.min(n,12)-1||1))}px"></i>`;return`<div class="opp ${G.turn===p&&G.winner<0?'turn':''}"><div class="em">${o.em}</div><div class="nm">${o.nm}</div><div class="backs">${b}</div><div class="ct">${n}장</div><div class="sh">${n===1?(G.shout[p]?'원카드!':'…'):''}</div></div>`}).join('');
+ const d=$('disc');d.innerHTML='';const tc=cardEl(topC(G),true);if(pop)tc.classList.add('pop');d.appendChild(tc);$('dCnt').textContent=`남은 카드 ${G.deck.length}`;
+ $('iSuit').textContent=G.anyOk?'아무 카드나 OK':`무늬 ${SU[G.suit]} ${SUN[G.suit]}`;$('iDir').textContent=G.dir>0?'↻ 순서':'↺ 거꾸로';const a=$('atk');a.className=G.pending>0?'on':'';a.textContent=`🔥 공격 +${G.pending}`;
+ const h=$('hand');h.innerHTML='';const H=G.hands[0];const cw=64,avail=Math.min(innerWidth-20,900),ov=H.length>1?Math.min(6,(avail-cw)/(H.length-1)-cw):0;
+ H.slice().map((c,i)=>({c,i})).sort((x,y)=>(x.c.j?9:x.c.s)-(y.c.j?9:y.c.s)||(x.c.r||0)-(y.c.r||0)).forEach((o,k)=>{const e=cardEl(o.c);if(k)e.style.marginLeft=ov+'px';const my=G.turn===0&&G.winner<0&&!busy;if(my)e.classList.add(canPlay(G,o.c)?'ok':'no');e.onclick=()=>humanPlay(o.i);h.appendChild(e)});
+ $('bDraw').disabled=!(G.turn===0&&G.winner<0&&!busy);$('bDraw').textContent=G.pending>0?`🂠 ${G.pending}장 받기`:'🂠 카드 받기';
+ const catchable=opp.some((o,k)=>G.hands[k+1].length===1&&!G.shout[k+1]);$('bShout').disabled=!((G.hands[0].length===1&&!G.shout[0])||catchable)}
+function humanPlay(i){ac();if(G.turn!==0||busy||G.winner>=0)return;const c=G.hands[0][i];if(!canPlay(G,c)){tone(160,.1,'square',.05);log(G.pending>0?'같은 무늬나 숫자의 더 센 공격 카드로만 막을 수 있어요':'무늬나 숫자가 맞지 않아요');return}
+ if(c.r===7&&G.hands[0].length>1){chooseSuit(s=>doPlay(0,i,s));return}doPlay(0,i,null)}
+function chooseSuit(cb){const S=$('suits');S.innerHTML='';SU.forEach((e,s)=>{const b=document.createElement('button');b.textContent=e;b.title=SUN[s];b.onclick=()=>{$('ovSuit').classList.remove('on');cb(s)};S.appendChild(b)});$('ovSuit').classList.add('on')}
+function name(p){return p===0?'나':opp[p-1].nm}
+function doPlay(p,i,suit){const c=G.hands[p][i];const pend=G.pending;play(G,p,i,suit);power(c)?sAtk():sPlay();
+ let m=`${name(p)}: ${c.j?(c.j==='b'?'검은 고래 조커':'무지개 조커'):SU[c.s]+RK[c.r]}`;if(power(c))m+=` 🔥 공격 +${G.pending}`;if(c.r===11)m+=' · 건너뛰기!';if(c.r===12)m+=' · 방향 바뀜!';if(c.r===13)m+=' · 한 번 더!';if(c.r===7)m+=` · 무늬 ${SU[G.suit]}로`;log(m);
+ if(p>0&&G.hands[p].length===1){const per=opp[p-1];if(Math.random()>per.forget){G.shout[p]=true;tone(990,.15,'square',.06)}}
+ after()}
+function doDraw(p){const pend=G.pending;const n=draw(G,p);sDraw();log(`${name(p)}: ${pend?`공격을 맞아 ${n}장`:'카드 한 장'} 받았어요`);after()}
+function after(){render(true);if(G.winner>=0){end();return}// AI catches human
+ if(G.hands[0].length===1&&!G.shout[0]&&G.turn!==0){const g=gid;setTimeout(()=>{if(g!==gid||G.winner>=0)return;if(G.hands[0].length===1&&!G.shout[0]&&Math.random()<.85){refill(G);if(G.deck.length)G.hands[0].push(G.deck.pop());log('원카드를 안 외쳤어요! 한 장 받아요 😅');tone(200,.2,'square',.06);render()}},900)}
+ if(G.turn!==0)aiTurn()}
+function aiTurn(){const g=gid;busy=true;render();setTimeout(()=>{if(g!==gid||G.winner>=0)return;busy=false;const p=G.turn;if(p===0){render();return}const mv=aiMove(G,p,opp[p-1]);if(mv.draw)doDraw(p);else doPlay(p,mv.i,mv.suit)},window.__ocFast?0:780)}
+function end(){if(endShown)return;endShown=true;const w=G.winner;stats.g++;if(w===0)stats.w++;localStorage.setItem('oc_v1',JSON.stringify(stats));
+ if(w===0)[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.1));else{tone(330,.3,'triangle',.1);tone(262,.35,'triangle',.1,.2)}
+ const g=gid;setTimeout(()=>{if(g!==gid)return;$('eT').textContent=(G.timeout?'카드가 바닥나서 끝! ':'')+(w===0?'내가 이겼어요!':`${name(w)} 승리!`);$('eS').textContent=w===0?'🏆':opp[w-1].em;
+  $('eM').textContent=G.hands.map((h,p)=>p===w?null:`${name(p)} ${h.length}장 남음`).filter(Boolean).join(' · ')+` · 이긴 판 ${stats.w}/${stats.g}`;$('ovEnd').classList.add('on')},900)}
+$('deck').onclick=()=>{ac();if(G&&G.turn===0&&!busy&&G.winner<0)doDraw(0)};$('bDraw').onclick=$('deck').onclick;
+$('bShout').onclick=()=>{ac();if(!G)return;if(G.hands[0].length===1&&!G.shout[0]){G.shout[0]=true;log('나: 원카드! 📣');tone(880,.12,'square',.08);tone(1175,.15,'square',.08,.1)}
+ else{for(let k=0;k<opp.length;k++){const p=k+1;if(G.hands[p].length===1&&!G.shout[p]){refill(G);if(G.deck.length)G.hands[p].push(G.deck.pop());log(`${opp[k].nm} 잡았다! 원카드 안 외쳐서 한 장 받아요`);tone(660,.1,'triangle',.1);tone(990,.15,'triangle',.1,.1);break}}}render()};
+let lastN=2;$('b2').onclick=()=>{ac();lastN=2;start(2)};$('b3').onclick=()=>{ac();lastN=3;start(3)};$('bAgain').onclick=()=>start(lastN);
+function menu(){gid++;$('ovEnd').classList.remove('on');$('sum').textContent=stats.g?`지금까지 ${stats.g}판 중 ${stats.w}판 이겼어요`:'';$('ovMenu').classList.add('on')}
+$('bMenu').onclick=menu;$('bM2').onclick=menu;addEventListener('resize',()=>G&&render());
+window.__oc={newG,canPlay,play,draw,power,aiMove,AIS,get G(){return G},start,humanPlay};
+</script></body></html>

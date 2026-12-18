@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>돌고래 질주</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0a3a5a;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101870;backdrop-filter:blur(2px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#1a4a6a,#0a2236);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px #000a}
+h1{font:400 clamp(36px,10vw,54px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#8fe0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 30px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:52px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 20px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn.go{background:linear-gradient(#9fe8ff,#3ab0e0);color:#032030;border:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+const SK='sea_run_v1';let save;try{save=Object.assign({best:0,pearls:0,games:0,muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={best:0,pearls:0,games:0,muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+// world: lanes -1,0,1; z distance ahead (0 = player), objects move toward player
+// obstacle types: 'rock' (block lane, must switch), 'net' (low: jump over), 'jelly' (high: dive under), pearl (collect), bubble shield
+let W,H,DPR,state='menu',T=0,lane=0,lx=0,y=0,vy=0,dive=0,speed,dist,pearls,objs,nextZ,shield=0,inv=0,parts=[],combo=0,deadT=0,lastPearlT=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}
+addEventListener('resize',resize);
+const HOR=()=>H*.3,FOC=320;
+function proj(x,z,h){// x lane units, z ahead, h height (world units)
+ const s=FOC/(FOC+z);const cx=W/2,by=H*.88;const roadW=Math.min(W*.9,560);return [cx+x*roadW*.33*s,HOR()+(by-HOR())*s-h*s*roadW*.33/1.2,s]}
+function reset(){lane=0;lx=0;y=0;vy=0;dive=0;speed=360;dist=0;pearls=0;objs=[];nextZ=500;shield=0;inv=0;combo=0;parts=[]}
+function spawnRow(z){const r=Math.random();const lvl=Math.min(1,dist/12000);
+ const free=[-1,0,1];
+ if(r<.38){// rocks block 1-2 lanes
+  const n=Math.random()<.35+lvl*.3?2:1;const ls=free.sort(()=>Math.random()-.5).slice(0,n);for(const l of ls)objs.push({t:'rock',l,z});const open=[-1,0,1].filter(l=>!ls.includes(l));if(Math.random()<.6)pearlLine(open[Math.floor(Math.random()*open.length)],z-40,4)}
+ else if(r<.58){const l=Math.random()<.4+lvl*.4?9:[-1,0,1][Math.floor(Math.random()*3)];if(l===9)for(const k of [-1,0,1])objs.push({t:'net',l:k,z});else objs.push({t:'net',l,z});pearlArc(l===9?0:l,z)}
+ else if(r<.76){const l=Math.random()<.35+lvl*.4?9:[-1,0,1][Math.floor(Math.random()*3)];if(l===9)for(const k of [-1,0,1])objs.push({t:'jelly',l:k,z});else objs.push({t:'jelly',l,z})}
+ else if(r<.8&&!objs.some(o=>o.t==='shield'))objs.push({t:'shield',l:[-1,0,1][Math.floor(Math.random()*3)],z,h:0})
+ else pearlLine([-1,0,1][Math.floor(Math.random()*3)],z,6)}
+function pearlLine(l,z,n){for(let i=0;i<n;i++)objs.push({t:'pearl',l,z:z+i*45,h:0})}
+function pearlArc(l,z){for(let i=-2;i<=2;i++)objs.push({t:'pearl',l,z:z+i*40,h:Math.max(0,1.1-Math.abs(i)*.35)})}
+function act(a){if(state!=='play')return;ai();if(a==='L'&&lane>-1){lane--;tone(500,.05,'sine',.03,1.3)}else if(a==='R'&&lane<1){lane++;tone(500,.05,'sine',.03,1.3)}else if(a==='U'&&y<=0.01){dive=0;vy=4.2;tone(400,.15,'triangle',.04,2)}else if(a==='D'){if(y>0)vy=-6;dive=.7;tone(300,.15,'sine',.04,.5)}}
+addEventListener('keydown',e=>{const k={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',KeyA:'L',KeyD:'R',KeyW:'U',KeyS:'D',Space:'U'}[e.code];if(k){e.preventDefault();act(k)}else if(e.code==='Enter'&&state!=='play'&&$('ov').className!=='off')go()});
+let sw=null;cv.addEventListener('pointerdown',e=>{ai();sw={x:e.clientX,y:e.clientY,t:performance.now(),done:false}});
+cv.addEventListener('pointermove',e=>{if(!sw||sw.done)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)>30){sw.done=true;if(Math.abs(dx)>Math.abs(dy))act(dx<0?'L':'R');else act(dy<0?'U':'D')}});
+cv.addEventListener('pointerup',e=>{if(sw&&!sw.done){// tap: left/right third = lane, middle = jump
+ const x=e.clientX/W;act(x<.33?'L':x>.67?'R':'U')}sw=null});
+function hit(o){if(inv>0)return;if(shield>0){shield=0;inv=1;tone(900,.2,'sine',.05,.5);burst(o,'#9fe8ff');o.gone=true;return}die()}
+function burst(o,c){const [sx,sy]=proj(o.l,o.z,.3);for(let i=0;i<14;i++)parts.push({x:sx,y:sy,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*300,t:0,c})}
+function die(){state='dead';deadT=0;save.games++;save.pearls+=pearls;const sc=Math.floor(dist/10)+pearls*10;const nb=sc>save.best;if(nb)save.best=sc;persist();tone(200,.6,'sawtooth',.05,.3);
+ setTimeout(()=>{if(state!=='dead')return;ov(`<h2>${nb?'새 최고 기록!':'쿵! 부딪혔어요'}</h2><div style="font:400 42px Jua;color:#ffd66b">${sc}점</div><p>${Math.floor(dist/10)}m 헤엄 · 진주 ${pearls}개<br>최고 ${save.best}점 · 모은 진주 ${save.pearls}개</p><button class="btn go" id="a">다시 헤엄치기</button>`,()=>{$('a').onclick=go})},900)}
+function step(dt){T+=dt;if(state!=='play'){if(state==='dead')deadT+=dt;return}
+ speed=Math.min(900,360+dist*.025);const dz=speed*dt;dist+=dz;
+ lx+=(lane-lx)*Math.min(1,dt*14);
+ if(y>0||vy>0){vy-=10*dt;y+=vy*dt;if(y<0){y=0;vy=0}}
+ if(dive>0)dive-=dt;if(inv>0)inv-=dt;
+ for(const o of objs)o.z-=dz;nextZ-=dz;while(nextZ<1400){spawnRow(nextZ+200);nextZ+=Math.max(300,speed*.92)+Math.random()*120}
+ for(const o of objs){if(o.gone)continue;if(o.z<18&&o.z>-18&&Math.abs(o.l-lx)<.45){
+   if(o.t==='rock')hit(o);else if(o.t==='net'){if(y<.3)hit(o)}else if(o.t==='jelly'){if(dive<=0)hit(o)}
+   else if(o.t==='pearl'){if(Math.abs((o.h||0)-y)<.6){o.gone=true;pearls++;combo=T-lastPearlT<.4?combo+1:0;lastPearlT=T;tone(880*Math.pow(2,Math.min(12,combo)/12),.08,'sine',.04)}}
+   else if(o.t==='shield'){o.gone=true;shield=1;tone(600,.3,'triangle',.05,2)}
+   if(state!=='play')return}}
+ objs=objs.filter(o=>o.z>-60&&!o.gone);
+ for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.t<.6)}
+function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);const hz=HOR();const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#5ac8f0');g.addColorStop(hz/H,'#1a7ab0');g.addColorStop(1,'#08304a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // surface light
+ ctx.globalAlpha=.12;ctx.fillStyle='#fff';for(let i=0;i<6;i++){const x=W*(i/6)+Math.sin(T*.4+i)*40;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+50,0);ctx.lineTo(x+120,H);ctx.lineTo(x+60,H);ctx.fill()}ctx.globalAlpha=1;
+ // sand road
+ const a=proj(-1.6,2000,0),b=proj(1.6,2000,0),c=proj(1.6,-40,0),d=proj(-1.6,-40,0);ctx.fillStyle='#d8c08a';ctx.beginPath();ctx.moveTo(...a.slice(0,2));ctx.lineTo(...b.slice(0,2));ctx.lineTo(...c.slice(0,2));ctx.lineTo(...d.slice(0,2));ctx.fill();
+ // stripes moving
+ for(let i=0;i<20;i++){const z=((i*100-dist)%2000+2000)%2000;const [x1,y1,s]=proj(-1.6,z,0),[x2]=proj(1.6,z,0);ctx.strokeStyle=`rgba(160,130,80,${.35*s})`;ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y1);ctx.stroke()}
+ for(const l of [-.5,.5]){const p1=proj(l,2000,0),p2=proj(l,-40,0);ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=2;ctx.setLineDash([10,14]);ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke();ctx.setLineDash([])}
+ // kelp sides
+ for(let i=0;i<14;i++){const z=((i*150-dist*1)%2100+2100)%2100;for(const side of [-1,1]){const [x,yy,s]=proj(side*1.9,z,0);ctx.strokeStyle=`rgba(40,140,80,${Math.min(1,s*1.5)})`;ctx.lineWidth=6*s;ctx.beginPath();ctx.moveTo(x,yy);ctx.quadraticCurveTo(x+Math.sin(T*2+i)*20*s,yy-80*s,x,yy-160*s);ctx.stroke()}}
+ // objects back to front
+ const list=objs.slice().sort((p,q)=>q.z-p.z);let drewP=false;
+ for(const o of list){if(!drewP&&o.z<0){player();drewP=true}obj(o)}if(!drewP)player();
+ for(const p of parts){ctx.globalAlpha=Math.max(0,1-p.t/.6);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,3,0,TAU);ctx.fill()}ctx.globalAlpha=1;
+ if(state!=='menu'){ctx.textAlign='center';ctx.textBaseline='top';ctx.font="400 44px Jua, sans-serif";ctx.fillStyle='#fff';ctx.fillText(Math.floor(dist/10)+'m',W/2,14);ctx.font="400 20px Jua, sans-serif";ctx.fillStyle='#ffe9a0';ctx.fillText('진주 '+pearls+(shield?' · 🫧 방패':''),W/2,64)}}
+function obj(o){const [x,yy,s]=proj(o.l,o.z,o.h||0);if(s<=0||o.z>2000)return;const r=60*s;
+ if(o.t==='rock'){ctx.fillStyle='#6a7484';ctx.beginPath();ctx.moveTo(x-r,yy);ctx.lineTo(x-r*.8,yy-r*1.1);ctx.lineTo(x-r*.1,yy-r*1.4);ctx.lineTo(x+r*.7,yy-r*1.05);ctx.lineTo(x+r,yy);ctx.fill();ctx.fillStyle='#8a94a4';ctx.beginPath();ctx.moveTo(x-r*.8,yy-r*1.1);ctx.lineTo(x-r*.1,yy-r*1.4);ctx.lineTo(x,yy-r*.7);ctx.fill();ctx.fillStyle='#ff8ab0';ctx.beginPath();ctx.arc(x+r*.4,yy-r*.9,r*.15,0,TAU);ctx.fill()}
+ else if(o.t==='net'){ctx.strokeStyle='#c8a060';ctx.lineWidth=Math.max(1,3*s);const w=r*1.1,h=r*.55;ctx.strokeRect(x-w,yy-h,w*2,h);for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(x-w+i*w/3,yy-h);ctx.lineTo(x-w+i*w/3,yy);ctx.stroke()}ctx.beginPath();ctx.moveTo(x-w,yy-h/2);ctx.lineTo(x+w,yy-h/2);ctx.stroke();ctx.fillStyle='#ff6b3a';ctx.beginPath();ctx.arc(x-w,yy-h,4*s,0,TAU);ctx.arc(x+w,yy-h,4*s,0,TAU);ctx.fill()}
+ else if(o.t==='jelly'){const jy=yy-r*1.2+Math.sin(T*3+o.l)*5*s;ctx.fillStyle='rgba(215,155,255,.85)';ctx.beginPath();ctx.arc(x,jy,r*.6,Math.PI,0);ctx.quadraticCurveTo(x+r*.6,jy+r*.2,x,jy+r*.15);ctx.quadraticCurveTo(x-r*.6,jy+r*.2,x-r*.6,jy);ctx.fill();ctx.strokeStyle='rgba(215,155,255,.7)';ctx.lineWidth=2*s;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(x+i*r*.2,jy+r*.1);ctx.quadraticCurveTo(x+i*r*.2+Math.sin(T*4+i)*6*s,jy+r*.5,x+i*r*.2,jy+r*.8);ctx.stroke()}}
+ else if(o.t==='pearl'){const g=ctx.createRadialGradient(x-r*.08,yy-r*.38,1,x,yy-r*.3,r*.22);g.addColorStop(0,'#fff');g.addColorStop(1,'#d8d0f0');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,yy-r*.3,r*.2,0,TAU);ctx.fill()}
+ else if(o.t==='shield'){ctx.strokeStyle='#9fe8ff';ctx.lineWidth=3*s;ctx.beginPath();ctx.arc(x,yy-r*.5,r*.35+Math.sin(T*5)*3*s,0,TAU);ctx.stroke();ctx.fillStyle='rgba(159,232,255,.25)';ctx.fill()}}
+function player(){const [x,yy,s]=proj(lx,0,y);const r=56*s;const dv=dive>0;ctx.save();ctx.translate(x,yy-(dv?r*.15:r*.5));if(inv>0&&Math.floor(T*20)%2)ctx.globalAlpha=.4;
+ if(state==='dead')ctx.rotate(Math.min(1.2,deadT*3));
+ ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(0,(dv?r*.15:r*.5)+y*r*.8,r*.7,r*.15,0,0,TAU);ctx.fill();
+ const sq=dv?.6:1;ctx.scale(1,sq);
+ // dolphin from behind: body ellipse, fins
+ ctx.fillStyle='#6ab0e0';ctx.beginPath();ctx.ellipse(0,0,r*.45,r*.55,0,0,TAU);ctx.fill();ctx.fillStyle='#d8f0ff';ctx.beginPath();ctx.ellipse(0,r*.15,r*.28,r*.35,0,0,TAU);ctx.fill();
+ ctx.fillStyle='#4a90c0';ctx.beginPath();ctx.moveTo(-r*.1,-r*.45);ctx.lineTo(0,-r*.85);ctx.lineTo(r*.12,-r*.45);ctx.fill();
+ const f=Math.sin(T*10)*.3;ctx.save();ctx.rotate(f);ctx.beginPath();ctx.moveTo(-r*.4,r*.1);ctx.lineTo(-r*.85,r*.35);ctx.lineTo(-r*.35,r*.3);ctx.fill();ctx.restore();ctx.save();ctx.rotate(-f);ctx.beginPath();ctx.moveTo(r*.4,r*.1);ctx.lineTo(r*.85,r*.35);ctx.lineTo(r*.35,r*.3);ctx.fill();ctx.restore();
+ ctx.beginPath();ctx.moveTo(-r*.3,r*.55);ctx.lineTo(0,r*.45);ctx.lineTo(r*.3,r*.55);ctx.lineTo(0,r*.7);ctx.fill();
+ if(shield){ctx.strokeStyle='rgba(159,232,255,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,r*.8,0,TAU);ctx.stroke()}
+ ctx.restore();ctx.globalAlpha=1}
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function go(){ai();reset();state='play';$('ov').className='off'}
+function menu(){state='menu';reset();ov(`<h1>돌고래 질주</h1><p>세 갈래 물길을 헤엄쳐요. 좌우로 밀어 바위를 피하고, 위로 밀어 그물을 뛰어넘고, 아래로 밀어 해파리 밑으로 잠수해요. 화면 왼쪽·오른쪽을 눌러도 옮겨 가고, 가운데를 누르면 뛰어요. 키보드는 방향키.</p><p style="color:#ffd66b">최고 ${save.best}점 · 모은 진주 ${save.pearls}개</p><button class="btn go" id="a">헤엄치기</button><button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{$('a').onclick=go;$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;step(dt);draw();requestAnimationFrame(frame)}
+window.__rn={get state(){return state},get objs(){return objs},get lane(){return lane},get y(){return y},get dive(){return dive},get dist(){return dist},get pearls(){return pearls},act,step,go};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

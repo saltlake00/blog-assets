@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>해저 기지 산소관</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#041a2a;color:#eef9ff;font-family:'Gowun Dodum',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#02101898;backdrop-filter:blur(3px);z-index:5}
+#ov.off{display:none}
+.panel{background:linear-gradient(#174a5e,#08222e);border:1px solid #ffffff22;border-radius:22px;padding:22px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;max-height:100%;overflow:auto}
+h1{font:400 clamp(34px,9vw,50px) 'Jua',sans-serif;margin:0;background:linear-gradient(#fff,#7affd0);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:400 28px 'Jua',sans-serif;margin:0 0 6px}
+p{color:#a9cbe0;margin:8px 0;line-height:1.5}
+.btn{min-height:50px;padding:8px 18px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff12;font:400 19px 'Jua',sans-serif;margin:5px;color:inherit;cursor:pointer;width:calc(100% - 10px)}
+.btn small{display:block;font-size:12px;color:#ffd66b}
+.btn.go{background:linear-gradient(#a0ffe0,#30c0a0);color:#022a20;border:none}
+#menuB{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff14;font:400 16px 'Jua',sans-serif;color:inherit}
+#menuB.off{display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<button id="menuB" class="off">☰ 처음으로</button>
+<div id="ov"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const TAU=Math.PI*2;
+// bits: 1=up 2=right 4=down 8=left
+const DX=[0,1,0,-1],DY=[-1,0,1,0];
+const rot=(m,k)=>{k=((k%4)+4)%4;for(let i=0;i<k;i++)m=((m<<1)|(m>>3))&15;return m};
+const SK='sea_pipe_v1';let save;try{save=Object.assign({best:{},cleared:{},muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={best:{},cleared:{},muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+let AC=null,bus=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bus=AC.createGain();bus.gain.value=save.muted?0:.5;bus.connect(AC.destination)}catch(e){}}
+function tone(f,d,t,v,sl,dl){if(!AC||save.muted)return;const s=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(f*sl,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v||.07,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(bus);o.start(s);o.stop(s+d+.05)}
+const MODES=[{n:'얕은 기지',w:5,h:5,wrap:false},{n:'중간 기지',w:7,h:7,wrap:false},{n:'깊은 기지',w:9,h:9,wrap:false},{n:'소용돌이 기지',w:7,h:7,wrap:true}];
+let W,H,DPR,mi=0,gw,gh,wrap,tiles,cell,ox,oy,src,state='menu',moves=0,t0=0,elapsed=0,T=0,lit=null,litN=0,winT=0,anim=[],bub=[];
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;if(!gw)return;cell=Math.floor(Math.min((W-20)/gw,(H-110)/gh,84));ox=Math.floor((W-cell*gw)/2);oy=Math.floor(50+(H-110-cell*gh)/2)}
+addEventListener('resize',resize);
+function nb(x,y,d){let nx=x+DX[d],ny=y+DY[d];if(wrap){nx=(nx+gw)%gw;ny=(ny+gh)%gh}else if(nx<0||ny<0||nx>=gw||ny>=gh)return null;return [nx,ny]}
+function gen(){const M=MODES[mi];gw=M.w;gh=M.h;wrap=M.wrap;const m=[...Array(gh)].map(()=>new Array(gw).fill(0));const seen=[...Array(gh)].map(()=>new Array(gw).fill(false));
+ src=[Math.floor(gw/2),Math.floor(gh/2)];
+ // randomized Prim-ish growth, limit 4-way junctions
+ const front=[];seen[src[1]][src[0]]=true;const add=(x,y)=>{for(let d=0;d<4;d++){const n=nb(x,y,d);if(n&&!seen[n[1]][n[0]])front.push([x,y,d])}};add(...src);
+ while(front.length){const i=Math.floor(Math.random()*front.length);const [x,y,d]=front.splice(i,1)[0];const n=nb(x,y,d);if(seen[n[1]][n[0]])continue;const deg=[1,2,4,8].filter(b=>m[y][x]&b).length;if(deg>=3&&Math.random()<.85){front.push([x,y,d]);if(front.every(f=>{const n2=nb(f[0],f[1],f[2]);return seen[n2[1]][n2[0]]||[1,2,4,8].filter(b=>m[f[1]][f[0]]&b).length>=3}))front.splice(front.length-1,1),forceLink();continue}
+  m[y][x]|=1<<d;m[n[1]][n[0]]|=1<<((d+2)%4);seen[n[1]][n[0]]=true;add(...n)}
+ function forceLink(){/* fallback: attach any unseen cell adjacent to seen */for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)if(!seen[y][x])for(let d=0;d<4;d++){const n=nb(x,y,d);if(n&&seen[n[1]][n[0]]){m[y][x]|=1<<d;m[n[1]][n[0]]|=1<<((d+2)%4);seen[y][x]=true;add(x,y);return}}}
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)if(!seen[y][x])forceLink();
+ tiles=m.map(r=>r.map(v=>({m:v,r:0,a:0,sol:v})));
+ // scramble
+ for(const r of tiles)for(const t of r){const k=Math.floor(Math.random()*4);t.m=rot(t.sol,k);t.a=0}
+ flow();if(litN===gw*gh)return gen()}
+function flow(){lit=[...Array(gh)].map(()=>new Array(gw).fill(false));const q=[src];lit[src[1]][src[0]]=true;litN=1;
+ while(q.length){const [x,y]=q.shift();const m=tiles[y][x].m;for(let d=0;d<4;d++)if(m&(1<<d)){const n=nb(x,y,d);if(!n)continue;const [nx,ny]=n;if(lit[ny][nx])continue;if(tiles[ny][nx].m&(1<<((d+2)%4))){lit[ny][nx]=true;litN++;q.push(n)}}}}
+function leaks(){let k=0;for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const m=tiles[y][x].m;for(let d=0;d<4;d++)if(m&(1<<d)){const n=nb(x,y,d);if(!n||!(tiles[n[1]][n[0]].m&(1<<((d+2)%4))))k++}}return k}
+function start(m){mi=m;gen();moves=0;state='play';t0=performance.now();elapsed=0;winT=0;resize();$('ov').className='off';$('menuB').className=''}
+function turn(x,y,dir){const t=tiles[y][x];if(t.lock)return;t.m=rot(t.m,dir);t.a-=dir*Math.PI/2;moves++;const before=litN;flow();
+ tone(dir>0?520:460,.06,'triangle',.04);if(litN>before)tone(660+litN*8,.12,'sine',.05,1.3,.04);
+ if(litN===gw*gh&&leaks()===0)win()}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+let press=null;
+cv.addEventListener('pointerdown',e=>{ai();if(state!=='play')return;const x=Math.floor((e.clientX-ox)/cell),y=Math.floor((e.clientY-oy)/cell);if(x<0||y<0||x>=gw||y>=gh)return;
+ if(e.button===2){turn(x,y,-1);return}press={x,y,t:performance.now(),id:setTimeout(()=>{if(press&&press.x===x&&press.y===y){tiles[y][x].lock=!tiles[y][x].lock;tone(300,.1,'square',.03);press.done=true}},450)}});
+cv.addEventListener('pointerup',e=>{if(!press)return;clearTimeout(press.id);if(!press.done)turn(press.x,press.y,1);press=null});
+cv.addEventListener('pointercancel',()=>{if(press)clearTimeout(press.id);press=null});
+$('menuB').onclick=()=>menu();
+function win(){state='won';winT=0;const t=Math.floor(elapsed);const k='m'+mi;const isB=!save.best[k]||t<save.best[k];if(isB)save.best[k]=t;save.cleared[k]=(save.cleared[k]||0)+1;persist();
+ [0,4,7,12,16,19,24].forEach((n,i)=>tone(392*Math.pow(2,n/12),.25,'triangle',.06,1,i*.08));
+ const g0=tiles;setTimeout(()=>{if(tiles!==g0||state!=='won')return;$('menuB').className='off';ov(`<h2>산소가 기지 전체에 돌아요!</h2><div style="font:400 30px Jua;color:#ffd66b">${Math.floor(t/60)}분 ${t%60}초 · ${moves}번 돌림</div><p>${isB?'가장 빠른 기록!':'최고 '+fmt(save.best[k])} · ${MODES[mi].n} ${save.cleared[k]}번 완성</p><button class="btn go" id="a">새 기지</button><button class="btn" id="b">처음 화면</button>`,()=>{$('a').onclick=()=>start(mi);$('b').onclick=menu})},1500)}
+const fmt=t=>Math.floor(t/60)+'분 '+t%60+'초';
+function ov(h,after){const o=$('ov');o.className='';o.innerHTML=`<div class="panel">${h}</div>`;if(after)after()}
+function menu(){state='menu';$('menuB').className='off';ov(`<h1>해저 기지 산소관</h1><p>가운데 산소 탱크에서 모든 방까지 관을 이어요. 칸을 누르면 관이 돌아가요. 길게 누르면 그 칸을 고정해요(PC는 오른쪽 클릭으로 반대로 돌리기). 새는 관 없이 모두 이으면 완성!</p>${MODES.map((m,i)=>`<button class="btn ${i===0?'go':''}" data-m="${i}">${m.n} <span style="font-size:14px;opacity:.8">${m.w}×${m.h}${m.wrap?' · 가장자리가 반대편과 이어짐':''}</span><small>${save.best['m'+i]?'최고 '+fmt(save.best['m'+i])+' · '+save.cleared['m'+i]+'번 완성':'아직 기록 없음'}</small></button>`).join('')}<button class="btn" id="snd">${save.muted?'소리 켜기':'소리 끄기'}</button>`,()=>{document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ai();start(+b.dataset.m)});$('snd').onclick=()=>{save.muted=!save.muted;persist();if(bus)bus.gain.value=save.muted?0:.5;menu()}})}
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+function draw(dt){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a3a50');g.addColorStop(1,'#020e18');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<14;i++){const x=(i*151)%W,y=H-((T*14+i*223)%(H+40));ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.arc(x,y,2+i%4,0,TAU);ctx.stroke()}
+ if(state==='menu'||!tiles)return;const won=state==='won';if(won)winT+=dt;
+ ctx.font="400 19px Jua, sans-serif";ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#cfe';ctx.fillText(MODES[mi].n+' · 산소 '+litN+'/'+(gw*gh),12,24);ctx.textAlign='right';ctx.fillStyle='#ffd66b';const t=Math.floor(elapsed);ctx.fillText(Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' · '+moves+'번',W-12,24);
+ rr(ox-6,oy-6,cell*gw+12,cell*gh+12,14);ctx.fillStyle='#0b2e3e';ctx.fill();if(wrap){ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(122,255,208,.35)';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([])}
+ const lw=cell*.26;
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const tl=tiles[y][x];tl.a+=(0-tl.a)*Math.min(1,dt*18);const cx=ox+(x+.5)*cell,cy=oy+(y+.5)*cell;
+  ctx.fillStyle=tl.lock?'#173f52':'#0f3546';rr(ox+x*cell+2,oy+y*cell+2,cell-4,cell-4,cell*.16);ctx.fill();
+  const on=lit[y][x];const wave=won?Math.max(0,Math.min(1,winT*3-(Math.abs(x-src[0])+Math.abs(y-src[1]))*.15)):0;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(tl.a);ctx.lineCap='round';
+  for(const pass of [0,1]){ctx.strokeStyle=pass===0?'rgba(0,0,0,.35)':on?(wave>0?`hsl(${170-wave*130},90%,${60+wave*10}%)`:'#5ff0c8'):'#6a8494';ctx.lineWidth=pass===0?lw+4:lw;
+   ctx.beginPath();for(let d=0;d<4;d++)if(tl.m&(1<<d)){ctx.moveTo(0,0);ctx.lineTo(DX[d]*cell*.5,DY[d]*cell*.5)}ctx.stroke()}
+  const deg=[1,2,4,8].filter(b=>tl.m&b).length;
+  if(x===src[0]&&y===src[1]){ctx.fillStyle='#ffd66b';ctx.beginPath();ctx.arc(0,0,cell*.27,0,TAU);ctx.fill();ctx.fillStyle='#3a2400';ctx.font=`400 ${cell*.24}px Jua`;ctx.textAlign='center';ctx.fillText('O₂',0,1)}
+  else if(deg===1){ctx.fillStyle=on?'#ffe9a0':'#3a5464';rr(-cell*.2,-cell*.2,cell*.4,cell*.4,cell*.1);ctx.fill();if(on){ctx.fillStyle='#3a2400';ctx.beginPath();ctx.arc(-cell*.07,-cell*.02,cell*.035,0,TAU);ctx.arc(cell*.07,-cell*.02,cell*.035,0,TAU);ctx.fill();ctx.strokeStyle='#3a2400';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,cell*.04,cell*.06,.2,Math.PI-.2);ctx.stroke()}}
+  ctx.restore();
+  if(tl.lock){ctx.fillStyle='rgba(255,214,107,.8)';ctx.beginPath();ctx.arc(ox+x*cell+cell*.15,oy+y*cell+cell*.15,3,0,TAU);ctx.fill()}
+  if(on&&Math.random()<dt*.6)bub.push({x:cx+(Math.random()-.5)*cell*.3,y:cy,t:0})}
+ for(const b of bub){b.t+=dt;b.y-=30*dt;ctx.globalAlpha=Math.max(0,.7-b.t);ctx.strokeStyle='#bff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(b.x,b.y,2+b.t*3,0,TAU);ctx.stroke()}ctx.globalAlpha=1;bub=bub.filter(b=>b.t<.7)}
+let lt=performance.now();function frame(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;T+=dt;if(state==='play')elapsed=(now-t0)/1000;draw(dt);requestAnimationFrame(frame)}
+window.__pp={get geo(){return {ox,oy,cell}},get state(){return state},get tiles(){return tiles},get dims(){return [gw,gh]},start,leaks,get litN(){return litN}};
+resize();menu();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

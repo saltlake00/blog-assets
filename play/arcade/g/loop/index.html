@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>산호초 울타리 잇기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#073046;color:#eaf6ff;font-family:'Gowun Dodum',sans-serif;touch-action:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#top{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;padding:8px;align-items:center;z-index:2;pointer-events:none;flex-wrap:wrap}
+.pill{font-family:Jua;background:#0b3a55cc;border-radius:14px;padding:5px 10px;font-size:15px}.sp{flex:1}
+button{font-family:Jua;border:0;border-radius:12px;background:#2f7aa0;color:#fff;font-size:15px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 #1b4f6b;pointer-events:auto}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #1b4f6b}button:disabled{opacity:.4}
+#bot{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px;z-index:2}
+.ov{position:absolute;inset:0;background:#021520cc;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}.ov.on{display:flex}
+.card{background:linear-gradient(#12506e,#0b3550);border:2px solid #3d9cc4;border-radius:18px;padding:18px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 30px #0008;max-height:100%;overflow:auto}
+.card h1,.card h2{font-family:Jua;font-weight:normal;margin:0 0 8px;color:#ffe9a8}.card h1{font-size:26px}.card h2{font-size:24px}
+.card p{margin:6px 0;line-height:1.5;font-size:15px}.small{font-size:13px;opacity:.85}
+#grid{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+#grid button{display:flex;justify-content:space-between;align-items:center;font-size:17px;padding:10px 14px;background:#2b6f93}#grid button small{font-family:'Gowun Dodum';font-size:13px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="top"><span class="pill" id="pName">-</span><span class="pill" id="pTime">0:00</span><span class="sp"></span><button id="bMenu">메뉴</button><button id="bSnd">🔊</button></div>
+<div id="bot"><button id="bHint">💡 힌트</button><button id="bUndo">↩ 되돌리기</button><button id="bClr">🧹 지우기</button></div>
+<div class="ov on" id="ovMenu"><div class="card"><h1>🪸 산호초 울타리 잇기</h1>
+<p>점과 점 사이에 울타리를 그려 <b>끊기지 않는 고리 하나</b>를 만들어요. 칸 안의 숫자는 그 칸의 네 변 중 울타리가 몇 개인지 알려 줘요.</p>
+<p class="small">변을 톡 누르면 울타리 → ✕ → 빈칸 순서로 바뀌어요. 점을 따라 끌면 한 번에 그릴 수 있어요. 고리는 갈라지거나 겹치면 안 되고, 답은 하나뿐이에요.</p>
+<div id="grid"></div><div class="small" id="sum"></div></div></div>
+<div class="ov" id="ovEnd"><div class="card"><h2 id="eT"></h2><p id="eS" style="font-size:30px;margin:4px"></p><p id="eM"></p>
+<div class="row"><button id="bAgain">새 퍼즐</button><button id="bM2">메뉴</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+let AC=null,mute=localStorage.getItem('lp_mute')==='1';
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function tone(f,d=.12,ty='sine',v=.12,dl=0){if(mute||!AC)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+$('bSnd').onclick=()=>{mute=!mute;localStorage.setItem('lp_mute',mute?'1':'0');$('bSnd').textContent=mute?'🔇':'🔊';ac();tone(660)};$('bSnd').textContent=mute?'🔇':'🔊';
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// ---------- topology: edges 0..nH-1 horizontal (y in 0..n, x in 0..n-1), then vertical (y in 0..n-1, x in 0..n)
+function topo(n){const nH=(n+1)*n,E=nH+n*(n+1),V=(n+1)*(n+1);const H=(x,y)=>y*n+x,Vt=(x,y)=>nH+y*(n+1)+x;
+ const ev=[],cellE=[],vertE=Array.from({length:V},()=>[]);
+ for(let y=0;y<=n;y++)for(let x=0;x<n;x++)ev[H(x,y)]=[y*(n+1)+x,y*(n+1)+x+1];
+ for(let y=0;y<n;y++)for(let x=0;x<=n;x++)ev[Vt(x,y)]=[y*(n+1)+x,(y+1)*(n+1)+x];
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)cellE.push([H(x,y),H(x,y+1),Vt(x,y),Vt(x+1,y)]);
+ ev.forEach((p,e)=>{vertE[p[0]].push(e);vertE[p[1]].push(e)});return{n,nH,E,V,ev,cellE,vertE,H,Vt}}
+function solve(T,clue,limit=2,maxNodes=60000){const{E,V,ev,cellE,vertE}=T;let count=0,sol=null,nodes=0,abort=false;
+ const cellsOfE=Array.from({length:E},()=>[]);cellE.forEach((es,c)=>{if(clue[c]>=0)es.forEach(e=>cellsOfE[e].push(c))});
+ function set(s,e,v,q){if(s[e]===v)return true;if(s[e]!==-1)return false;s[e]=v;q.push(e);return true}
+ function prop(s,q){while(q.length){const e=q.pop();
+   for(const c of cellsOfE[e]){let on=0,un=0;for(const f of cellE[c]){if(s[f]===1)on++;else if(s[f]===-1)un++}const k=clue[c];if(on>k||on+un<k)return false;
+    if(un){if(on===k){for(const f of cellE[c])if(s[f]===-1&&!set(s,f,0,q))return false}else if(on+un===k){for(const f of cellE[c])if(s[f]===-1&&!set(s,f,1,q))return false}}}
+   for(const v of ev[e]){let on=0,un=0;for(const f of vertE[v]){if(s[f]===1)on++;else if(s[f]===-1)un++}if(on>2||(on===1&&un===0))return false;
+    if(un){if(on===2){for(const f of vertE[v])if(s[f]===-1&&!set(s,f,0,q))return false}else if(on===1&&un===1){for(const f of vertE[v])if(s[f]===-1&&!set(s,f,1,q))return false}else if(on===0&&un===1){for(const f of vertE[v])if(s[f]===-1&&!set(s,f,0,q))return false}}}}
+  return true}
+ function loopCheck(s){// premature loop detection; returns false on contradiction, may set edges off
+  const par=new Int32Array(V).map((_,i)=>i);const f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};let tot=0;
+  for(let e=0;e<E;e++)if(s[e]===1){tot++;const a=f(ev[e][0]),b=f(ev[e][1]);if(a===b){// a closed loop exists: must be complete
+     return'closed'}par[a]=b}
+  const size=new Int32Array(V);for(let e=0;e<E;e++)if(s[e]===1)size[f(ev[e][0])]++;
+  const q=[];for(let e=0;e<E;e++)if(s[e]===-1){const a=f(ev[e][0]),b=f(ev[e][1]);if(a===b&&size[a]+1<=tot){/* closing would leave others */if(size[a]<tot){if(!set(s,e,0,q))return false}}}
+  return prop(s,q)}
+ function full(s){for(let c=0;c<cellE.length;c++)if(clue[c]>=0){let on=0;for(const f of cellE[c])if(s[f]===1)on++;if(on!==clue[c])return false}
+  for(let v=0;v<V;v++){let on=0;for(const f of vertE[v])if(s[f]===1)on++;if(on!==0&&on!==2)return false}
+  const par=new Int32Array(V).map((_,i)=>i);const f=x=>{while(par[x]!==x)x=par[x]=par[par[x]];return x};let roots=new Set(),any=0;for(let e=0;e<E;e++)if(s[e]===1){any++;par[f(ev[e][0])]=f(ev[e][1])}
+  for(let e=0;e<E;e++)if(s[e]===1)roots.add(f(ev[e][0]));return any>0&&roots.size===1}
+ function rec(s){if(count>=limit||abort)return;if(++nodes>maxNodes){abort=true;return}
+  let r=loopCheck(s);if(r===false)return;
+  if(r==='closed'){// closed loop: all other must be off
+   const w=s.slice();for(let e=0;e<E;e++)if(w[e]===-1)w[e]=0;if(full(w)){count++;if(!sol)sol=w}return}
+  // choose edge at a dangling vertex
+  let pick=-1;for(let v=0;v<V&&pick<0;v++){let on=0;for(const f of vertE[v])if(s[f]===1)on++;if(on===1)for(const f of vertE[v])if(s[f]===-1){pick=f;break}}
+  if(pick<0)for(let e=0;e<E;e++)if(s[e]===-1){pick=e;break}
+  if(pick<0){if(full(s)){count++;if(!sol)sol=s.slice()}return}
+  for(const val of [1,0]){const w=s.slice();const q=[];if(!set(w,pick,val,q))continue;if(!prop(w,q))continue;rec(w);if(count>=limit||abort)return}}
+ const s=new Int8Array(E).fill(-1);const q=[];for(let c=0;c<cellE.length;c++)if(clue[c]>=0)q.push(cellE[c][0]);// seed propagation over all
+ const q2=[];for(let e=0;e<E;e++)q2.push(e);if(prop(s,q2))rec(s);return{count:abort?-1:count,sol,nodes}}
+function region(n,R){const inR=new Uint8Array(n*n);const target=Math.floor(n*n*(.45+R()*.15));const s=(R()*n|0)+(R()*n|0)*n;inR[s]=1;let cnt=1,guard=0;
+ const at=(x,y)=>x<0||y<0||x>=n||y>=n?0:inR[y*n+x];
+ function ok(c){inR[c]=1;// no checker 2x2 including outside
+  const x0=c%n,y0=c/n|0;for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){const a=at(x0+dx,y0+dy),b=at(x0+dx+1,y0+dy),d=at(x0+dx,y0+dy+1),e=at(x0+dx+1,y0+dy+1);if(a===e&&b===d&&a!==b){inR[c]=0;return false}}
+  // complement connected to outside
+  const seen=new Uint8Array(n*n),st=[];for(let i=0;i<n;i++)for(const c2 of [i,(n-1)*n+i,i*n,i*n+n-1])if(!inR[c2]&&!seen[c2]){seen[c2]=1;st.push(c2)}
+  while(st.length){const k=st.pop(),x=k%n,y=k/n|0;for(const [X,Y] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){if(X<0||Y<0||X>=n||Y>=n)continue;const j=Y*n+X;if(!inR[j]&&!seen[j]){seen[j]=1;st.push(j)}}}
+  for(let k=0;k<n*n;k++)if(!inR[k]&&!seen[k]){inR[c]=0;return false}inR[c]=0;return true}
+ while(cnt<target&&guard++<4000){const cand=[];for(let c=0;c<n*n;c++)if(!inR[c]){const x=c%n,y=c/n|0;if(at(x+1,y)||at(x-1,y)||at(x,y+1)||at(x,y-1))cand.push(c)}if(!cand.length)break;const c=cand[R()*cand.length|0];if(ok(c)){inR[c]=1;cnt++}}
+ return inR}
+function gen(n,seed,keep){const R=mul(seed),T=topo(n);for(let tr=0;tr<40;tr++){const inR=region(n,R);const at=(x,y)=>x<0||y<0||x>=n||y>=n?0:inR[y*n+x];
+  const sol=new Int8Array(T.E);for(let y=0;y<=n;y++)for(let x=0;x<n;x++)sol[T.H(x,y)]=at(x,y-1)!==at(x,y)?1:0;for(let y=0;y<n;y++)for(let x=0;x<=n;x++)sol[T.Vt(x,y)]=at(x-1,y)!==at(x,y)?1:0;
+  const clue=T.cellE.map(es=>es.reduce((a,e)=>a+sol[e],0));if(solve(T,clue).count!==1)continue;
+  const ord=clue.map((_,i)=>i);for(let i=ord.length-1;i>0;i--){const r=R()*(i+1)|0;[ord[i],ord[r]]=[ord[r],ord[i]]}const maxRm=Math.floor(clue.length*(1-keep));let rm=0;
+  for(const c of ord){if(rm>=maxRm)break;const o=clue[c];clue[c]=-1;const s=solve(T,clue,2,n>8?8000:40000);if(s.count!==1)clue[c]=o;else rm++}
+  return{n,clue,sol:Array.from(sol),inR:Array.from(inR),seed}}return null}
+// ---------- game
+const MODES=[{n:'작은 산호초',s:5,k:.4,d:'5×5 · 쉬움'},{n:'중간 산호초',s:7,k:.25,d:'7×7 · 보통'},{n:'큰 산호초',s:10,k:.15,d:'10×10 · 어려움'},{n:'오늘의 산호초',s:7,k:.15,d:'7×7 · 날마다 새 퍼즐',daily:1}];
+let SV={};try{SV=JSON.parse(localStorage.getItem('lp_v1'))||{}}catch(e){}SV.m=SV.m||{};
+let Z=null,T=null,st=[],hist=[],mode=0,hints=0,t0=0,state='menu',gid=0,winT=0,hl=-1,hlT=0;
+function today(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function newGame(m,seed){gid++;mode=m;const M=MODES[m];if(seed==null)seed=M.daily?today()*13+1:(Math.random()*1e9)|0;Z=null;for(let k=0;!Z;k++)Z=gen(M.s,seed+k*7919,M.k);T=topo(Z.n);
+ st=new Array(T.E).fill(0);hist=[];hints=0;t0=performance.now();state='play';$('pName').textContent=M.n;$('ovMenu').classList.remove('on');$('ovEnd').classList.remove('on');resize();tone(523,.15,'triangle');tone(784,.2,'triangle',.12,.1)}
+// st: 0 empty, 1 fence, 2 X
+function setE(e,v,rec=true){if(state!=='play'||st[e]===v)return;if(rec)hist.push([e,st[e]]);st[e]=v;if(v===1)tone(700+Math.random()*80,.07,'triangle',.1);else if(v===2)tone(300,.05,'square',.04);else tone(450,.05);check()}
+function cellOn(c){return T.cellE[c].reduce((a,e)=>a+(st[e]===1?1:0),0)}
+function vdeg(v){return T.vertE[v].reduce((a,e)=>a+(st[e]===1?1:0),0)}
+function check(){for(let e=0;e<T.E;e++)if((st[e]===1)!==(Z.sol[e]===1))return;state='end';winT=performance.now();const ms=winT-t0,stars=hints===0?3:hints<=2?2:1,M=MODES[mode],key=M.daily?'d':mode,r=SV.m[key]||{c:0},nb=!r.t||ms<r.t;
+ SV.m[key]={c:(r.c||0)+1,t:nb?ms:r.t,day:M.daily?today():r.day};localStorage.setItem('lp_v1',JSON.stringify(SV));[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.12,i*.09));const g=gid;
+ setTimeout(()=>{if(g!==gid)return;$('eT').textContent=M.n+' 울타리 완성!';$('eS').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);$('eM').textContent=`걸린 시간 ${fmt(ms)}${nb?' · 새 최고 기록!':' · 최고 '+fmt(r.t)} · 힌트 ${hints}번`;$('bAgain').textContent=M.daily?'다른 크기 고르기':'새 퍼즐';$('ovEnd').classList.add('on')},1300)}
+function hint(){if(state!=='play')return;for(let e=0;e<T.E;e++)if(st[e]===1&&!Z.sol[e]){hints++;hl=e;hlT=performance.now();setE(e,0);tip('이 울타리는 틀렸어요');return}
+ for(let e=0;e<T.E;e++)if(st[e]===2&&Z.sol[e]){hints++;hl=e;hlT=performance.now();setE(e,0);tip('✕ 표시가 틀렸어요');return}
+ // prefer an edge touching current path ends, else next to a clue
+ let pick=-1;for(let v=0;v<T.V&&pick<0;v++)if(vdeg(v)===1)for(const e of T.vertE[v])if(Z.sol[e]&&st[e]!==1){pick=e;break}
+ if(pick<0)for(let c=0;c<Z.clue.length&&pick<0;c++)if(Z.clue[c]>=0)for(const e of T.cellE[c])if(Z.sol[e]&&st[e]!==1){pick=e;break}
+ if(pick<0)for(let e=0;e<T.E;e++)if(Z.sol[e]&&st[e]!==1){pick=e;break}if(pick>=0){hints++;hl=pick;hlT=performance.now();setE(pick,1);tip('울타리 하나를 그렸어요')}}
+let tipMsg='',tipT=0;function tip(s){tipMsg=s;tipT=performance.now()}
+function undo(){const h=hist.pop();if(!h||state!=='play')return;st[h[0]]=h[1];tone(440,.05)}
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+// ---------- render
+let W=0,H=0,DPR=1,CS=40,OX=0,OY=0;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;if(!Z)return;const top=52,bot=62,s=Math.min(W-30,H-top-bot-20);CS=Math.floor(s/Z.n);OX=Math.floor((W-CS*Z.n)/2);OY=Math.floor(top+(H-top-bot-CS*Z.n)/2)}
+function dotXY(v){const n=Z.n;return[OX+(v%(n+1))*CS,OY+Math.floor(v/(n+1))*CS]}
+function frame(now){cx.setTransform(DPR,0,0,DPR,0,0);const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0c4a6b');g.addColorStop(1,'#03192b');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ if(Z&&state!=='menu'){const n=Z.n;cx.fillStyle='#0e5a7d55';cx.fillRect(OX,OY,CS*n,CS*n);
+  if(state==='end'){const a=Math.min(1,(now-winT)/700);for(let c=0;c<n*n;c++)if(Z.inR[c]){cx.fillStyle=`rgba(255,143,163,${.55*a})`;cx.fillRect(OX+(c%n)*CS,OY+Math.floor(c/n)*CS,CS,CS)}}
+  cx.font=`${Math.floor(CS*.55)}px Jua`;cx.textAlign='center';cx.textBaseline='middle';
+  for(let c=0;c<n*n;c++){const k=Z.clue[c];if(k<0)continue;const on=cellOn(c);cx.fillStyle=on===k?'#7fe0a0':on>k?'#ff7b7b':'#fff';cx.fillText(k,OX+(c%n+.5)*CS,OY+(Math.floor(c/n)+.5)*CS+1)}
+  for(let e=0;e<T.E;e++){const [a,b]=T.ev[e].map(dotXY);if(st[e]===1){const bad=T.ev[e].some(v=>vdeg(v)>2);cx.strokeStyle=bad?'#ff6b6b':state==='end'?'#ffe39a':'#ffb26b';cx.lineWidth=Math.max(4,CS*.13);cx.lineCap='round';cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}
+   else if(st[e]===2){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,r=CS*.09;cx.strokeStyle='#9cc7e3aa';cx.lineWidth=2;cx.beginPath();cx.moveTo(mx-r,my-r);cx.lineTo(mx+r,my+r);cx.moveTo(mx+r,my-r);cx.lineTo(mx-r,my+r);cx.stroke()}
+   if(e===hl&&now-hlT<1500){cx.strokeStyle=`rgba(80,230,255,${1-(now-hlT)/1500})`;cx.lineWidth=CS*.3;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}}
+  cx.fillStyle='#e8f6ff';for(let v=0;v<T.V;v++){const [x,y]=dotXY(v);cx.beginPath();cx.arc(x,y,Math.max(2.5,CS*.07),0,7);cx.fill()}
+  if(tipMsg&&now-tipT<1600){cx.globalAlpha=Math.min(1,(1600-(now-tipT))/400);cx.font='17px Jua';const w2=cx.measureText(tipMsg).width+24,ty=OY-34>50?OY-34:OY+CS*n+4;cx.fillStyle='#000a';cx.fillRect(W/2-w2/2,ty,w2,28);cx.fillStyle='#fff';cx.fillText(tipMsg,W/2,ty+14);cx.globalAlpha=1}
+  if(state==='play')$('pTime').textContent=fmt(now-t0)}
+ $('bUndo').disabled=!hist.length;requestAnimationFrame(frame)}
+function nearEdge(px,py){let best=-1,bd=1e9;for(let e=0;e<T.E;e++){const [a,b]=T.ev[e].map(dotXY);const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;const d=Math.hypot(px-mx,py-my);if(d<bd){bd=d;best=e}}return bd<CS*.55?best:-1}
+function nearDot(px,py){const n=Z.n,x=Math.round((px-OX)/CS),y=Math.round((py-OY)/CS);if(x<0||y<0||x>n||y>n)return-1;return Math.hypot(px-OX-x*CS,py-OY-y*CS)<CS*.33?y*(n+1)+x:-1}
+function edgeBetween(a,b){for(const e of T.vertE[a])if(T.ev[e].includes(b))return e;return-1}
+let pd=null;
+cv.addEventListener('pointerdown',e=>{ac();if(state!=='play')return;pd={x:e.clientX,y:e.clientY,moved:false,dot:nearDot(e.clientX,e.clientY),paint:null};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!pd)return;if(Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>CS*.3)pd.moved=true;if(!pd.moved)return;const d=nearDot(e.clientX,e.clientY);
+ if(d>=0&&pd.dot<0)pd.dot=d;else if(d>=0&&d!==pd.dot){const ed=edgeBetween(pd.dot,d);if(ed>=0){if(pd.paint===null)pd.paint=st[ed]===1?0:1;setE(ed,pd.paint)}pd.dot=d}});
+function up(e){if(!pd)return;if(!pd.moved){const ed=nearEdge(pd.x,pd.y);if(ed>=0)setE(ed,(st[ed]+1)%3)}pd=null}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>pd=null);cv.addEventListener('contextmenu',e=>{e.preventDefault();if(state!=='play')return;const ed=nearEdge(e.clientX,e.clientY);if(ed>=0)setE(ed,st[ed]===2?0:2)});
+$('bHint').onclick=()=>{ac();hint()};$('bUndo').onclick=()=>{ac();undo()};$('bClr').onclick=()=>{ac();if(state!=='play')return;st.forEach((v,i)=>{if(v)hist.push([i,v])});st=st.map(()=>0);tone(300,.1)};
+addEventListener('keydown',e=>{if(e.key==='h'||e.key==='H')hint();if(e.key==='z'||e.key==='Z'||e.key==='Backspace')undo()});
+function menu(){gid++;state='menu';$('ovEnd').classList.remove('on');const gd=$('grid');gd.innerHTML='';let tot=0;MODES.forEach((M,i)=>{const r=SV.m[M.daily?'d':i];const b=document.createElement('button');const done=M.daily&&r&&r.day===today();
+ b.innerHTML=`<span>${M.n}</span><small>${M.d}${r?` · ${done?'오늘 완료 ✓':'푼 퍼즐 '+r.c+'개'} · 최고 ${fmt(r.t)}`:''}</small>`;b.onclick=()=>{ac();tone(660,.08);$('grid').style.opacity=.5;setTimeout(()=>{newGame(i);$('grid').style.opacity=1},30)};gd.appendChild(b);if(r)tot+=r.c});
+ $('sum').textContent=`지금까지 푼 퍼즐 ${tot}개`;$('ovMenu').classList.add('on')}
+$('bMenu').onclick=()=>{ac();menu()};$('bM2').onclick=menu;$('bAgain').onclick=()=>{if(MODES[mode].daily)menu();else newGame(mode)};
+addEventListener('resize',resize);resize();menu();requestAnimationFrame(frame);
+window.__lp={newGame,gen,solve,topo,get Z(){return Z},get T(){return T},get st(){return st},setE,hint,get state(){return state},dotXY,MODES};
+</script></body></html>

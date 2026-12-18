@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>진주 오목</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% 0%,#0f4a64,#04141f 70%);color:#e9f7ff;font-family:'Gowun Dodum',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;padding:10px;padding-top:max(10px,env(safe-area-inset-top))}
+h1{font:400 clamp(30px,8vw,46px) 'Jua',sans-serif;margin:4px 0;background:linear-gradient(#fff,#bfe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.pl{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:14px;background:#0006;border:2px solid transparent;font:400 18px 'Jua',sans-serif}
+.pl.on{border-color:#ffd66b;box-shadow:0 0 14px #ffd66b55}
+.dot{width:22px;height:22px;border-radius:50%}
+.d0{background:radial-gradient(circle at 35% 30%,#888,#111 60%)}
+.d1{background:radial-gradient(circle at 35% 30%,#fff,#d8e4ee 60%,#9fb3c4)}
+#msg{font:400 18px 'Jua',sans-serif;color:#ffd66b;min-height:26px;text-align:center}
+#wrap{position:relative;width:min(94vw,calc(100vh - 230px),640px);aspect-ratio:1}
+canvas{width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer;border-radius:14px;box-shadow:0 14px 40px #000a}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:6px 16px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff12;font:400 17px 'Jua',sans-serif}
+.btn.on{background:#4ff0d0;color:#03261f;border-color:#4ff0d0}
+.small{font-size:13px;color:#8fb3c4;text-align:center;max-width:640px}
+#rec{font:400 15px 'Jua',sans-serif;color:#8fb3c4}
+</style>
+</head>
+<body>
+<h1>진주 오목</h1>
+<div id="bar"><div class="pl" id="p0"><div class="dot d0"></div><span id="n0">흑진주 (나)</span></div><div class="pl" id="p1"><div class="dot d1"></div><span id="n1">백진주 (문어)</span></div></div>
+<div id="msg"></div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div class="row" id="modes"></div>
+<div class="row"><button class="btn" id="undo">한 수 무르기</button><button class="btn" id="new">새 판</button><button class="btn" id="swap">흑백 바꾸기</button><button class="btn" id="snd">소리</button></div>
+<div id="rec"></div>
+<p class="small">가로·세로·대각선으로 다섯 개를 먼저 이으면 이겨요. 흑은 3·3 금수가 있어요(열린 삼을 두 개 동시에 만드는 자리). 마지막 수는 빨간 점으로 표시돼요.</p>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);const cv=$('cv'),ctx=cv.getContext('2d');const N=15,TAU=Math.PI*2;
+const SK='pearl_omok_v1';let save;try{save=Object.assign({mode:'normal',human:0,rec:{},muted:false},JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){save={mode:'normal',human:0,rec:{},muted:false}}
+const persist=()=>{try{localStorage.setItem(SK,JSON.stringify(save))}catch(e){}};
+const MODES=[['easy','아기 문어'],['normal','문어'],['hard','대왕 문어'],['two','둘이서']];
+let B,hist,turn,over,winLine,thinking=false,hover=-1;
+// audio
+let AC=null;function ai(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function clack(p){if(!AC||save.muted)return;const t=AC.currentTime;const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(p?1300:1100,t);o.frequency.exponentialRampToValueAtTime(400,t+.05);g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.0001,t+.08);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.1)}
+function fanfare(win){if(!AC||save.muted)return;(win?[0,4,7,12]:[0,-3,-7]).forEach((n,i)=>{const t=AC.currentTime+i*.12;const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=523*Math.pow(2,n/12);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.4)})}
+// ===== rules =====
+const DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+const idx=(x,y)=>y*N+x,inb=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+function five(b,i,p){const x=i%N,y=(i/N)|0;for(const [dx,dy] of DIRS){let c=1,line=[i];for(const s of[1,-1]){let k=1;while(inb(x+dx*k*s,y+dy*k*s)&&b[idx(x+dx*k*s,y+dy*k*s)]===p+1){line.push(idx(x+dx*k*s,y+dy*k*s));c++;k++}}if(c>=5)return line}return null}
+// open three detection for 3-3 rule (black=0)
+function lineStr(b,i,dx,dy,p){let s='';const x=i%N,y=(i/N)|0;for(let k=-5;k<=5;k++){const X=x+dx*k,Y=y+dy*k;if(!inb(X,Y))s+='#';else if(k===0)s+='X';else{const v=b[idx(X,Y)];s+=v===0?'.':v===p+1?'X':'O'}}return s}
+const OPEN3=[/\.XXX\./,/\.XX\.X\./,/\.X\.XX\./];
+function isOpenThree(s){// s with center at 5
+ for(const re of OPEN3){let m;const g=new RegExp(re.source,'g');while((m=g.exec(s))){if(m.index<=5&&m.index+m[0].length>5){// exclude if becomes overline-ish: require not part of .XXX.X etc simple
+   return true}g.lastIndex=m.index+1}}return false}
+function isForbidden(b,i){if(b[i])return false;b[i]=1;let n=0;if(five(b,i,0)){b[i]=0;return false}for(const [dx,dy] of DIRS){if(isOpenThree(lineStr(b,i,dx,dy,0)))n++}b[i]=0;return n>=2}
+// ===== AI =====
+const SCORE={5:1e7,'o4':1e5,'b4':1e4,'o3':5e3,'b3':600,'o2':400,'b2':60,'o1':20,'b1':4};
+function evalDir(b,x,y,dx,dy,p){// count consecutive including (x,y) as p, open ends, allowing one gap
+ let cnt=1,open=0,gap=0;for(const s of[1,-1]){let k=1,used=false;while(true){const X=x+dx*k*s,Y=y+dy*k*s;if(!inb(X,Y))break;const v=b[idx(X,Y)];if(v===p+1){cnt++;k++}else if(v===0&&!used&&inb(X+dx*s,Y+dy*s)&&b[idx(X+dx*s,Y+dy*s)]===p+1){used=true;gap++;k++}else{if(v===0)open++;break}}}
+ if(cnt>=5&&!gap)return SCORE[5];if(cnt>=5)return SCORE.b4;
+ const key=(open===2?'o':open===1?'b':'x')+cnt;if(key[0]==='x')return 0;return (SCORE[key]||0)*(gap?.7:1)}
+function pointScore(b,i,p){const x=i%N,y=(i/N)|0;let s=0,o4=0,o3=0;for(const [dx,dy] of DIRS){const v=evalDir(b,x,y,dx,dy,p);s+=v;if(v>=SCORE.b4)o4++;if(v>=SCORE.o3*.7&&v<SCORE.b4)o3++}
+ if(o4>=2||(o4>=1&&o3>=1))s+=SCORE.o4*.9;else if(o3>=2)s+=SCORE.o3*4;return s}
+function candidates(b){const c=[];const near=new Uint8Array(N*N);let any=false;for(let i=0;i<N*N;i++)if(b[i]){any=true;const x=i%N,y=(i/N)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(inb(X,Y))near[idx(X,Y)]=1}}
+ if(!any)return [idx(7,7)];for(let i=0;i<N*N;i++)if(near[i]&&!b[i])c.push(i);return c}
+function aiMove(p,level){const b=B;const opp=1-p;let cands=candidates(b).filter(i=>!(p===0&&isForbidden(b,i)));
+ // immediate win / block
+ for(const i of cands){b[i]=p+1;const w=five(b,i,p);b[i]=0;if(w)return i}
+ for(const i of cands){b[i]=opp+1;const w=five(b,i,opp);b[i]=0;if(w)return i}
+ const scored=cands.map(i=>{const a=pointScore(b,i,p),d=pointScore(b,i,opp);return {i,s:(a*(level==='easy'?.8:1.1)+d*(level==='easy'?.6:1))*(1+Math.random()*.08)}}).sort((a,b)=>b.s-a.s);
+ if(hist.length===1){const x=hist[0]%N,y=(hist[0]/N)|0;const c=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]].map(([dx,dy])=>idx(Math.max(0,Math.min(N-1,x+dx)),Math.max(0,Math.min(N-1,y+dy)))).filter(i=>!b[i]);return c[Math.floor(Math.random()*c.length)]}
+ if(level==='easy'){const top=scored.slice(0,5);return Math.random()<.35?top[Math.floor(Math.random()*top.length)].i:top[0].i}
+ if(level==='normal'){return scored[0].i}
+ // hard: heuristic with one-step lookahead on opponent's best reply
+ let best=scored[0].i,bv=-Infinity;
+ for(const m of scored.slice(0,12)){b[m.i]=p+1;let worst=0;
+  for(const i of candidates(b)){if(b[i])continue;if(opp===0&&isForbidden(b,i))continue;const v=pointScore(b,i,opp)*1.1+pointScore(b,i,p)*.5;if(v>worst)worst=v}
+  // my follow-up potential
+  let mine=0;for(const i of candidates(b)){if(b[i])continue;const v=pointScore(b,i,p);if(v>mine)mine=v}
+  b[m.i]=0;const val=m.s-worst*(p===1?1.25:.9)+mine*(p===1?.25:.35);if(val>bv){bv=val;best=m.i}}
+ return best}
+const LINES=(()=>{const L=[];for(let y=0;y<N;y++){L.push([...Array(N)].map((_,x)=>idx(x,y)))}for(let x=0;x<N;x++){L.push([...Array(N)].map((_,y)=>idx(x,y)))}
+ for(let k=-(N-5);k<=N-5;k++){const a=[],c=[];for(let x=0;x<N;x++){const y=x-k;if(inb(x,y))a.push(idx(x,y));const y2=N-1-x+k;if(inb(x,y2))c.push(idx(x,y2))}L.push(a);L.push(c)}return L})();
+const PW=[[/XXXXX/g,1e6],[/\.XXXX\./g,1e5],[/XXXX\.|\.XXXX|XXX\.X|X\.XXX|XX\.XX/g,1.2e4],[/\.XXX\.|\.XX\.X\.|\.X\.XX\./g,3000],[/XXX\.\.|\.\.XXX|XX\.X\.|\.X\.XX|X\.\.XX|XX\.\.X/g,300],[/\.XX\.|\.X\.X\./g,90]];
+function evalBoard(p){let t=0;for(const L of LINES){let s='#',has=false;for(const i of L){const v=b0(i);if(v===p+1){s+='X';has=true}else s+=v?'O':'.'}if(!has)continue;s+='#';for(const [re,w] of PW){const m=s.match(re);if(m)t+=m.length*w}}return t}
+const b0=i=>B[i];
+// ===== game =====
+function newGame(){B=new Uint8Array(N*N);hist=[];turn=0;over=false;winLine=null;thinking=false;draw();status();if(isAITurn())setTimeout(aiTurn,400)}
+const isAITurn=()=>save.mode!=='two'&&turn!==save.human&&!over;
+function place(i){if(over||B[i])return false;if(turn===0&&isForbidden(B,i)){msg('3·3 금수 자리예요');return false}
+ B[i]=turn+1;hist.push(i);clack(turn);const w=five(B,i,turn);
+ if(w){over=true;winLine=w;endGame(turn)}else if(hist.length===N*N){over=true;endGame(-1)}else turn=1-turn;draw();status();return true}
+function endGame(w){const key=save.mode;save.rec[key]=save.rec[key]||{w:0,l:0,d:0};
+ if(save.mode==='two'){msg(w<0?'무승부':(w===0?'흑진주':'백진주')+' 승리!');fanfare(true)}
+ else if(w<0){save.rec[key].d++;msg('무승부')}else if(w===save.human){save.rec[key].w++;msg('이겼어요! 🎉'.replace(' 🎉',''));fanfare(true)}else{save.rec[key].l++;msg('문어가 이겼어요');fanfare(false)}persist();rec()}
+function aiTurn(){if(!isAITurn())return;thinking=true;status();setTimeout(()=>{const i=aiMove(turn,save.mode);thinking=false;place(i)},250)}
+function status(){$('p0').classList.toggle('on',turn===0&&!over);$('p1').classList.toggle('on',turn===1&&!over);
+ const me=save.human;const nm=MODES.find(m=>m[0]===save.mode)[1];
+ if(save.mode==='two'){$('n0').textContent='흑진주';$('n1').textContent='백진주'}else{$('n0').textContent='흑진주 ('+(me===0?'나':nm)+')';$('n1').textContent='백진주 ('+(me===1?'나':nm)+')'}
+ if(!over)msg(thinking?nm+'가 생각 중…':save.mode==='two'?(turn?'백':'흑')+' 차례':turn===me?'내 차례':'')}
+function msg(t){$('msg').textContent=t}
+function rec(){const r=save.rec[save.mode];$('rec').textContent=save.mode==='two'||!r?'':`${MODES.find(m=>m[0]===save.mode)[1]} 상대 전적: ${r.w}승 ${r.l}패${r.d?' '+r.d+'무':''}`}
+// ===== draw =====
+let S=0,pad=0,cell=0;
+function resize(){const r=cv.getBoundingClientRect();const d=Math.min(2,devicePixelRatio||1);S=r.width;cv.width=S*d;cv.height=S*d;ctx.setTransform(d,0,0,d,0,0);pad=S*.05;cell=(S-pad*2)/(N-1);draw()}
+addEventListener('resize',resize);
+const P=i=>[pad+(i%N)*cell,pad+((i/N)|0)*cell];
+function draw(){if(!S||!B)return;
+ const g=ctx.createLinearGradient(0,0,S,S);g.addColorStop(0,'#1c6a8a');g.addColorStop(1,'#0b3a52');ctx.fillStyle=g;ctx.fillRect(0,0,S,S);
+ // sand ripples
+ ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=2;for(let k=0;k<12;k++){ctx.beginPath();for(let x=0;x<=S;x+=10)ctx.lineTo(x,k*S/11+Math.sin(x*.03+k)*5);ctx.stroke()}
+ ctx.strokeStyle='rgba(220,245,255,.35)';ctx.lineWidth=1;for(let k=0;k<N;k++){ctx.beginPath();ctx.moveTo(pad,pad+k*cell);ctx.lineTo(S-pad,pad+k*cell);ctx.stroke();ctx.beginPath();ctx.moveTo(pad+k*cell,pad);ctx.lineTo(pad+k*cell,S-pad);ctx.stroke()}
+ ctx.fillStyle='rgba(220,245,255,.6)';for(const [x,y] of [[3,3],[11,3],[7,7],[3,11],[11,11]]){ctx.beginPath();ctx.arc(pad+x*cell,pad+y*cell,cell*.1,0,TAU);ctx.fill()}
+ const r=cell*.44;
+ // forbidden marks for black human turn
+ if(!over&&turn===0&&!isAITurn()&&hist.length>3){ctx.strokeStyle='rgba(255,107,129,.6)';ctx.lineWidth=2;for(const i of candidates(B))if(isForbidden(B,i)){const [x,y]=P(i);ctx.beginPath();ctx.moveTo(x-r*.35,y-r*.35);ctx.lineTo(x+r*.35,y+r*.35);ctx.moveTo(x+r*.35,y-r*.35);ctx.lineTo(x-r*.35,y+r*.35);ctx.stroke()}}
+ for(let i=0;i<N*N;i++){if(!B[i])continue;const [x,y]=P(i);const w=B[i]===2;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.arc(x+r*.12,y+r*.16,r,0,TAU);ctx.fill();
+  const rg=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.08,x,y,r);if(w){rg.addColorStop(0,'#ffffff');rg.addColorStop(.5,'#e6eef4');rg.addColorStop(1,'#9fb3c4')}else{rg.addColorStop(0,'#9a9aaa');rg.addColorStop(.35,'#2a2a3a');rg.addColorStop(1,'#05050a')}
+  ctx.fillStyle=rg;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+  ctx.fillStyle=w?'rgba(255,220,240,.25)':'rgba(120,200,255,.18)';ctx.beginPath();ctx.ellipse(x+r*.2,y+r*.3,r*.4,r*.2,-.5,0,TAU);ctx.fill()}
+ if(hist.length){const [x,y]=P(hist[hist.length-1]);ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.arc(x,y,r*.22,0,TAU);ctx.fill()}
+ if(winLine){ctx.strokeStyle='#ffd66b';ctx.lineWidth=4;for(const i of winLine){const [x,y]=P(i);ctx.beginPath();ctx.arc(x,y,r+3,0,TAU);ctx.stroke()}}
+ if(hover>=0&&!B[hover]&&!over&&!isAITurn()){const [x,y]=P(hover);ctx.globalAlpha=.4;ctx.fillStyle=turn?'#fff':'#111';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.globalAlpha=1}
+}
+function cellAt(e){const r=cv.getBoundingClientRect();const x=Math.round((e.clientX-r.left-pad)/cell),y=Math.round((e.clientY-r.top-pad)/cell);return inb(x,y)?idx(x,y):-1}
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const h=cellAt(e);if(h!==hover){hover=h;draw()}});
+cv.addEventListener('pointerleave',()=>{hover=-1;draw()});
+cv.addEventListener('click',e=>{ai();if(over||thinking||isAITurn())return;const i=cellAt(e);if(i<0)return;if(place(i)&&isAITurn())aiTurn()});
+$('undo').onclick=()=>{if(thinking||!hist.length)return;const n=save.mode==='two'?1:(over&&turn!==save.human?1:2);for(let k=0;k<n&&hist.length;k++){B[hist.pop()]=0}turn=hist.length%2;over=false;winLine=null;if(isAITurn()){aiTurn()}draw();status()};
+$('new').onclick=()=>{ai();newGame()};
+$('swap').onclick=()=>{save.human=1-save.human;persist();newGame()};
+$('snd').onclick=()=>{save.muted=!save.muted;persist();$('snd').textContent=save.muted?'소리 켜기':'소리 끄기'};$('snd').textContent=save.muted?'소리 켜기':'소리 끄기';
+function modes(){$('modes').innerHTML=MODES.map(([k,n])=>`<button class="btn ${save.mode===k?'on':''}" data-m="${k}">${n}</button>`).join('');document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{save.mode=b.dataset.m;persist();modes();rec();newGame()})}
+window.__om={get B(){return B},aiMove,place,get turn(){return turn},get over(){return over},newGame,isForbidden};
+modes();rec();newGame();resize();
+})();
+</script>
+</body>
+</html>

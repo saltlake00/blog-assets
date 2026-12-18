@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>바다 초성 퀴즈</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:radial-gradient(ellipse at top,#1d6f9a,#071c2e 75%);color:#e8f4ff;font-family:'Gowun Dodum',sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:60px 14px 14px;max-width:560px;margin:0 auto}
+#top{display:flex;gap:8px;font-family:'Jua';font-size:16px;width:100%;justify-content:space-between}
+#top span{background:#0b2233cc;border:1px solid #2a5570;border-radius:12px;padding:5px 12px}
+#timer{width:100%;height:8px;border-radius:4px;background:#0b2233;overflow:hidden}#timer div{height:100%;background:linear-gradient(90deg,#7fd8ff,#ffd36b);width:100%}
+#cat{font-family:'Jua';font-size:17px;color:#ffd58a}
+#tiles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:84px}
+.tl{width:66px;height:76px;border-radius:14px;background:linear-gradient(#fdf6e3,#e8dcc0);color:#14324a;font-family:'Jua';font-size:40px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 #b8a782,0 8px 16px #0006;transition:transform .2s}
+.tl.open{background:linear-gradient(#bff0d8,#7fd8b0);box-shadow:0 5px 0 #4fa882,0 8px 16px #0006}
+.tl.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.18) rotate(-4deg)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#hint{font-size:15px;color:#cfe8ff;text-align:center;min-height:44px;line-height:1.5;padding:0 8px}
+#form{display:flex;gap:8px;width:100%}
+#inp{flex:1;font-family:'Jua';font-size:22px;padding:12px 14px;border-radius:14px;border:2px solid #3a6f92;background:#0b2233;color:#fff;outline:none;min-width:0}
+#inp:focus{border-color:#ffc27a}
+#inp.bad{animation:shake .3s;border-color:#ff6a6a}
+.sb{font-family:'Jua';font-size:16px;padding:10px 14px;border-radius:14px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer;white-space:nowrap}
+.sb.main{background:linear-gradient(#ffc27a,#ff9a4a);color:#3a1d00;border:none}
+#bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#fb{font-family:'Jua';font-size:20px;min-height:28px;text-align:center}
+#menuB{position:fixed;left:10px;top:10px;font-family:'Jua';font-size:15px;background:#0b2233dd;color:#cfe8ff;border:1px solid #2a5570;border-radius:12px;padding:6px 12px;cursor:pointer;z-index:5}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#010509bb;z-index:10;padding:16px}
+.box{background:linear-gradient(#123049,#0a1c2c);border:1px solid #2f5f7f;border-radius:22px;padding:22px 20px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 40px #000a;max-height:94vh;overflow:auto}
+.box h1{font-family:'Jua';font-size:30px;color:#ffd58a;margin-bottom:6px}
+.box h2{font-family:'Jua';font-size:27px;color:#ffd58a;margin-bottom:6px}
+.box p{font-size:14px;color:#a9c6dc;line-height:1.6;margin-bottom:12px}
+.btn{display:block;width:100%;font-family:'Jua';font-size:18px;padding:11px;margin:7px 0;border-radius:14px;border:1px solid #3a6f92;background:#1a3a55;color:#e8f4ff;cursor:pointer}
+.btn.main{background:linear-gradient(#ffc27a,#ff9a4a);color:#3a1d00;border:none}
+.btn small{display:block;font-family:'Gowun Dodum';font-size:12px;opacity:.8}
+.small{font-size:12px;color:#7d9bb3}
+#list{text-align:left;font-size:14px;line-height:1.8;margin:6px 0 12px;max-height:34vh;overflow:auto;background:#0b223388;border-radius:12px;padding:8px 12px}
+#list b{font-family:'Jua';font-weight:normal}
+.hide{display:none!important}
+</style></head><body>
+<button id="menuB">☰ 처음으로</button>
+<div id="app">
+ <div id="top"><span id="hQ">1/10</span><span id="hS">0점</span><span id="hC">연속 0</span></div>
+ <div id="timer"><div id="tb"></div></div>
+ <div id="cat"></div>
+ <div id="tiles"></div>
+ <div id="hint"></div>
+ <form id="form" autocomplete="off"><input id="inp" placeholder="정답을 적어요" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sb main" type="submit">확인</button></form>
+ <div id="fb"></div>
+ <div id="bar"><button class="sb" id="bH">💡 설명 보기</button><button class="sb" id="bL">🔤 한 글자 열기</button><button class="sb" id="bP">⏭ 넘기기</button></div>
+</div>
+<div class="ov" id="menu"><div class="box">
+ <h1>🔤 바다 초성 퀴즈</h1>
+ <p>ㄱㄹ → 고래! 초성만 보고 바다와 관련된 낱말을 맞혀요.<br>설명을 보거나 한 글자를 열면 점수가 조금 줄어요.</p>
+ <button class="btn main" data-m="0">열 문제 도전<small>한 문제에 40초</small></button>
+ <button class="btn" data-m="1">60초 번개 퀴즈<small>시간 안에 최대한 많이</small></button>
+ <button class="btn" data-m="2">천천히 연습<small>시간 제한 없이</small></button>
+ <p class="small" id="rec"></p>
+</div></div>
+<div class="ov hide" id="end"><div class="box">
+ <h2 id="eT"></h2><p id="eP"></p><div id="list"></div>
+ <button class="btn main" id="eRe">다시 하기</button><button class="btn" id="eMenu">처음 화면</button>
+</div></div>
+<script>
+const WORDS=[
+['고래','바다 동물','바다에서 가장 큰 젖먹이 동물이에요'],['상어','바다 동물','날카로운 이빨과 지느러미로 유명한 물고기'],['문어','바다 동물','다리가 여덟 개, 먹물을 뿜어요'],['오징어','바다 동물','다리가 열 개, 말려서 구워 먹기도 해요'],['해파리','바다 동물','투명하고 흐느적, 쏘이면 따가워요'],['불가사리','바다 동물','별 모양으로 바위에 붙어 살아요'],['거북','바다 동물','등딱지를 지고 느릿느릿'],['돌고래','바다 동물','똑똑하고 휘파람 소리로 대화해요'],['해마','바다 동물','말 머리를 닮은 작은 물고기, 아빠가 알을 품어요'],['꽃게','바다 동물','집게발이 있고 옆으로 걸어요'],['새우','바다 동물','허리가 굽은 작은 갑각류'],['가재','바다 동물','집게가 큰 갑각류, 민물에도 살아요'],['조개','바다 동물','껍데기 두 장으로 몸을 감싸요'],['전복','바다 동물','바위에 붙어 사는 귀한 조개, 죽으로도 먹어요'],['소라','바다 동물','나선 모양 껍데기, 귀에 대면 바닷소리'],['굴','바다 동물','바위에 붙는 조개, 바다의 우유'],['홍합','바다 동물','검은 껍데기 조개, 국물이 시원해요'],['멍게','바다 동물','울퉁불퉁 주황색, 향이 독특해요'],['해삼','바다 동물','오이처럼 길쭉한 바다 동물'],['성게','바다 동물','밤송이처럼 가시가 돋았어요'],['물개','바다 동물','박수 치듯 지느러미를 퍼덕여요'],['바다표범','바다 동물','점박이 무늬, 얼음 위에서 쉬어요'],['펭귄','바다 동물','날지 못하지만 헤엄은 선수인 새'],['갈매기','바다 동물','바닷가 하늘을 끼룩끼룩 나는 새'],['가오리','바다 동물','납작한 몸으로 날개처럼 헤엄쳐요'],['복어','바다 동물','화나면 빵빵하게 부풀어요'],['참치','바다 동물','아주 빠르게 헤엄치는 큰 물고기, 통조림'],['고등어','바다 동물','등이 푸른 생선, 구이로 인기'],['멸치','바다 동물','작은 은빛 생선, 국물 낼 때 써요'],['갈치','바다 동물','칼처럼 길고 은빛으로 빛나요'],['명태','바다 동물','말리면 북어, 얼리면 동태'],['광어','바다 동물','눈이 한쪽에 몰린 납작한 생선, 회로 인기'],['장어','바다 동물','뱀처럼 길쭉한 물고기'],['곰치','바다 동물','바위틈에 숨어 입을 벌린 긴 물고기'],['산호','바다 생물','따뜻한 바다에 숲처럼 자라는 동물'],['미역','바다 식물','생일에 국으로 끓여 먹어요'],['다시마','바다 식물','넓고 두꺼운 바닷말, 국물 맛을 내요'],['김','바다 식물','얇게 말려 밥을 싸 먹어요'],['파래','바다 식물','초록빛 바닷말, 무쳐 먹어요'],['플랑크톤','바다 생물','물에 떠다니는 아주 작은 생물들'],
+['파도','바다 풍경','바람에 밀려와 철썩 부서지는 물결'],['밀물','바다 풍경','바닷물이 육지 쪽으로 밀려 들어오는 것'],['썰물','바다 풍경','바닷물이 빠져나가는 것'],['갯벌','바다 풍경','썰물 때 드러나는 진흙 땅'],['모래사장','바다 풍경','바닷가의 넓은 모래밭'],['수평선','바다 풍경','하늘과 바다가 맞닿아 보이는 선'],['해변','바다 풍경','바다와 맞닿은 땅'],['섬','바다 풍경','사방이 물로 둘러싸인 땅'],['등대','바다 풍경','밤에 불빛으로 배에 길을 알려 줘요'],['항구','바다 풍경','배가 드나들고 머무는 곳'],['소용돌이','바다 풍경','물이 빙글빙글 돌며 빨려 드는 곳'],['해일','바다 풍경','바닷물이 갑자기 크게 넘쳐 오는 것'],['암초','바다 풍경','물속에 숨어 있어 배가 부딪히는 바위'],['산호초','바다 풍경','산호가 쌓여 만든 바닷속 지형'],['심해','바다 풍경','햇빛이 닿지 않는 아주 깊은 바다'],['해류','바다 풍경','바닷물의 큰 흐름'],['조수','바다 풍경','달의 힘으로 바닷물이 오르내리는 것'],['물보라','바다 풍경','물결이 부딪혀 흩어지는 작은 물방울'],['노을','바다 풍경','해 질 녘 붉게 물든 하늘'],['포구','바다 풍경','작은 배가 드나드는 바닷가 마을 어귀'],['방파제','바다 풍경','파도를 막으려 쌓은 둑'],['해안선','바다 풍경','바다와 육지가 만나는 선'],['만조','바다 풍경','밀물로 바닷물이 가장 높이 찬 때'],
+['잠수함','배와 탈것','물속으로 들어가 다니는 배'],['돛단배','배와 탈것','바람을 받는 천을 달고 가는 배'],['유람선','배와 탈것','구경하며 즐기려고 타는 배'],['어선','배와 탈것','물고기를 잡으러 나가는 배'],['뗏목','배와 탈것','나무를 엮어 물에 띄운 탈것'],['카누','배와 탈것','노를 저어 가는 길쭉한 작은 배'],['요트','배와 탈것','바람으로 달리는 놀이용 배'],['구명조끼','배와 탈것','입으면 물에 뜨게 도와줘요'],['닻','배와 탈것','배를 한자리에 묶어 두는 쇠갈고리'],['돛','배와 탈것','바람을 받아 배를 움직이는 큰 천'],['노','배와 탈것','물을 저어 배를 움직이는 막대'],['키','배와 탈것','배의 방향을 바꾸는 장치'],['나침반','배와 탈것','바늘이 늘 북쪽을 가리켜요'],['선장','배와 탈것','배를 지휘하는 사람'],['선원','배와 탈것','배에서 일하는 사람'],['해적','배와 탈것','바다에서 남의 배를 터는 도둑'],['보물상자','배와 탈것','금은보화가 가득한 상자'],['망원경','배와 탈것','먼 곳을 크게 당겨 보는 도구'],['그물','배와 탈것','물고기를 잡으려 실로 엮은 것'],['낚싯대','배와 탈것','줄과 바늘을 달아 물고기를 낚는 막대'],['잠수부','배와 탈것','물속 깊이 들어가 일하는 사람'],['해녀','배와 탈것','숨을 참고 물질해 해산물을 따는 사람'],['산소통','배와 탈것','잠수할 때 등에 메는 공기 통'],['물안경','배와 탈것','물속에서 눈을 뜨게 해 주는 안경'],['오리발','배와 탈것','발에 끼워 헤엄을 빠르게'],
+['진주','바다 보물','조개 속에서 자라는 동그란 보석'],['소금','바다 보물','바닷물을 말려 얻는 짠 가루'],['염전','바다 보물','바닷물을 증발시켜 소금을 얻는 밭'],['해수욕','바다 놀이','바닷물에서 헤엄치고 노는 것'],['모래성','바다 놀이','바닷가 모래로 쌓은 성'],['조개껍데기','바다 놀이','바닷가에서 줍는 조개의 껍질'],['튜브','바다 놀이','바람을 넣어 물에 뜨는 고리'],['파라솔','바다 놀이','햇볕을 가리는 큰 양산'],['서핑','바다 놀이','판을 타고 파도 위를 미끄러져요'],['스노클','바다 놀이','물에 얼굴을 담그고 숨 쉬는 대롱'],['바닷가','바다 풍경','바다와 땅이 맞닿은 곳 근처'],['해초','바다 식물','바닷속에 자라는 풀'],['물고기','바다 동물','아가미로 숨 쉬고 지느러미로 헤엄쳐요'],['지느러미','바다 동물','물고기가 헤엄칠 때 쓰는 날개 같은 것'],['아가미','바다 동물','물고기가 숨 쉬는 곳'],['비늘','바다 동물','물고기 몸을 덮은 얇은 조각'],['먹물','바다 동물','문어와 오징어가 뿜는 검은 물'],['집게발','바다 동물','게가 무언가 잡을 때 쓰는 발'],['수족관','바다 놀이','물고기를 길러 보여 주는 곳'],['바다거북','바다 동물','먼 바다를 헤엄쳐 모래밭에 알을 낳아요'],['범고래','바다 동물','검고 흰 무늬, 바다의 사냥꾼'],['흰동가리','바다 동물','주황 바탕에 흰 줄, 말미잘 속에 살아요'],['말미잘','바다 생물','꽃처럼 생겨 촉수로 먹이를 잡아요'],['소라게','바다 동물','빈 소라 껍데기를 집 삼아 이사 다녀요'],['쥐가오리','바다 동물','아주 큰 가오리, 날개를 펴고 날듯이'],['날치','바다 동물','물 위로 튀어 올라 날듯이 미끄러져요'],['개복치','바다 동물','동그랗고 납작한 큰 물고기, 잘 놀라요'],['청새치','바다 동물','창처럼 뾰족한 주둥이의 빠른 물고기'],
+].filter(w=>w[2]);
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function cho(s){return [...s].map(ch=>{const c=ch.charCodeAt(0)-0xAC00;return c>=0&&c<11172?CHO[Math.floor(c/588)]:ch})}
+let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,t='sine',v=.1,sl=0){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=t;o.frequency.value=f;if(sl)o.frequency.exponentialRampToValueAtTime(sl,a.currentTime+d);g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}
+let save={best:[0,0],seen:{}};try{Object.assign(save,JSON.parse(localStorage.getItem('ch_save')||'{}'))}catch(e){}
+function wsave(){try{localStorage.setItem('ch_save',JSON.stringify(save))}catch(e){}}
+const $=id=>document.getElementById(id);
+let G=null,gid=0,tick=null;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(m){gid++;const pool=shuffle(WORDS.slice());G={m,pool,i:-1,score:0,combo:0,log:[],t0:performance.now(),qT:0,left:60,over:false};hide('menu');hide('end');
+ $('timer').classList.toggle('hide',m===2);$('hQ').textContent='';next()}
+function next(){if(!G||G.over)return;G.i++;if((G.m===0&&G.i>=10)||(G.m===2&&G.i>=G.pool.length)){finish();return}if(G.i>=G.pool.length){G.pool=shuffle(WORDS.slice());G.i=0}
+ const w=G.pool[G.i];G.cur={w,open:new Set(),hint:false,qStart:performance.now()};
+ $('cat').textContent='🏷 '+w[1]+' · '+[...w[0]].length+'글자';$('hint').textContent='';$('fb').textContent='';$('inp').value='';
+ drawTiles(true);$('hQ').textContent=G.m===0?`${G.i+1}/10`:G.m===1?`${G.log.filter(l=>l.ok).length}개 맞힘`:`${G.i+1}번째`;hud();
+ if(!matchMedia('(pointer:coarse)').matches)$('inp').focus()}
+function drawTiles(anim){const w=G.cur.w[0],cs=cho(w);$('tiles').innerHTML='';[...w].forEach((ch,i)=>{const d=document.createElement('div');d.className='tl'+(G.cur.open.has(i)?' open':'');d.textContent=G.cur.open.has(i)?ch:cs[i];if(anim){d.style.animation=`pop .35s ${i*.06}s`}$('tiles').appendChild(d)})}
+function hud(){$('hS').textContent=G.score+'점';$('hC').textContent='연속 '+G.combo}
+function norm(s){return s.replace(/\s+/g,'').trim()}
+$('form').addEventListener('submit',e=>{e.preventDefault();ac();if(!G||G.over||!G.cur)return;const v=norm($('inp').value);if(!v)return;
+ const ans=G.cur.w[0];
+ if(v===ans){const el=(performance.now()-G.cur.qStart)/1000;let pts=100-G.cur.open.size*25-(G.cur.hint?20:0);if(G.m!==2)pts+=Math.max(0,Math.round(30-el));pts=Math.max(10,pts);G.combo++;pts+=Math.min(5,G.combo-1)*10;G.score+=pts;
+  G.log.push({w:ans,ok:true});save.seen[ans]=1;wsave();
+  [...ans].forEach((_,i)=>G.cur.open.add(i));drawTiles(false);document.querySelectorAll('.tl').forEach((t,i)=>{t.classList.add('pop');t.style.animationDelay=i*.05+'s'});
+  $('fb').innerHTML=`<span style="color:#7dffb2">정답! +${pts}</span>`;[660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle',.09),i*70));hud();
+  const my=gid,ci=G.i;G.cur=null;setTimeout(()=>{if(gid===my&&G.i===ci)next()},900)}
+ else{const ic=cho(v).join(''),ac2=cho(ans).join('');$('inp').classList.remove('bad');void $('inp').offsetWidth;$('inp').classList.add('bad');
+  $('fb').innerHTML=`<span style="color:#ffb0a0">${ic===ac2?'초성은 맞는데 다른 낱말이에요':[...v].length!==[...ans].length?[...ans].length+'글자 낱말이에요':'아니에요, 다시!'}</span>`;tone(180,.15,'square',.05);G.combo=0;hud()}});
+$('bH').onclick=()=>{if(!G||!G.cur)return;G.cur.hint=true;$('hint').textContent='💬 '+G.cur.w[2];tone(520,.08)};
+$('bL').onclick=()=>{if(!G||!G.cur)return;const n=[...G.cur.w[0]].length;const closed=[...Array(n).keys()].filter(i=>!G.cur.open.has(i));if(closed.length<=1){$('fb').textContent='마지막 글자는 직접 맞혀 봐요!';return}const i=closed[Math.floor(Math.random()*closed.length)];G.cur.open.add(i);drawTiles(false);document.querySelectorAll('.tl')[i].classList.add('pop');tone(600,.08,'triangle')};
+$('bP').onclick=()=>{if(!G||!G.cur)return;const ans=G.cur.w[0];G.log.push({w:ans,ok:false});G.combo=0;[...ans].forEach((_,i)=>G.cur.open.add(i));drawTiles(false);$('fb').innerHTML=`<span style="color:#ffd58a">정답은 「${ans}」</span>`;tone(300,.2,'sine',.06,200);hud();
+ const my=gid,ci=G.i;G.cur=null;setTimeout(()=>{if(gid===my&&G.i===ci)next()},1300)};
+clearInterval(tick);tick=setInterval(()=>{if(!G||G.over)return;if(G.m===0&&G.cur){const el=(performance.now()-G.cur.qStart)/1000;$('tb').style.width=Math.max(0,100-el/40*100)+'%';if(el>=40)$('bP').onclick()}
+ if(G.m===1){const el=(performance.now()-G.t0)/1000;$('tb').style.width=Math.max(0,100-el/60*100)+'%';if(el>=60)finish()}},100);
+function finish(){if(G.over)return;G.over=true;const ok=G.log.filter(l=>l.ok).length;let nb=false;if(G.m<2&&G.score>save.best[G.m]){save.best[G.m]=G.score;nb=true}wsave();
+ $('eT').textContent=G.m===1?`60초 동안 ${ok}개!`:`${G.log.length}문제 중 ${ok}개 맞힘`;$('eP').textContent=(G.m<2?`${G.score}점`+(nb?' · 새 최고 기록!':` · 최고 ${save.best[G.m]}점`):'연습 끝!')+` · 지금까지 맞힌 낱말 ${Object.keys(save.seen).length}/${WORDS.length}개`;
+ $('list').innerHTML=G.log.map(l=>`${l.ok?'⭕':'❌'} <b>${l.w}</b> <span class="small">${cho(l.w).join('')}</span>`).join('<br>')||'아직 푼 문제가 없어요';
+ [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.09),i*120));show('end')}
+function show(id){$(id).classList.remove('hide')}function hide(id){$(id).classList.add('hide')}
+document.querySelectorAll('#menu .btn').forEach(b=>b.onclick=()=>{ac();start(+b.dataset.m)});
+function openMenu(){gid++;if(G)G.over=true;$('rec').textContent=`열 문제 최고 ${save.best[0]}점 · 번개 퀴즈 최고 ${save.best[1]}점 · 맞힌 낱말 ${Object.keys(save.seen).length}/${WORDS.length}개`;show('menu');hide('end')}
+$('menuB').onclick=openMenu;$('eMenu').onclick=openMenu;$('eRe').onclick=()=>start(G.m);
+window.__ch={get G(){return G},WORDS,cho,start};
+openMenu();
+</script></body></html>
