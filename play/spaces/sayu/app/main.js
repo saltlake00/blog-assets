@@ -25,7 +25,10 @@ async function boot(){
   const size=()=>{ const w=innerWidth,h=innerHeight,a=w/h; R.setPixelRatio(dpr); R.setSize(w,h,false); comp.setPixelRatio(dpr); comp.setSize(w,h); cam.aspect=a; cam.fov=a<.8?66:a<1.4?58:50; cam.updateProjectionMatrix(); }; size(); addEventListener('resize',size);
 
   let entered=false,yaw=Math.PI,pitch=0,walk=null,tour=null,bob=0,stepD=0,exp=1.62,hint='',zoom=0,zoomT=0,done=0; const pos=START.clone(),keys={};
-  const tell=(a,b)=>{ if(hint===a) return; hint=a; $('say').textContent=a; $('tip').textContent=b||''; const c=$('cap'); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); };
+  let gone=0; const quiet=()=>{ clearTimeout(gone); hint=''; $('cap').classList.add('out'); };
+  const tell=(a,b,ms)=>{ if(hint===a) return; hint=a; $('say').textContent=a; $('tip').textContent=b||''; const c=$('cap'); clearTimeout(gone); c.classList.remove('in','out'); void c.offsetWidth; c.classList.add('in'); if(ms) gone=setTimeout(quiet,ms); };
+  /* 지금 자리 표시. 자리를 벗어나면 표시와 설명을 거둔다 */
+  const spots=[...document.querySelectorAll('#spots button')]; let here=-1; const mark=i=>{ here=i; spots.forEach((b,j)=>j===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')); }, off=()=>{ if(here>=0){ mark(-1); quiet(); } };
   /* 부딪힘: 벽에서 30cm, 차단봉 바깥 */
   const segs=[]; for(const w of D.walls) for(let i=1;i<w.p.length;i++) segs.push([w.p[i-1][0],w.p[i-1][1],w.p[i][0],w.p[i][1]]);
   const free=p=>{ for(let k=0;k<3;k++){ const ex=(p.x-P.x)/(P.a+.95),ez=(p.z-P.z)/(P.b+.95),l=Math.hypot(ex,ez); if(l<1){ p.x=P.x+ex/(l||1)*(P.a+.95); p.z=P.z+ez/(l||1)*(P.b+.95); }
@@ -34,8 +37,8 @@ async function boot(){
   const aim=(x,y,z)=>[Math.atan2(pos.x-x,pos.z-z),Math.atan2(y-pos.y,Math.hypot(x-pos.x,z-pos.z))];
   const go=(pts,look,v,cb)=>{ walk=null; const Q=[pos.clone(),...pts.map(p=>V(p[0],0,p[1]))]; let L=0; for(let i=1;i<Q.length;i++) L+=Math.hypot(Q[i].x-Q[i-1].x,Q[i].z-Q[i-1].z); tour={c:new T.CatmullRomCurve3(Q,false,'centripetal'),t:0,d:calm?.01:Math.max(3,L/(v||1.25)),look,cb}; };
   const LOOK=[0,1.42,.1];
-  const VIEW={far:()=>{ go(route([.2,16.6]),LOOK,2.2,()=>tell('스물네 미터 앞','바닥은 불상 쪽으로 1도 오르고, 봉이 이루는 천장은 불상 쪽으로 내려옵니다.')); },
-    left:()=>(go(route([-.6,2.95]),[-.95,1.5,.32],2,()=>{ zoomT=.42; tell('금동반가사유상, 본관 2789','6세기 후반, 높이 81.5cm. 오른쪽 상보다 조금 앞에 놓여 있습니다.'); })),
+  const VIEW={both:()=>go(route([0,innerWidth>innerHeight?4.8:6.2]),[0,1.4,.1],2.2),
+    left:()=>(go(route([-.6,2.95]),[-.95,1.5,.32],2,()=>{ zoomT=.42; tell('금동반가사유상, 본관 2789','6세기 후반, 높이 81.5cm. 오른쪽 불상보다 조금 앞에 놓여 있습니다.'); })),
     right:()=>(go(route([1.35,2.8]),[.98,1.5,-.06],2,()=>{ zoomT=.38; tell('금동반가사유상, 덕수 3312','7세기 전반, 높이 90.8cm.'); })),
     back:()=>go(route([.1,-3.0]),[0,1.35,0],1.8,()=>tell('뒷모습','유리 진열장이 없어 등까지 볼 수 있습니다.'))};
   function route([x,z]){ const p=[]; let a=pos; if(a.x>7.05&&a.z<14.9){ p.push([9.4,14.6],[8.2,16.6],[6,16.6]); a={x:6,z:16.6}; }
@@ -46,33 +49,36 @@ async function boot(){
   canvas.addEventListener('pointermove',e=>{ if(!ptr.has(e.pointerId)||!entered) return; ptr.set(e.pointerId,[e.clientX,e.clientY]);
     if(ptr.size===2){ const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]); zoomT=clamp(zoomT+(d-pinch)*.004,0,1); pinch=d; return; }
     const dx=e.clientX-last[0],dy=e.clientY-last[1]; last=[e.clientX,e.clientY]; moved+=Math.abs(dx)+Math.abs(dy); if(moved<5) return; if(tour) tour.look=null; const k=.0036*(cam.fov/50)*(small?1.25:1); yaw+=dx*k; pitch=clamp(pitch+dy*k,-1.1,1.35); });
-  const up=e=>{ if(!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if(moved>8||e.type==='pointercancel'||!entered) return; tour=null;
+  const up=e=>{ if(!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if(moved>8||e.type==='pointercancel'||!entered) return; tour=null; off();
     ndc.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2); ray.setFromCamera(ndc,cam); fp.constant=-(pos.y-EYE); const h=ray.ray.intersectPlane(fp,hit); if(h&&h.distanceTo(pos)<30){ walk=h.clone(); free(walk); } };
   canvas.addEventListener('pointerup',up); canvas.addEventListener('pointercancel',up);
   canvas.addEventListener('wheel',e=>{ if(!entered) return; e.preventDefault(); zoomT=clamp(zoomT-e.deltaY*.0012,0,1); },{passive:false}); canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  addEventListener('keydown',e=>{ if(!entered||e.ctrlKey||e.metaKey||e.altKey) return; const k=e.key.toLowerCase(); keys[k]=1; if(k==='escape'){ if(!$('about').hidden) $('about').hidden=true; else if(emb) return leave(); } if(k==='h') document.body.classList.toggle('bare'); const n='1234'.indexOf(k); if(n>=0) document.querySelectorAll('#spots button')[n].click(); });
+  addEventListener('keydown',e=>{ if(!entered||e.ctrlKey||e.metaKey||e.altKey) return; const k=e.key.toLowerCase(); keys[k]=1; if(k==='escape'){ if(!$('about').hidden) $('about').hidden=true; else if(emb) return leave(); } if(k==='h') document.body.classList.toggle('bare'); const n='1234'.indexOf(k); if(n>=0) spots[n].click(); });
   addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=0; }); addEventListener('blur',()=>{ for(const k in keys) keys[k]=0; });
-  document.querySelectorAll('#spots button').forEach((b,i)=>b.onclick=()=>{ zoomT=0; VIEW[['far','left','right','back'][i]](); });
-  $('go').onclick=()=>{ entered=true; document.body.classList.add('on'); S.sound.start(); tell('어둠에 눈이 익는 길','화면을 누르면 그곳으로 걷고, 끌면 둘러봅니다. 휠이나 두 손가락으로 가까이 봅니다.');
-    go([[9.6,4],[9.6,12],[9.0,15.6],[7.2,16.9],[4.6,16.7],[2.2,15.2]],'path',1.5,()=>{ tell('두 반가사유상','바닥은 불상 쪽으로 1도 오르고, 봉이 이루는 천장은 불상 쪽으로 내려옵니다.'); }); };
-  let snd=true; $('snd').onclick=()=>{ snd=!snd; S.sound.set(snd); $('snd').setAttribute('aria-pressed',snd); $('snd').textContent=snd?'소리 켜짐':'소리 꺼짐'; };
+  const see=i=>{ zoomT=0; quiet(); mark(i); VIEW[['both','left','right','back'][i]](); }; spots.forEach((b,i)=>b.onclick=()=>see(i));
+  const HOW='바닥을 누르면 걷고, 끌면 둘러봅니다. 휠이나 두 손가락으로 가까이 봅니다.', enter=()=>{ entered=true; document.body.classList.add('on'); S.sound.hide(false); };
+  $('go').onclick=()=>{ enter(); see(0); tell('두 반가사유상',HOW,7000); };
+  const corridor=()=>{ enter(); mark(-1); quiet(); tour=walk=null; zoomT=0; $('fade').className='in'; setTimeout(()=>{ $('fade').className=''; if(!entered) return; pos.copy(START); yaw=Math.PI; pitch=0; zoom=0; exp=1.9; tell('진입 복도',HOW,7000);
+    go([[9.6,4],[9.6,12],[9.0,15.6],[7.2,16.9],[4.6,16.7],[2.2,15.2]],'path',1.5,()=>{ tell('두 반가사유상','바닥은 불상 쪽으로 1도 오르고, 봉이 이루는 천장은 불상 쪽으로 내려옵니다.',9000); }); },calm?0:700); };
+  $('go2').onclick=$('walk').onclick=corridor;
+  let snd=false; $('snd').onclick=()=>{ snd=!snd; S.sound.set(snd); $('snd').textContent=snd?'소리 끄기':'소리 켜기'; };
   $('info').onclick=()=>{ $('about').hidden=false; $('close').focus(); }; $('close').onclick=()=>{ $('about').hidden=true; $('info').focus(); };
-  document.addEventListener('visibilitychange',()=>S.sound.hide(document.hidden));
+  document.addEventListener('visibilitychange',()=>S.sound.hide(document.hidden||!entered));
   /* 글 안에서 볼 때: 들어가기 전에는 글 스크롤을 막지 않고, 나오면 첫 화면으로 돌아간다 */
-  let home=()=>{}; const leave=()=>{ entered=false; tour=walk=null; hint=''; for(const k in keys) keys[k]=0; document.body.classList.remove('on','bare'); $('about').hidden=true; S.sound.hide(true); home(); };
+  let home=()=>{}; const leave=()=>{ entered=false; tour=walk=null; mark(-1); quiet(); for(const k in keys) keys[k]=0; document.body.classList.remove('on','bare'); $('about').hidden=true; S.sound.hide(true); home(); };
   $('leave').onclick=leave;
   /* 한 프레임 */
   const ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-dt*k)), turn=(a,b,k,dt)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*(1-Math.exp(-dt*k)), f0=V(0,0,0);
   function frame(dt){
     U.uT.value+=calm?dt*.3:dt; const ox=pos.x,oz=pos.z;
     const f=(keys.w||keys.arrowup||keys['ㅈ']?1:0)-(keys.s||keys.arrowdown||keys['ㄴ']?1:0),s=(keys.d||keys['ㅇ']?1:0)-(keys.a||keys['ㅁ']?1:0),r=(keys.arrowleft?1:0)-(keys.arrowright?1:0); yaw+=r*dt*1.1;
-    if(entered&&(f||s)){ tour=walk=null; const sp=(keys.shift?3.2:1.5)*dt; step((-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp); }
+    if(entered&&(f||s)){ tour=walk=null; off(); const sp=(keys.shift?3.2:1.5)*dt; step((-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp); }
     else if(tour){ tour.t=Math.min(1,tour.t+dt/tour.d); const k=tour.t,e=k*k*k*(k*(6*k-15)+10)*.5+k*.5*(3-2*k)*k,p=tour.c.getPointAt(Math.min(1,e)); pos.x=p.x; pos.z=p.z; free(pos);
       let y1=yaw,p1=pitch; if(tour.look==='path'){ if(pos.z>14.8&&pos.x<7.4) [y1,p1]=aim(...LOOK); else { const q=tour.c.getPointAt(Math.min(1,e+.07)); y1=Math.atan2(pos.x-q.x,pos.z-q.z); p1=0; if(pos.z<13.5) [y1,p1]=aim(...D.screen.c); } } else if(tour.look) [y1,p1]=aim(...tour.look);
       const q=tour.d<.1?99:1.9; yaw=turn(yaw,y1,q,dt); pitch=ease(pitch,p1,q,dt); if(k>=1){ const c=tour.cb; tour=null; c&&c(); } }
     else if(walk){ const dx=walk.x-pos.x,dz=walk.z-pos.z,d=Math.hypot(dx,dz),v=Math.min(d,clamp(d*.8,.5,1.7)*dt); if(d<.08) walk=null; else { step(dx/d*v,dz/d*v); if(Math.hypot(pos.x-ox,pos.z-oz)<v*.1) walk=null; } }
     const mv=Math.hypot(pos.x-ox,pos.z-oz); if(mv>1e-4&&!calm){ bob+=mv*4.4; stepD+=mv; if(stepD>.72){ stepD=0; S.sound.step(); } }
-    if(pos.x<-12.4){ $('fade').className='in'; if(!done){ done=1; setTimeout(()=>{ pos.copy(START); yaw=Math.PI; pitch=0; tour=walk=null; $('fade').className=''; done=0; tell('다시 입구','나오는 길은 들어온 길과 다릅니다. 복도를 지나 다시 들어갈 수 있습니다.'); },900); } }
+    if(pos.x<-12.4){ $('fade').className='in'; if(!done){ done=1; setTimeout(()=>{ pos.copy(START); yaw=Math.PI; pitch=0; tour=walk=null; $('fade').className=''; done=0; mark(-1); tell('다시 입구','나오는 길은 들어온 길과 다릅니다. 복도를 지나 다시 들어갈 수 있습니다.',7000); },900); } }
     pos.y=ease(pos.y,EYE+S.floorY(pos.x,pos.z),6,dt||1);
     zoom=ease(zoom,zoomT,5,dt); exp=ease(exp,pos.x>7.05&&pos.z<14.8?1.9:1.62,.7,dt); R.toneMappingExposure=exp;
     cam.position.copy(pos); cam.position.y+=Math.sin(bob)*.009; cam.rotation.set(pitch,yaw+(entered||calm?0:Math.sin(U.uT.value*.22)*.05),0,'YXZ'); const b=cam.aspect<.8?66:cam.aspect<1.4?58:50; cam.fov=lerp(b,14,zoom); cam.updateProjectionMatrix(); W.floorM.uniforms.cam.value.copy(cam.position);
@@ -80,7 +86,7 @@ async function boot(){
   }
   S.dbg={frame,pos,cam,R,scene,tell,VIEW,look:(y,p)=>{yaw=y;pitch=p;},place(x,z,l,zm){ tour=walk=null; entered=true; document.body.classList.add('on'); pos.set(x,EYE+S.floorY(x,z),z); exp=x>7.05&&z<14.8?1.9:1.62; if(l) [yaw,pitch]=aim(...l); zoom=zoomT=zm||0; },state:()=>({x:pos.x,z:pos.z,yaw,pitch,tour:!!tour})};
   // 첫 화면은 방 안에서 두 상을 바라본다
-  { const p0=pos.clone(); home=()=>{ const wide=innerWidth>innerHeight; pos.set(-.3,EYE+S.floorY(0,5.6),wide?5.4:7.6); zoom=zoomT=0; exp=1.62; [yaw,pitch]=aim(wide?-.75:.05,wide?1.22:.95,0); }; home(); frame(0); document.body.classList.add('ready'); const st=$('go').onclick; $('go').onclick=()=>{ $('fade').className='in'; setTimeout(()=>{ pos.copy(p0); yaw=Math.PI; pitch=0; $('fade').className=''; st(); },calm?0:700); }; }
+  { home=()=>{ const wide=innerWidth>innerHeight; pos.set(-.3,EYE+S.floorY(0,5.6),wide?5.4:7.6); zoom=zoomT=0; exp=1.62; [yaw,pitch]=aim(wide?-.75:.05,wide?1.22:.95,0); }; home(); frame(0); document.body.classList.add('ready'); }
   if(window.STEP) return;
   let t0=performance.now(),acc=0,cnt=0; const loop=now=>{ requestAnimationFrame(loop); const raw=(now-t0)/1000; t0=now; if(document.hidden) return; frame(Math.min(raw,.05)); if(raw<.25){ acc+=raw; if(++cnt===45){ const a=acc/45; acc=cnt=0; if(a>.029&&dpr>.75){ dpr=Math.max(.75,dpr*.84); size(); } } } }; requestAnimationFrame(loop);
 }

@@ -11,7 +11,7 @@
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.6 'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
 [hidden]{display:none!important}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;opacity:0;transition:opacity 2s}.ready #view{opacity:1}#view:active{cursor:grabbing}
-body{background:#0b0706 url(poster.jpg) center/cover no-repeat}.emb:not(.on) #view{touch-action:pan-y}#leave{display:none}.emb #leave{display:block}body:not(.emb) .full{display:none}.full{color:inherit;display:inline-flex;align-items:center;min-height:44px;padding:0 13px;font-size:15px}#go+.full{min-height:50px;margin-left:4px}#acts{display:flex;flex-wrap:wrap}.emb #intro{padding:clamp(16px,3.4vw,32px)}.emb h1{font-size:clamp(28px,5vw,40px);margin-bottom:6px}.emb #intro p{display:none}.emb h1{margin-bottom:12px}.emb #hud{grid-template-columns:minmax(0,1fr)}.emb #bar{justify-content:flex-start}@media(max-width:600px){.emb #hud .full,.emb #tip{display:none}.emb #hud{padding-top:40px;gap:4px}}
+body{background:#0b0706 url(poster.jpg) center/cover no-repeat}.emb:not(.on) #view{touch-action:pan-y}#leave{display:none}.emb #leave{display:block}body:not(.emb) .full{display:none}.full{color:inherit;display:inline-flex;align-items:center;min-height:44px;padding:0 13px;font-size:15px}#go+.full{min-height:50px;margin-left:4px}#acts{display:flex;flex-wrap:wrap}.emb #intro{padding:clamp(16px,3.4vw,32px)}.emb h1{font-size:clamp(28px,5vw,40px);margin-bottom:6px}.emb #intro p{display:none}.emb h1{margin-bottom:12px}@media(max-width:600px){.emb .full{display:none}}
 @media(max-aspect-ratio:1/1){body{background-image:url(poster-m.jpg)}}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .7s}#fade.in{opacity:1}
 button{font:inherit;font-size:15px;color:inherit;background:none;border:0;border-radius:2px;cursor:pointer;min-height:44px;padding:0 13px;white-space:nowrap}
@@ -21,24 +21,26 @@ h1,h2,#say{font-family:'Gowun Batang','Nanum Myeongjo','Noto Serif CJK KR',serif
 .on #intro{opacity:0;visibility:hidden}
 h1{font-size:clamp(38px,6vw,52px);line-height:1.1;margin:0 0 12px}
 #intro p{margin:0 0 20px;max-width:32em;color:var(--soft)}
-#load{min-height:50px;display:flex;align-items:center;color:var(--soft)}.ready #load,#go{display:none}
+#load{min-height:50px;display:flex;align-items:center;color:var(--soft)}.ready #load,#go,#go2{display:none}.ready #go2{display:block;min-height:50px;margin-left:4px;font-size:16px}
 .ready #go{display:block;background:var(--ink);color:#1c100a;font-size:16px;min-height:50px;padding:0 26px}#go:hover{background:var(--gold)}
-#hud{position:fixed;inset:auto 0 0;padding:70px clamp(16px,3vw,40px) clamp(12px,2vw,22px);background:linear-gradient(transparent,#080504c4);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 32px;align-items:end;opacity:0;visibility:hidden;transition:opacity .9s,visibility .9s;pointer-events:none}
-.on #hud{opacity:1;visibility:visible}.bare #hud{opacity:0;visibility:hidden}#hud button,#hud a{pointer-events:auto}
+#hud{position:fixed;inset:auto 0 0;padding:70px clamp(16px,3vw,40px) clamp(12px,2vw,22px);background:linear-gradient(transparent,#080504c4);display:flex;flex-direction:column;gap:10px;opacity:0;visibility:hidden;transition:opacity .9s,visibility .9s;pointer-events:none}
+#tools{position:fixed;inset:0 0 auto;padding:6px clamp(6px,2vw,28px) 34px;background:linear-gradient(#080504b0,transparent);display:flex;justify-content:flex-end;opacity:0;visibility:hidden;transition:opacity .9s,visibility .9s;pointer-events:none}#tools button,#tools a{font-size:14px;padding:0 10px}
+.on #hud,.on #tools{opacity:1;visibility:visible}.bare #hud,.bare #tools{opacity:0;visibility:hidden}#hud button,#tools button,#tools a{pointer-events:auto}
 #cap p{margin:0;text-shadow:0 1px 8px #000}#say{font-size:clamp(20px,2.3vw,27px);line-height:1.35}#tip{color:var(--soft);max-width:36em}
-#cap.in{animation:rise 1.4s both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
-#bar{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:flex-end}#bar div{display:flex;flex-wrap:wrap}
+#cap{transition:opacity .8s}#cap.out{opacity:0}#cap.in{animation:rise 1.4s}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+#bar{display:flex;flex-wrap:wrap;gap:4px 20px}#spots{display:flex;flex-wrap:wrap}#spots button[aria-current=true]{background:var(--ink);color:#1c100a}
 #about{position:fixed;inset:0 0 0 auto;width:min(480px,100%);background:var(--soil);color:#fbeee0;padding:22px 26px 40px;overflow:auto;box-shadow:-20px 0 60px #0008}
 #about h2{font-size:26px;line-height:1.25;margin:8px 0 12px}#about h3{font-size:17px;margin:22px 0 4px}#about p,#about ul{margin:0 0 8px}#about ul{padding-left:1.1em}#about a{color:#ffd9a6}#close{float:right;margin:-6px -10px 0 0}
-@media(max-width:900px){#hud{grid-template-columns:minmax(0,1fr)}#bar{justify-content:flex-start}#bar button{padding:0 10px}#bar button:first-child{margin-left:-10px}}
+@media(max-width:600px){#hud{padding-top:40px;gap:4px}#bar{gap:0;margin-left:-9px}#bar button{padding:0 9px}}
 @media(prefers-reduced-motion:reduce){#cap.in{animation:none}*{transition:none!important}}
 </style></head><body>
 <canvas id="view" aria-label="붉은 흙벽의 전시실에 놓인 금동반가사유상 두 점의 3D 공간"></canvas>
 <section id="intro"><h1>사유의 방</h1><p>국립중앙박물관 상설전시관 2층, 금동반가사유상 두 점만 놓인 전시실을 걸어 다니며 볼 수 있게 옮겼습니다.</p>
-<div id="load" role="status">공간을 불러오는 중</div><div id="acts"><button id="go">복도로 들어가기</button><a class="full" href="./" target="_blank" rel="noopener">크게 보기</a></div></section>
+<div id="load" role="status">공간을 불러오는 중</div><div id="acts"><button id="go">둘러보기</button><button id="go2">입구부터 걷기</button><a class="full" href="./" target="_blank" rel="noopener">크게 보기</a></div></section>
 <section id="hud"><div id="cap" aria-live="polite"><p id="say"></p><p id="tip"></p></div>
-<nav id="bar" aria-label="조작"><div id="spots" role="group" aria-label="보는 자리"><button>멀리서</button><button>왼쪽 상</button><button>오른쪽 상</button><button>뒤에서</button></div>
-<div><button id="snd" aria-pressed="true">소리 켜짐</button><button id="info">재현 근거</button><a class="full" href="./" target="_blank" rel="noopener">크게 보기</a><button id="leave">글로 돌아가기</button></div></nav></section>
+<nav id="bar" aria-label="조작"><div id="spots" role="group" aria-label="보는 자리"><button>두 불상 함께</button><button>왼쪽 불상</button><button>오른쪽 불상</button><button>불상 뒤</button></div>
+<button id="walk">입구부터 걷기</button></nav></section>
+<div id="tools" role="group" aria-label="보기 설정"><button id="snd">소리 켜기</button><button id="info">재현 근거</button><a class="full" href="./" target="_blank" rel="noopener">크게 보기</a><button id="leave">글로 돌아가기</button></div>
 <div id="fade"></div>
 <aside id="about" hidden aria-label="재현 근거"><button id="close">닫기</button><h2>무엇을 옮기고 무엇을 짐작했나</h2>
 <p>이 페이지는 국립중앙박물관이 만든 것이 아니라, 공개된 자료로 옮긴 비공식 재현입니다.</p>
