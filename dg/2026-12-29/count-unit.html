@@ -1,0 +1,38 @@
+<div class="dg-count-unit">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap');
+.dg-count-unit{container-type:inline-size !important;box-sizing:border-box !important;width:100% !important;max-width:820px !important;margin:0 auto 14px !important;padding:20px 18px 18px !important;background:#1A1723 !important;border:1px solid #262233 !important;border-radius:12px !important;font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif !important;color:#CCC8D8 !important;word-break:keep-all !important;line-height:1.55 !important}
+.dg-count-unit *,.dg-count-unit *::before,.dg-count-unit *::after{box-sizing:border-box !important}
+.dg-count-unit .d-title{font-size:18px !important;font-weight:900 !important;line-height:1.4 !important;color:#FFFFFF !important}
+.dg-count-unit .d-cap{margin-top:12px !important;font-size:12px !important;color:#9E99AE !important}
+.dg-count-unit .c-g{margin-top:14px !important;display:grid !important;gap:8px !important}
+.dg-count-unit .c-row{display:grid !important;grid-template-columns:90px repeat(3,1fr) 70px !important;gap:8px !important;align-items:center !important}
+.dg-count-unit .c-n{font-size:15px !important;font-weight:900 !important;color:#FFFFFF !important}
+.dg-count-unit .c-k{padding:10px 8px !important;border:1px solid #332E42 !important;border-radius:10px !important;background:#1F1B2A !important;font-size:13px !important;color:#EDEAF3 !important;text-align:center !important}
+.dg-count-unit .c-e{border:1px dashed #262233 !important;border-radius:10px !important;height:100% !important;min-height:42px !important}
+.dg-count-unit .c-t{font-family:'JetBrains Mono',monospace !important;font-size:13px !important;color:#BDB8CB !important;text-align:right !important}
+.dg-count-unit .c-sum{margin-top:14px !important;display:grid !important;grid-template-columns:1fr 1fr !important;gap:8px !important}
+.dg-count-unit .c-sum > div{padding:12px 14px !important;border:1px solid #262233 !important;border-radius:10px !important;background:#121018 !important;font-size:13px !important;color:#CCC8D8 !important}
+.dg-count-unit .c-sum b{display:block !important;font-size:18px !important;font-weight:900 !important;color:#FFFFFF !important}
+.dg-count-unit .c-sum .c-hot{border-color:#5FD8DE !important;background:#17292E !important}
+.dg-count-unit .c-sum .c-hot b{color:#5FD8DE !important}
+@container (max-width:560px){
+.dg-count-unit .c-row{grid-template-columns:42px repeat(3,1fr) 34px !important;gap:5px !important}
+.dg-count-unit .c-k{padding:10px 2px !important;font-size:12px !important}
+}
+@container (max-width:290px){
+.dg-count-unit .c-row{grid-template-columns:36px repeat(3,minmax(0,1fr)) 26px !important;gap:3px !important}
+.dg-count-unit .c-k{padding:8px 0 !important;font-size:11px !important}
+.dg-count-unit .c-n{font-size:13px !important}
+.dg-count-unit .c-t{font-size:12px !important}
+}
+</style>
+<div class="d-title">팬 3명의 구독이 6건이 될 수 있습니다</div>
+<div class="c-g">
+<div class="c-row"><div class="c-n">팬 1</div><div class="c-k">아티스트 가</div><div class="c-k">아티스트 나</div><div class="c-k">아티스트 다</div><div class="c-t">3건</div></div>
+<div class="c-row"><div class="c-n">팬 2</div><div class="c-k">아티스트 가</div><div class="c-k">아티스트 나</div><div class="c-e"></div><div class="c-t">2건</div></div>
+<div class="c-row"><div class="c-n">팬 3</div><div class="c-k">아티스트 가</div><div class="c-e"></div><div class="c-e"></div><div class="c-t">1건</div></div>
+</div>
+<div class="c-sum"><div><b>3명</b>사람을 세면 구독자 수입니다</div><div class="c-hot"><b>6건</b>구독을 세면 구독 건수입니다</div></div>
+<div class="d-cap">건과 명의 차이를 설명하려고 만든 예입니다. 실제 구독 자료가 아닙니다.</div>
+</div>
